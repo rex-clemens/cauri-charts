@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Installe le relais Cauri Studio sur un téléphone Android (Termux, depuis F-Droid).
-#   curl -fsSL https://raw.githubusercontent.com/ashbornarise/Caurie-Charts/main/outils/installer_relais.sh | bash -s JETON
+#   curl -fsSL https://raw.githubusercontent.com/rex-clemens/cauri-charts/main/outils/installer_relais.sh | bash -s JETON
 set -e
 JETON="$1"
 if [ -z "$JETON" ]; then echo "Il manque le jeton du relais (reçu par e-mail)."; exit 1; fi
@@ -12,14 +12,14 @@ pkg install -y python chromium >/dev/null
 
 echo "2/4 Relais…"
 printf '%s' "$JETON" > ~/.cauri-relais && chmod 600 ~/.cauri-relais
-curl -fsSL https://raw.githubusercontent.com/ashbornarise/Caurie-Charts/main/outils/relais_telephone.py -o ~/relais_telephone.py
+curl -fsSL https://raw.githubusercontent.com/rex-clemens/cauri-charts/main/outils/relais_telephone.py -o ~/relais_telephone.py
 
 echo "3/4 Démarrage automatique (application Termux:Boot)…"
 mkdir -p ~/.termux/boot
 cat > ~/.termux/boot/cauri-relais.sh <<'EOS'
 #!/data/data/com.termux/files/usr/bin/bash
 termux-wake-lock
-curl -fsSL https://raw.githubusercontent.com/ashbornarise/Caurie-Charts/main/outils/relais_telephone.py -o ~/relais_telephone.py || true
+curl -fsSL https://raw.githubusercontent.com/rex-clemens/cauri-charts/main/outils/relais_telephone.py -o ~/relais_telephone.py || true
 nohup python ~/relais_telephone.py >> ~/relais.log 2>&1 &
 EOS
 chmod +x ~/.termux/boot/cauri-relais.sh

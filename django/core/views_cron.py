@@ -8,7 +8,7 @@ from django.http import HttpResponse
 
 from core import env
 
-REPO = "ashbornarise/Caurie-Charts"
+REPO = "rex-clemens/cauri-charts"   # 28/11/2026 : dépôt transféré dans l'organisation rex-clemens (l'ancienne adresse renvoyait 404)
 WORKFLOW = "daily.yml"
 
 

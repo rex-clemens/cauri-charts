@@ -28,7 +28,7 @@ Le site PHP reste en place en local tant que la version Django n'est pas en lign
 
 ## 2. Projet Vercel
 
-1. Envoyer le dépôt sur GitHub (compte ashbornarise), puis sur vercel.com : *Add New > Project*, importer le dépôt.
+1. Envoyer le dépôt sur GitHub (organisation rex-clemens, dépôt cauri-charts), puis sur vercel.com : *Add New > Project*, importer le dépôt.
    Laisser le dossier racine du dépôt ; `vercel.json` règle le reste.
 2. *Storage > Create > Blob* : créer un espace « cauri-media » et le relier au projet (ajoute `BLOB_READ_WRITE_TOKEN`).
    Noter son adresse publique (`https://xxxx.public.blob.vercel-storage.com`).
