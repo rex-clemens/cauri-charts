@@ -59,3 +59,6 @@ outils/studio-av/remotion/live/
 outils/studio-av/essai.mp4
 outils/studio-av/essai.jpg
 .env*
+outils/studio-av/remotion/public/danse/son.mp3
+outils/studio-av/remotion/public/danse/props.json
+outils/studio-av/remotion/public/danse/temps.txt
