@@ -48,7 +48,7 @@ outils/magazine/m*.png
 outils/guides/originaux/
 outils/guides/_calque.html
 
-# atelier vidéo : dépendances et fichiers de travail
+# atelier vidï¿½o : dï¿½pendances et fichiers de travail
 outils/studio-av/remotion/node_modules/
 outils/studio-av/remotion/out/
 outils/studio-av/remotion/public/raconte/job-*/
@@ -58,3 +58,4 @@ outils/studio-av/remotion/public/guide/
 outils/studio-av/remotion/live/
 outils/studio-av/essai.mp4
 outils/studio-av/essai.jpg
+.env*
