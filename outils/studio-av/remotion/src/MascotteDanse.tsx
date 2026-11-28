@@ -12,21 +12,23 @@ const FPS = 30;
 export type DanseProps = { duree: number; periode: number; premier: number; son: string | null; decor: string; poses: string[];
   ordre: number[]; haut: string; bas: string; logo: string;
   // 29/11/2026 : marche égyptienne à l'entrée (de la droite) et à la sortie (vers la gauche), tête qui glisse sur chaque temps
-  egypte?: { corps: string; tete: string; temps_entree: number; temps_danse: number } };
+  // 29/11/2026 (bis) : trois dessins Gemini du même corps, seule la tête change (« un découpage n'est pas réaliste »)
+  egypte?: { avant: string; milieu: string; arriere: string; temps_entree: number; temps_danse: number } };
 
-// marche égyptienne : la tête glisse vers l'avant sur le temps, recule à mi-temps ; le corps avance par petits pas secs
+// marche égyptienne : sur chaque temps, la tête part en avant, revient, part en arrière, revient (glissé du pigeon) ;
+// le corps avance par petits pas secs. Les trois images sont toutes chargées, une seule est visible (pas de clignotement).
 const Egypte: React.FC<{ e: NonNullable<DanseProps["egypte"]>; k: number; dans: number; de: number; a: number; n: number }> = ({ e, k, dans, de, a, n }) => {
   const pas = Math.min(n, k + interpolate(dans, [0, 0.3], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }));
   const x = de + ((a - de) * pas) / n;
-  const tete = dans < 0.5 ? interpolate(dans, [0, 0.08], [0, -34], { extrapolateRight: "clamp" })
-    : interpolate(dans, [0.5, 0.58], [-34, 16], { extrapolateRight: "clamp" });
-  const bob = -Math.abs(Math.sin(Math.PI * dans)) * 16;
+  const vue = dans < 0.25 ? "avant" : dans < 0.5 ? "milieu" : dans < 0.75 ? "arriere" : "milieu";
+  const bob = -Math.abs(Math.sin(Math.PI * dans)) * 14;
   return (
     <div style={{ position: "absolute", left: 0, right: 0, bottom: 200, display: "flex", justifyContent: "center",
       transform: `translateX(${x}px) translateY(${bob}px)` }}>
-      <div style={{ position: "relative", height: 1080 }}>
-        <Img src={staticFile(e.corps)} style={{ height: 1080 }} />
-        <Img src={staticFile(e.tete)} style={{ position: "absolute", left: 0, top: 0, height: 1080, transform: `translateX(${tete}px)` }} />
+      <div style={{ position: "relative", height: 1120 }}>
+        {(["milieu", "avant", "arriere"] as const).map((c, i) => (
+          <Img key={c} src={staticFile(e[c])} style={{ height: 1120, position: i ? "absolute" : "relative", left: 0, top: 0, opacity: vue === c ? 1 : 0 }} />
+        ))}
       </div>
     </div>
   );
