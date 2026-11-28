@@ -10,7 +10,27 @@ const { fontFamily: MONT } = montFont("normal", { weights: ["800", "900"] });
 const FPS = 30;
 
 export type DanseProps = { duree: number; periode: number; premier: number; son: string | null; decor: string; poses: string[];
-  ordre: number[]; haut: string; bas: string; logo: string };
+  ordre: number[]; haut: string; bas: string; logo: string;
+  // 29/11/2026 : marche égyptienne à l'entrée (de la droite) et à la sortie (vers la gauche), tête qui glisse sur chaque temps
+  egypte?: { corps: string; tete: string; temps_entree: number; temps_danse: number } };
+
+// marche égyptienne : la tête glisse vers l'avant sur le temps, recule à mi-temps ; le corps avance par petits pas secs
+const Egypte: React.FC<{ e: NonNullable<DanseProps["egypte"]>; k: number; dans: number; de: number; a: number; n: number }> = ({ e, k, dans, de, a, n }) => {
+  const pas = Math.min(n, k + interpolate(dans, [0, 0.3], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }));
+  const x = de + ((a - de) * pas) / n;
+  const tete = dans < 0.5 ? interpolate(dans, [0, 0.08], [0, -34], { extrapolateRight: "clamp" })
+    : interpolate(dans, [0.5, 0.58], [-34, 16], { extrapolateRight: "clamp" });
+  const bob = -Math.abs(Math.sin(Math.PI * dans)) * 16;
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, bottom: 200, display: "flex", justifyContent: "center",
+      transform: `translateX(${x}px) translateY(${bob}px)` }}>
+      <div style={{ position: "relative", height: 1080 }}>
+        <Img src={staticFile(e.corps)} style={{ height: 1080 }} />
+        <Img src={staticFile(e.tete)} style={{ position: "absolute", left: 0, top: 0, height: 1080, transform: `translateX(${tete}px)` }} />
+      </div>
+    </div>
+  );
+};
 
 export const dureeDanse = (p: DanseProps) => Math.round(p.duree * FPS);
 
@@ -19,7 +39,10 @@ export const MascotteDanse: React.FC<DanseProps> = (p) => {
   const t = f / FPS;
   const k = Math.max(0, Math.floor((t - p.premier) / p.periode));          // numéro du temps en cours
   const dans = t < p.premier ? 1 : ((t - p.premier) % p.periode) / p.periode;   // 0 au temps, 1 juste avant le suivant
-  const pose = p.ordre[k % p.ordre.length];
+  const eg = p.egypte;
+  const phase = !eg ? "danse" : k < eg.temps_entree ? "entree" : k < eg.temps_entree + eg.temps_danse ? "danse" : "sortie";
+  const kd = eg ? Math.max(0, k - eg.temps_entree) : k;                      // temps depuis le début de la danse
+  const pose = p.ordre[kd % p.ordre.length];
   const saut = pose === 5;
   // rebond : écrasé sur le temps, puis étiré et retour
   const sy = interpolate(dans, [0, 0.12, 0.35, 1], [0.9, 1.06, 1, 1], { extrapolateRight: "clamp" });
@@ -28,7 +51,7 @@ export const MascotteDanse: React.FC<DanseProps> = (p) => {
   const fort = k % 4 === 0;                                                // temps fort : zoom et traits de vitesse
   const zoom = 1 + (fort ? interpolate(dans, [0, 0.4], [0.06, 0], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }) : 0);
   const secousse = fort && dans < 0.15 ? (random("s" + k) - 0.5) * 14 : 0;
-  const entree = interpolate(f, [0, 12], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.back(1.6)) });
+  const entree = eg ? 1 : interpolate(f, [0, 12], [0, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.back(1.6)) });
   const fin = interpolate(t, [p.duree - 0.8, p.duree], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: "#000", opacity: fin }}>
@@ -46,13 +69,16 @@ export const MascotteDanse: React.FC<DanseProps> = (p) => {
           })}
         </AbsoluteFill>
       ) : null}
-      {/* ombre au sol */}
-      <div style={{ position: "absolute", left: 540 - 230, top: 1690, width: 460, height: 70, borderRadius: "50%",
-        background: "radial-gradient(ellipse, rgba(0,0,0,.45), rgba(0,0,0,0) 70%)", transform: `scale(${saut ? 1 + dy / 400 : sx})` }} />
+      {/* ombre au sol (pendant la danse seulement : pendant la marche, elle resterait au milieu) */}
+      {phase === "danse" ? <div style={{ position: "absolute", left: 540 - 230, top: 1690, width: 460, height: 70, borderRadius: "50%",
+        background: "radial-gradient(ellipse, rgba(0,0,0,.45), rgba(0,0,0,0) 70%)", transform: `scale(${saut ? 1 + dy / 400 : sx})` }} /> : null}
+      {phase === "danse" ? (
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 200, display: "flex", justifyContent: "center",
         transform: `translateY(${dy + (1 - entree) * 900}px) scale(${sx}, ${sy})`, transformOrigin: "50% 100%" }}>
         <Img src={staticFile(p.poses[pose - 1])} style={{ height: pose === 3 ? 980 : 1180, filter: "drop-shadow(0 0 0 #000) drop-shadow(6px 8px 0 rgba(0,0,0,.25))" }} />
       </div>
+      ) : phase === "entree" ? <Egypte e={eg!} k={k} dans={dans} de={960} a={0} n={eg!.temps_entree} />
+        : <Egypte e={eg!} k={k - eg!.temps_entree - eg!.temps_danse} dans={dans} de={0} a={-960} n={eg!.temps_entree} />}
       {/* textes */}
       <div style={{ position: "absolute", top: 150, left: 50, right: 50, textAlign: "center", fontFamily: ANTON, fontSize: 92, lineHeight: 1.02,
         color: "#fff", textTransform: "uppercase", WebkitTextStroke: "4px #16132b", paintOrder: "stroke",
