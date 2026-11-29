@@ -157,7 +157,7 @@ def _machine_temps(numero: str, titre: str, bruit: float) -> tuple[list[float], 
     frappes += [t1 + i * MACHINE["car_titre"] for i, c in enumerate(titre) if not c.isspace()]
     fin_frappe = t1 + len(titre) * MACHINE["car_titre"]
     return frappes, fin_frappe + MACHINE["tenue"]
-INTERDITS = re.compile(r"\b(vrai ou faux|c'est faux|faux !|le savais-tu|la leçon|bienvenue|reste jusqu'au bout|immense|majeur|incroyable|"
+INTERDITS = re.compile(r"\b(patron|incontournable|définitivement|tout le monde|acharné|gravi les échelons|la machine est lancée|talent de mélodiste|prend son envol|fait ses armes|sur les ondes|brûle les lèvres|vrai ou faux|c'est faux|faux !|le savais-tu|la leçon|bienvenue|reste jusqu'au bout|immense|majeur|incroyable|"
                        r"véritable|sans précédent|en effet|il convient|n'aura de cesse)\b", re.I)
 
 dossier = V3.dossier
@@ -187,7 +187,11 @@ Le récit est une suite de BLOCS :
   « carte » = null ou {"grand": "11,8 MDS", "petit": "écoutes sur Spotify", "or": false} (5 à 7 cartes en tout).
   « contrat » = null ou {"n": 0} pour un contrat de « contrats_connus » (montant seulement s'il est fourni ; dis-le aussi en
   nairas ou en francs CFA avec les « equivalents », arrondis).
-- LES SECRETS (4 à 6, au moins un par chapitre sauf le dernier), pris dans « mythes_et_secrets_verifies » (et, comme amorce
+- LES SECRETS (29/11/2026, revue Afi + Koffi : « ce ne sont pas de vrais secrets ») : 2 à 4 AU PLUS, jamais un par chapitre
+  par obligation. Un secret = un RETOURNEMENT que même les fans ignorent : seulement un mythe au verdict FAUX ou À MOITIÉ, ou un
+  fait de « faits_verifies_par_la_redaction » marqué secret. Un fait VRAI et connu (vrai nom, prix, début en groupe) n'est JAMAIS
+  un secret : il devient une carte ou une phrase. JAMAIS une question rhétorique déguisée en rumeur (« peut-il devenir N°1 ? »).
+  Pris dans « mythes_et_secrets_verifies » (et, comme amorce
   seulement, « rumeurs_des_forums_non_verifiees »). Chaque secret a 2 temps écrits (le montage ajoute avant eux une jauge
   « secret débloqué ») :
   • LA RUMEUR : 1 ou 2 blocs voix avec "secret": {"n": 0, "temps": "rumeur"} : raconte la rumeur comme les gens la racontent
@@ -198,11 +202,14 @@ Le récit est une suite de BLOCS :
     Le verdict suit les données (vrai, faux ou à nuancer).
 - {"type": "projet", "album_id": 123, "etiquette": "ALBUM · 2020", "morceau": "titre", "chiffre": "..."} : 10 à 20 PROJETS
   (albums, EP et singles marquants, 29/11/2026 : « montrons au moins une dizaine, voire une vingtaine de ses projets ») présentés
-  en musique (on entend 7 s de « morceau », qui doit être un de ses titres_phares) ; « album_id » = null pour un single. Le bloc
+  en musique (on entend 7 s de « morceau », qui doit être un de ses titres_phares) ; « album_id » = null pour un single.
+  Un CLIP de la médiathèque peut aussi être un projet (titres d'avant les plateformes) : {"type": "projet", "media": "v70",
+  "titre": "Djivi Deka Nam", "etiquette": "CLIP · FACE 2 FACE STARS"} (on entend son refrain, une image du clip sert de pochette). Le bloc
   voix juste avant l'annonce en une phrase courte et dit ce qu'il représente.
 - EFFETS DE VOIX (29/11/2026) : sur 3 à 6 blocs voix aux moments forts, ajoute "effet" : "grave" (voix plus grave et lente, pour
-  une révélation ou une phrase choc), "echo" (écho qui se répète, pour une phrase qui marque) ou "reverb" (voix dans une grande
-  salle, pour un souvenir, une rumeur, un stade). Jamais deux blocs de suite avec un effet.
+  un VERDICT ou une phrase choc), "echo" (écho qui se répète, pour une phrase qui marque) ou "reverb" (voix dans une grande
+  salle, pour un souvenir, une rumeur, un stade). Écho sur un NOM ou une phrase-titre, réverbération pour une SALLE ou une FOULE. Jamais deux blocs de suite avec un effet,
+  jamais sur une phrase de transition.
 
 Construction : LE HOOK (29/11/2026) : le tout premier bloc voix, 12 mots au plus, se dit en 3 secondes : le fait le plus
 surprenant des données, qui accroche tout de suite (« Son plus gros clash ? Il était faux. »), "voix": "[serious]", "effet": "grave",
@@ -295,8 +302,13 @@ def _consigne_episode(donnees: dict) -> str:
     if not e.get("n"):
         return ""
     n, sur = int(e["n"]), int(e.get("sur") or e["n"])
-    fin = (f"- Dernier bloc voix : une phrase de suspense qui annonce l'épisode {n + 1} (« Dans l'épisode {n + 1}… »), à la place "
-           "de la question en commentaire." if n < sur else "- Dernier épisode : garde la question finale en commentaire.")
+    fin = (f"- Fin : une phrase de suspense CONCRÈTE qui annonce l'épisode {n + 1} (un fait précis de la suite, pas une promesse "
+           f"vague), puis la question courte en commentaire en dernier bloc." if n < sur else "- Dernier épisode : garde la question finale en commentaire.")
+    fin += ("\n- Durée selon la matière : 1 min 45 à 3 min (250 à 450 mots dits, au moins 14 blocs voix) ; mieux vaut court et dense "
+            "que rempli. Les 10 à 20 projets deviennent « tous les projets et clips de la période », même 2 ou 3.\n"
+            "- Aucun chiffre d'aujourd'hui (vues, abonnés, classements Cauri) ni « aujourd'hui » dans un épisode qui n'est pas le dernier, "
+            "sauf dans le hook. Aucune année de naissance, aucun lieu, aucune intention (« il comprend que », « il décide de ») absents "
+            "des données.")
     return (f"\n\nSÉRIE EN {sur} ÉPISODES — CECI EST L'ÉPISODE {n} SUR {sur} : « {e.get('titre') or ''} ».\n"
             f"- Ne raconte QUE cette partie : {e.get('periode') or ''}. Les autres épisodes racontent le reste : n'en dévoile rien.\n"
             f"- Le titre du récit (haut, nom, bas) reprend le titre de l'épisode.\n{fin}")
@@ -360,6 +372,12 @@ def nettoie(d: dict, donnees: dict, _propre, _chiffres_dits, _ecrit_juste, _phon
             blocs.append({"type": "chapitre", "numero": str(x.get("numero") or "").upper()[:20], "titre": _propre(x["titre"]).upper()[:28],
                           "annees": str(x.get("annees") or "")[:20], "musique": x.get("musique") if x.get("musique") in videos else "",
                           "musique_mode": x.get("musique_mode") if x.get("musique_mode") in FOND else "instru"})
+        elif t == "projet" and x.get("media") in videos and not x.get("album_id"):   # 29/11/2026 : clip de l'époque
+            m = next((y for y in donnees.get("mediatheque") or [] if y["id"] == x["media"]), {})
+            titre = _propre(x.get("titre") or re.sub(r"^.*? - ", "", m.get("titre") or ""))[:60]
+            blocs.append({"type": "projet", "album_id": None, "media": x["media"], "titre": titre, "cover": "",
+                          "etiquette": _propre(x.get("etiquette") or "CLIP").upper()[:30], "morceau": titre,
+                          "chiffre": _ecrit_juste(_propre(x.get("chiffre")))[:60], "invites": ""})
         elif t == "projet":
             try:
                 p = projets[int(x.get("album_id"))]
@@ -408,7 +426,7 @@ def nettoie(d: dict, donnees: dict, _propre, _chiffres_dits, _ecrit_juste, _phon
     if fin is not None:
         blocs = blocs[:fin + 1]
     voix = [b for b in blocs if b["type"] == "voix"]
-    if len(voix) < 25:
+    if len(voix) < (14 if (donnees.get("episode") or {}).get("n") else 25):
         raise RuntimeError("le récit écrit par l'IA est trop court pour un documentaire : relance le projet")
     voix[-1]["carte"] = None
     t = d.get("titre") or {}
@@ -559,7 +577,8 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
         couverture = f"{prefixe}/couverture.jpg"
     medias = {m["id"]: dict(m) for m in p.get("medias") or []}
     # 1) médias demandés + les plus vus (accroche), en parallèle, depuis le cache
-    voulus = {i for b in blocs for i in (b.get("medias") or [])} | {b.get("musique") for b in blocs if b.get("musique")}
+    voulus = {i for b in blocs for i in (b.get("medias") or [])} | {b.get("musique") for b in blocs if b.get("musique")} \
+        | {b.get("media") for b in blocs if b.get("type") == "projet" and b.get("media")}
     stars = [m["id"] for m in sorted((m for m in medias.values() if m["type"] != "photo" and not m.get("fichier")), key=lambda m: -(m.get("vues") or 0))[:6]]
     voulus = [i for i in voulus | set(stars) if i in medias]
     with ThreadPoolExecutor(3) as pool:
@@ -881,7 +900,8 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
             if libre(d0, f0):
                 cartes.append({"d": round(d0, 3), "f": round(f0, 3), "grand": c["grand"], "petit": c.get("petit") or "", "or": bool(c.get("or"))})
                 occupes.append((d0, f0))
-                sfx.append({"src": SFX["carte"], "d": round(d0, 3), "vol": 0.14, "dur": 1.2})
+                if not any(x_["src"] == SFX["carte"] and abs(x_["d"] - d0) < 12 for x_ in sfx):   # 29/11 : un whoosh toutes les 12 s au plus
+                    sfx.append({"src": SFX["carte"], "d": round(d0, 3), "vol": 0.14, "dur": 1.2})
 
     # 5) plans : accroche en plans éclair, puis les médias de chaque phrase ; rien sous les écrans plein cadre
     n_plan = [0]
@@ -1029,7 +1049,7 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
     for a, b in suspense:
         musiques.append({"src": SFX["suspense"], "d": round(a + 0.4, 3), "f": round(b, 3), "depuis": 0, "vol": 0.14})
     for j2, pr in enumerate(projets):
-        mid = _morceau(p, prets, medias, pr.get("morceau") or pr["titre"])
+        mid = pr["media"] if pr.get("media") in prets else _morceau(p, prets, medias, pr.get("morceau") or pr["titre"])
         if mid and "_duree" not in prets[mid]:
             prets[mid]["_duree"] = _duree(prets[mid]["_chemin"])
         src = extrait(mid, DUREE_PROJET + 1, False) if mid else None
@@ -1038,6 +1058,14 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
         else:
             log_write("studio", "warning", f"raconte v4 : « {pr.get('morceau')} » introuvable, projet sans musique")
         cover = _photo(pr.get("cover"), dossier, f"cover{j2}.jpg") if pr.get("cover") else None
+        if not cover and pr.get("media") in prets:   # projet tiré d'un clip : une image du clip (au tiers) sert de pochette
+            try:
+                m = prets[pr["media"]]
+                subprocess.run([_ffmpeg(), "-v", "error", "-y", "-ss", f"{m.get('_duree', 60) * 0.35:.2f}", "-i", m["_chemin"], "-frames:v", "1",
+                                "-vf", "crop='min(iw,ih)':'min(iw,ih)',scale=1000:1000", "-q:v", "3", os.path.join(dossier, f"cover{j2}.jpg")], check=True)
+                cover = True
+            except (subprocess.SubprocessError, OSError, KeyError):
+                cover = None
         pr["cover"] = f"{prefixe}/cover{j2}.jpg" if cover else "raconte/logo.png"
     instrumentales([(a, b) for a, b, _ in rx])
     for wav, instru, mp3 in rx:

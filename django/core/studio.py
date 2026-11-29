@@ -343,18 +343,31 @@ def _lance(job_id: int) -> str | None:
     paroles = re.search(r'"type": "(paroles|raconte)"', str((j or {}).get("params") or ""))   # iZotope RX, Remotion : sur le PC
     # montage (23/11/2026) : un lien YouTube parmi les éléments ou la chanson -> sur le PC aussi
     yt_montage = '"type": "montage"' in str((j or {}).get("params") or "") and re.search(r"youtu\.?be", str((j or {}).get("params") or ""))
-    if hote.endswith("youtube.com") or hote.endswith("youtu.be") or paroles or yt_montage:
+    def au_pc() -> None:
         from core import storage
         db.update("studio_jobs", {"statut": "attente_pc"}, "id = :id", {"id": job_id})
         storage.blob_put(f"relais/studio/job-{job_id}.json", json.dumps({"job": job_id}).encode(), "application/json")
+
+    if hote.endswith("youtube.com") or hote.endswith("youtu.be") or paroles or yt_montage:
+        au_pc()
         return None
     jeton = env.get("GH_DISPATCH_TOKEN", "")
-    if not jeton:
-        return "GH_DISPATCH_TOKEN absent : lance « python manage.py studio_job --id %d » sur le PC" % job_id
-    r = requests.post(f"https://api.github.com/repos/{REPO}/actions/workflows/studio.yml/dispatches", timeout=20,
-                      headers={"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json"},
-                      json={"ref": "main", "inputs": {"job_id": str(job_id)}})
-    return None if r.status_code == 204 else f"GitHub a refusé le lancement ({r.status_code})"
+    r = None
+    if jeton:
+        try:
+            r = requests.post(f"https://api.github.com/repos/{REPO}/actions/workflows/studio.yml/dispatches", timeout=20,
+                              headers={"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json"},
+                              json={"ref": "main", "inputs": {"job_id": str(job_id)}})
+        except requests.RequestException:
+            r = None
+    if r is not None and r.status_code == 204:
+        return None
+    # 29/11/2026 : GitHub refuse (clé sans accès à l'organisation rex-clemens : 403) ou ne répond pas -> le relais du PC
+    # fabrique la tâche (toutes les 5 min) au lieu de la laisser en erreur
+    from core.services.platforms import log_write
+    log_write("studio", "warning", f"Studio : GitHub a refusé la tâche {job_id} ({r.status_code if r is not None else 'sans réponse'}), relais du PC")
+    au_pc()
+    return None
 
 
 def fabriquer(request, chemin):

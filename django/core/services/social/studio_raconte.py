@@ -273,7 +273,8 @@ def prepare(job_id: int, job: dict, p: dict, maj) -> dict:
     # la rédaction fournit ses faits vérifiés (2 médias chacun), qui font foi comme les autres données
     if isinstance(p.get("faits_fournis"), list) and p["faits_fournis"]:
         donnees["faits_verifies_par_la_redaction"] = [
-            {"fait": str(x.get("fait") or "")[:400], "sources": [str(s)[:60] for s in (x.get("sources") or [])][:4]}
+            {"fait": str(x.get("fait") or "")[:400], "sources": [str(s)[:60] for s in (x.get("sources") or [])][:4],
+             **({"secret": True, "rumeur": str(x.get("rumeur") or "")[:200]} if x.get("secret") else {})}   # 29/11 : vrais secrets fournis
             for x in p["faits_fournis"][:30] if isinstance(x, dict) and str(x.get("fait") or "").strip()]
     if isinstance(p.get("episode"), dict):   # 29/11/2026 : série en plusieurs épisodes
         donnees["episode"] = p["episode"]
