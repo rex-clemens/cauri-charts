@@ -96,10 +96,15 @@ def discographie(nom: str, ecoutes: dict) -> dict:
     aid = trouve[0]["id"]
     tout = _deezer(f"artist/{aid}/albums?limit=100").get("data") or []
     projets, singles = [], []
+    # 29/11/2026 : « montrons au moins une dizaine, voire une vingtaine de ses projets » : tous les albums et EP (12 au plus) et
+    # ses 12 singles les plus suivis deviennent des projets (pochette, titres) ; avant : 8 albums ou EP, singles sans pochette
+    gros = [x for x in tout if x.get("record_type") in ("album", "ep") and not EXCLUS.search(x["title"])][-12:]
+    petits = sorted((x for x in tout if x.get("record_type") == "single" and not EXCLUS.search(x["title"])), key=lambda x: -(x.get("fans") or 0))[:12]
+    retenus = {x["id"] for x in gros + petits}
     for x in sorted(tout, key=lambda x: x.get("release_date") or ""):
         if EXCLUS.search(x["title"]):
             continue
-        if x.get("record_type") in ("album", "ep") and len(projets) < 8:
+        if x["id"] in retenus:
             try:
                 al = _deezer(f"album/{x['id']}")
             except Exception:  # noqa: BLE001

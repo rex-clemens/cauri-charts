@@ -394,6 +394,25 @@ const SousTitres: React.FC<{ mots: Mot[]; caches: T[] }> = ({ mots, caches }) =>
   );
 };
 
+// 29/11/2026 : la couverture de l'épisode, juste après le hook : arrivée en zoom avec un flash, puis légère dérive
+const Couverture: React.FC<{ c: any }> = ({ c }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const n = fr(c.f) - fr(c.d);
+  const s = spring({ frame: f, fps, config: { damping: 11, stiffness: 170 } });
+  const flash = interpolate(f, [0, 6], [0.9, 0], { extrapolateRight: "clamp" });
+  const o = interpolate(f, [n - 6, n], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ background: "#05070f", opacity: o, justifyContent: "center", alignItems: "center" }}>
+      <Img src={src(c.src)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "blur(30px) brightness(.4)",
+        transform: "scale(1.2)" }} />
+      <Img src={src(c.src)} style={{ width: 1000, borderRadius: 18, boxShadow: "0 40px 100px rgba(0,0,0,.7)",
+        transform: `scale(${(0.7 + 0.3 * s) * interpolate(f, [0, n], [1, 1.04])}) rotate(${(1 - s) * -4}deg)` }} />
+      <AbsoluteFill style={{ background: "#fff", opacity: flash }} />
+    </AbsoluteFill>
+  );
+};
+
 // ------------------------------------------------------------------------------------------------ fin, logo, barre
 const Fin: React.FC<{ fin: any; n: number }> = ({ fin, n }) => {
   const f = useCurrentFrame();
@@ -441,7 +460,7 @@ export const CauriRaconte: React.FC<RaconteProps> = (p) => {
   // sous-titres cachés pendant les écrans plein cadre (titres, jauges) et quand l'artiste parle lui-même
   const caches: T[] = [...(p.extraits || []), ...titres.map((c) => ({ d: c.d, f: c.f })),
     ...(p.secrets || []).map((s: any) => ({ d: s.d, f: s.d + 2.6 })), ...(p.projets || []).map((x: any) => ({ d: x.d, f: x.f })),
-    ...(fin ? [{ d: fin.d + 0.4, f: duree + 1 }] : [])];
+    ...(fin ? [{ d: fin.d + 0.4, f: duree + 1 }] : []), ...(p.couverture ? [{ d: p.couverture.d, f: p.couverture.f }] : [])];
   const musiques: any[] = p.musiques && p.musiques.length ? p.musiques
     : p.musique && p.musique !== p.voix ? [{ src: p.musique, d: 0, f: duree, depuis: 0, vol: fond }] : [];
   return (
@@ -461,6 +480,7 @@ export const CauriRaconte: React.FC<RaconteProps> = (p) => {
       <SousTitres mots={p.mots || []} caches={caches} />
       {(p.projets || []).map((x: any, i: number) => <Seq key={"pr" + i} d={x.d} f={x.f}><Projet p={x} /></Seq>)}
       {titres.map((c: any, i: number) => <Seq key={"t" + i} d={c.d} f={c.f}><TitreChapitre c={c} /></Seq>)}
+      {p.couverture ? <Seq d={p.couverture.d} f={p.couverture.f}><Couverture c={p.couverture} /></Seq> : null}
       {(p.secrets || []).map((s: any, i: number) => <Seq key={"s" + i} d={s.d} f={s.d + 2.6}><Jauge s={s} /></Seq>)}
       {fin ? <Seq d={fin.d + 0.4} f={duree}><Fin fin={fin} n={fr(duree - fin.d)} /></Seq> : null}
       <Logo />

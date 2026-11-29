@@ -37,12 +37,20 @@ CACHE = os.path.join(REMOTION, "public", "raconte", "cache")
 PUBLIC = os.path.join(REMOTION, "public")   # 19/11 : banque des plans d'enquête (raconte/enquete/…)
 PYTHON_STUDIO = sys.executable
 RX = r"C:\Program Files\Common Files\VST3\iZotope\RX 12 Music Rebalance.vst3"
-DUREE_PROJET = 9.0
+DUREE_PROJET = 7.0   # 29/11/2026 : 10 à 20 projets par épisode (9 s quand il n'y en avait que 3 à 5)
 DUREE_CHANTE = 3.6   # s de refrain quand un titre est cité (16/11 : « pour la nostalgie et l'intrigue »)
 CHANTES_MAX = 8
 PAUSE = 0.18
 PAUSE_SECRET = 2.6
 PAUSE_CHAPITRE = 2.5
+PAUSE_COUV = 2.8   # 29/11/2026 : la couverture de l'épisode, après le hook
+# 29/11/2026 : voix « directe, présente, assise au milieu » : mono, coupe-bas, moins de boue, présence, compression, de-esseur
+VOIX_CHAINE = ("aresample=44100,aformat=channel_layouts=mono,highpass=f=85,equalizer=f=250:t=q:w=1.2:g=-2.5,equalizer=f=3800:t=q:w=1.0:g=3.5,"
+               "equalizer=f=9000:t=q:w=1.5:g=1.5,acompressor=threshold=-20dB:ratio=3.5:attack=8:release=120:makeup=4,deesser")
+GRAVE_TEMPO = 0.86 * 1.08   # hauteur x0,86, vitesse finale 0,93
+EFFETS = {"grave": "asetrate=44100*0.86,aresample=44100,atempo=1.08",
+          "echo": "apad=pad_dur=0.9,aecho=0.8:0.6:220|440:0.35|0.18",
+          "reverb": "apad=pad_dur=1.0,aecho=0.8:0.85:37|61|89|131|173:0.35|0.3|0.25|0.2|0.15"}
 FOND = {"instru": 0.24, "chant": 0.09, "aucune": 0.0}   # instrumentale : plus présente, elle ne gêne pas la voix
 SEGMENT_MAX = 40.0
 SFX = {"titre": "raconte/sfx2/boom-titre.mp3", "unlock": "raconte/sfx2/unlock.mp3", "swell": "raconte/sfx2/swell.mp3",
@@ -188,11 +196,18 @@ Le récit est une suite de BLOCS :
   • LA VÉRITÉ : 1 à 3 blocs voix avec "secret": {"n": 0, "temps": "verite"} : la réponse avec la preuve tirée des données,
     racontée (« En réalité… », « Sauf que… », « Ce qu'on sait vraiment, c'est que… »). Jamais « vrai ou faux », jamais « faux ! ».
     Le verdict suit les données (vrai, faux ou à nuancer).
-- {"type": "projet", "album_id": 123, "etiquette": "ALBUM · 2020", "morceau": "titre", "chiffre": "..."} : 3 à 5 grands projets
-  présentés en musique (on entend 9 s de « morceau », qui doit être un de ses titres_phares). Le bloc voix juste avant
-  l'annonce et dit ce qu'il représente.
+- {"type": "projet", "album_id": 123, "etiquette": "ALBUM · 2020", "morceau": "titre", "chiffre": "..."} : 10 à 20 PROJETS
+  (albums, EP et singles marquants, 29/11/2026 : « montrons au moins une dizaine, voire une vingtaine de ses projets ») présentés
+  en musique (on entend 7 s de « morceau », qui doit être un de ses titres_phares) ; « album_id » = null pour un single. Le bloc
+  voix juste avant l'annonce en une phrase courte et dit ce qu'il représente.
+- EFFETS DE VOIX (29/11/2026) : sur 3 à 6 blocs voix aux moments forts, ajoute "effet" : "grave" (voix plus grave et lente, pour
+  une révélation ou une phrase choc), "echo" (écho qui se répète, pour une phrase qui marque) ou "reverb" (voix dans une grande
+  salle, pour un souvenir, une rumeur, un stade). Jamais deux blocs de suite avec un effet.
 
-Construction : ACCROCHE (avant le chapitre 1, 2 ou 3 blocs voix, 30 mots au plus, medias = ses vidéos les plus fortes) ; les
+Construction : LE HOOK (29/11/2026) : le tout premier bloc voix, 12 mots au plus, se dit en 3 secondes : le fait le plus
+surprenant des données, qui accroche tout de suite (« Son plus gros clash ? Il était faux. »), "voix": "[serious]", "effet": "grave",
+"hook": true. Le montage montre alors la couverture de l'épisode. Puis l'INTRO (avant le chapitre 1, 1 ou 2 blocs voix, 30 mots au
+plus, medias = ses vidéos les plus fortes) ; les
 chapitres dans l'ordre chronologique ; dernier chapitre = aujourd'hui (nos classements Cauri Charts, ses chiffres, ce qu'il
 représente pour l'Afrique de l'Ouest) ; une dernière idée forte et personnelle (pas « la leçon ») ; dernier bloc voix exact :
 « Et toi, quelle légende mérite le prochain épisode ? Dis-le en commentaire. »
@@ -273,6 +288,20 @@ def humanise(d: dict, donnees: dict) -> dict:
     return d
 
 
+def _consigne_episode(donnees: dict) -> str:
+    """29/11/2026 : une histoire en plusieurs épisodes (Sethlo en 3) ; chaque épisode ne raconte que sa période et finit en
+    annonçant le suivant (sauf le dernier)."""
+    e = donnees.get("episode") or {}
+    if not e.get("n"):
+        return ""
+    n, sur = int(e["n"]), int(e.get("sur") or e["n"])
+    fin = (f"- Dernier bloc voix : une phrase de suspense qui annonce l'épisode {n + 1} (« Dans l'épisode {n + 1}… »), à la place "
+           "de la question en commentaire." if n < sur else "- Dernier épisode : garde la question finale en commentaire.")
+    return (f"\n\nSÉRIE EN {sur} ÉPISODES — CECI EST L'ÉPISODE {n} SUR {sur} : « {e.get('titre') or ''} ».\n"
+            f"- Ne raconte QUE cette partie : {e.get('periode') or ''}. Les autres épisodes racontent le reste : n'en dévoile rien.\n"
+            f"- Le titre du récit (haut, nom, bas) reprend le titre de l'épisode.\n{fin}")
+
+
 def _consigne_angle(donnees: dict) -> str:
     """17/11/2026 : « changer de thème, pas juste des thèmes positifs, intriguer de différentes manières » : quand un angle est
     donné, le récit est construit autour de lui (une chute, un scandale, un retour…) au lieu de toute la carrière."""
@@ -298,7 +327,7 @@ def ecrit(donnees: dict) -> dict:
     publiques = json.dumps({k: v for k, v in donnees.items() if not k.startswith("_")}, ensure_ascii=False, indent=1)
     os.environ["GEMINI_REFLEXION"] = "high"
     try:
-        d = ai.extract_json(client.ask(SYSTEME + _consigne_angle(donnees), "Données vérifiées (n'utilise rien d'autre) :\n" + publiques,
+        d = ai.extract_json(client.ask(SYSTEME + _consigne_episode(donnees) + _consigne_angle(donnees), "Données vérifiées (n'utilise rien d'autre) :\n" + publiques,
                                        16000)["text"]) or {}
         try:
             v = client.ask("Tu es vérificateur des faits d'un média musical. Tu compares un récit aux données, bloc par bloc.",
@@ -354,6 +383,10 @@ def nettoie(d: dict, donnees: dict, _propre, _chiffres_dits, _ecrit_juste, _phon
                  "medias": [m for m in (x.get("medias") or []) if m in ids][:3],
                  "carte": {"grand": str(c["grand"]).strip()[:18].upper(), "petit": _ecrit_juste(str(c.get("petit") or ""))[:60],
                            "or": bool(c.get("or"))} if c else None}
+            if x.get("effet") in EFFETS:   # 29/11/2026 : effets de voix aux moments forts
+                b["effet"] = x["effet"]
+            if x.get("hook") and not any(y.get("hook") for y in blocs):
+                b["hook"] = True
             try:
                 n = int((x.get("contrat") or {}).get("n"))
                 b["contrat"] = {k: v for k, v in les_contrats[n].items() if k != "sources"}
@@ -520,6 +553,10 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
     from core.services.social.studio_raconte import POSES, _sous_titres
     recit, blocs = p["recit"], p["recit"]["phrases"]
     thriller = p.get("ouverture") == "thriller"   # 17/11/2026 : épisodes sombres (chute, scandale)
+    # 29/11/2026 : la couverture de l'épisode s'affiche juste après le hook
+    couverture = None
+    if p.get("couverture") and _photo(p["couverture"], dossier, "couverture.jpg"):
+        couverture = f"{prefixe}/couverture.jpg"
     medias = {m["id"]: dict(m) for m in p.get("medias") or []}
     # 1) médias demandés + les plus vus (accroche), en parallèle, depuis le cache
     voulus = {i for b in blocs for i in (b.get("medias") or [])} | {b.get("musique") for b in blocs if b.get("musique")}
@@ -582,6 +619,13 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
                 evts += [("voix", cur)] if cur else []
                 cur = []
                 evts.append(("jauge", s.get("n")))
+            if b.get("effet") or b.get("hook"):   # 29/11/2026 : une phrase avec effet (ou le hook) = sa propre prise
+                evts += [("voix", cur)] if cur else []
+                cur = []
+                evts.append(("voix", [b]))
+                if b.get("hook") and couverture:
+                    evts.append(("couverture", couverture))
+                continue
             cur.append(b)
             for titre_cite in titres_cites(b):
                 evts += [("voix", cur)] if cur else []
@@ -592,6 +636,7 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
     total_secrets = max(1, len(vus))
     t, mots, morceaux, sfx, bornes = 0.25, [], [], [], []
     projets, titres, secrets, pauses, extraits, chantes = [], [], [], [], [], []
+    couvs = []
     indices, villes = [], []   # 19/11 : format enquête
     k_voix, k_secret, chap_courant = 0, 0, None
     for genre, x in evts:
@@ -615,6 +660,13 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
             # 15/11/2026 : « plus de riser à chaque début » : le titre de chapitre arrive en silence, avec son titre chanté
             pauses.append((t, t + PAUSE_CHAPITRE))
             t += PAUSE_CHAPITRE + 0.15
+            continue
+        if genre == "couverture":   # 29/11/2026 : la couverture plein écran, sur un impact
+            couvs.append({"src": x, "d": round(t, 3), "f": round(t + PAUSE_COUV, 3)})
+            sfx.append({"src": SFX["boom"], "d": round(t, 3), "vol": 0.6})
+            sfx.append({"src": SFX["sparkle"], "d": round(t + 0.15, 3), "vol": 0.25, "dur": 1.5})
+            pauses.append((t, t + PAUSE_COUV))
+            t += PAUSE_COUV + 0.1
             continue
         if genre == "jauge":
             secrets.append({"d": round(t, 3), "k": k_secret, "total": total_secrets, "_n": x})
@@ -730,8 +782,17 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
                 dits = dit(" ".join(textes), brut)
             json.dump({"texte": " ".join(textes), "mots": dits}, open(memo, "w", encoding="utf-8"), ensure_ascii=False)
         mp3 = os.path.join(dossier, f"v{k_voix:02d}n.mp3")
-        subprocess.run([_ffmpeg(), "-v", "error", "-y", "-i", brut, "-af", "loudnorm=I=-15:TP=-1.5:LRA=9", "-ar", "44100", "-ac", "2",
-                        "-b:a", "192k", mp3], check=True)
+        # 29/11/2026 : « trop stéréo, pas pointu, direct, présent, assis au milieu » -> voix mono centrée, sèche, compressée,
+        # présence vers 3,8 kHz ; effets sur une phrase seule (grave, écho, réverbération)
+        effet = dites[0].get("effet") if len(dites) == 1 else None
+        if dites and dites[0].get("hook") and not effet:
+            effet = "grave"
+        chaine = VOIX_CHAINE + ("," + EFFETS[effet] if effet else "") + ",loudnorm=I=-15:TP=-1.5:LRA=7,pan=stereo|c0=c0|c1=c0"
+        subprocess.run([_ffmpeg(), "-v", "error", "-y", "-i", brut, "-af", chaine, "-ar", "44100", "-ac", "2", "-b:a", "192k", mp3], check=True)
+        if effet == "grave":   # voix ralentie : les mots arrivent plus tard
+            dits = [{**w, "d": w["d"] / GRAVE_TEMPO, "f": w["f"] / GRAVE_TEMPO} for w in dits]
+        if dites and dites[0].get("hook"):
+            sfx.append({"src": SFX["boom"], "d": round(max(0, t - 0.05), 3), "vol": 0.55})
         d = _duree(mp3)
         morceaux.append((t, mp3))
         pos = 0
@@ -1019,5 +1080,5 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
             "extraits": [{"d": x["d"], "f": x["f"]} for x in extraits + chantes],   # sous-titres cachés pendant qu'il parle lui-même
             "sfx": sfx, "mythes": [], "contrats": contrats, "flashs": flashs, "sansBarre": True,
             "indices": [{k2: x[k2] for k2 in ("d", "f", "img", "titre", "sous", "tampon", "n") if k2 in x} for x in indices],
-            "villes": villes,
+            "villes": villes, "couverture": couvs[0] if couvs else None,
             "fin": {"d": round(fin_d, 3), "titre": recit["fin"]["titre"], "texte": recit["fin"]["texte"]}, "sources": recit.get("sources") or ""}

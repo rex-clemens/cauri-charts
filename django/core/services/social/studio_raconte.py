@@ -275,6 +275,8 @@ def prepare(job_id: int, job: dict, p: dict, maj) -> dict:
         donnees["faits_verifies_par_la_redaction"] = [
             {"fait": str(x.get("fait") or "")[:400], "sources": [str(s)[:60] for s in (x.get("sources") or [])][:4]}
             for x in p["faits_fournis"][:30] if isinstance(x, dict) and str(x.get("fait") or "").strip()]
+    if isinstance(p.get("episode"), dict):   # 29/11/2026 : série en plusieurs épisodes
+        donnees["episode"] = p["episode"]
     recit = raconte_v4.ecrit(donnees)
     p["medias"] = donnees.get("_medias") or []
     vignette = None
