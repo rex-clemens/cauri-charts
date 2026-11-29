@@ -615,9 +615,9 @@ def recit_valide(r: dict) -> dict | None:
                                 **{k: str(x.get(k) or "")[:20] for k in ("annees", "musique", "musique_mode") if x.get(k)}})
             continue
         if sorte == "projet":
-            if x.get("album_id") and str(x.get("titre") or "").strip():
+            if (x.get("album_id") or x.get("media")) and str(x.get("titre") or "").strip():   # 29/11 : projet tiré d'un clip (media)
                 phrases.append({"type": "projet", **{k: str(x.get(k) or "")[:300] for k in ("titre", "cover", "etiquette", "morceau", "chiffre", "invites", "media")},
-                                "album_id": x["album_id"]})
+                                "album_id": x.get("album_id")})
             continue
         if not str(x.get("texte") or "").strip():
             continue
@@ -631,6 +631,11 @@ def recit_valide(r: dict) -> dict | None:
         for k in ("mythe", "contrat"):
             if isinstance(x.get(k), dict):
                 phrases[-1][k] = x[k]
+        # 29/11/2026 : effet de voix et hook gardés à la relecture
+        if x.get("effet") in ("grave", "echo", "reverb"):
+            phrases[-1]["effet"] = x["effet"]
+        if x.get("hook"):
+            phrases[-1]["hook"] = True
         # v4 : secret (rumeur / vérité) et sa bulle de BD
         if isinstance(x.get("secret"), dict) and x["secret"].get("temps") in ("rumeur", "verite"):
             phrases[-1]["secret"] = {"n": x["secret"].get("n"), "temps": x["secret"]["temps"]}
