@@ -286,6 +286,27 @@ def decide(request):
         return back(request, path(f"admin/classements/{run_id}"), "error", str(exc))
 
 
+def apres_publication_semaine(country_code: str, period_key: str) -> str:
+    """Suites d'une publication hebdomadaire (admin ou Sydra) : Telegram, puis clips du podium. Jamais bloquant."""
+    msg = ""
+    # Classement officiel publié : envoyé dans la chaîne Telegram (une seule fois)
+    from core.services import telegram
+    try:
+        country = (country_code or "").lower()
+        msg += " Telegram : " + telegram.send_chart("wa" if country in ("", "wa") else country)
+    except Exception as exc:  # noqa: BLE001
+        msg += f" Telegram : échec ({exc})"
+    # Clips du podium (N°1, N°2, N°3) envoyés au studio pour validation
+    from core.services.social import officiel
+    try:
+        njobs = len(officiel.clips_podium(country_code, period_key))
+        if njobs:
+            msg += f" Studio : {njobs} clip(s) du podium en attente (relais PC)."
+    except Exception as exc:  # noqa: BLE001
+        msg += f" Studio clips : échec ({exc})"
+    return msg
+
+
 @admin_view("admin")
 def publish(request):
     run_id = int(req_str(request, "run_id") or 0)
@@ -293,21 +314,7 @@ def publish(request):
         n = ChartService().publish(req_str(request, "country"), req_str(request, "period_type"), req_str(request, "period_key"), uid(request), ip(request))
         msg = t("admin.published", n=n)
         if req_str(request, "period_type") == "week":
-            # Classement officiel publié : envoyé dans la chaîne Telegram (une seule fois)
-            from core.services import telegram
-            try:
-                country = req_str(request, "country").lower()
-                msg += " Telegram : " + telegram.send_chart("wa" if country in ("", "wa") else country)
-            except Exception as exc:  # noqa: BLE001
-                msg += f" Telegram : échec ({exc})"
-            # Clips du podium (N°1, N°2, N°3) envoyés au studio pour validation
-            from core.services.social import officiel
-            try:
-                njobs = len(officiel.clips_podium(req_str(request, "country"), req_str(request, "period_key")))
-                if njobs:
-                    msg += f" Studio : {njobs} clip(s) du podium en attente (relais PC)."
-            except Exception as exc:  # noqa: BLE001
-                msg += f" Studio clips : échec ({exc})"
+            msg += apres_publication_semaine(req_str(request, "country"), req_str(request, "period_key"))
         return back(request, path(f"admin/classements/{run_id}"), "success", msg)
     except Exception as exc:  # noqa: BLE001
         return back(request, path(f"admin/classements/{run_id}"), "error", str(exc))

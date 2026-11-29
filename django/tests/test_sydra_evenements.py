@@ -53,3 +53,9 @@ def test_sydra_en_panne_ne_bloque_pas(monkeypatch):
     assert sydra.envoyer(sydra.classement_publie("TG", "W", "D", None)) is False
     monkeypatch.setattr(requests, "post", lambda *a, **k: _Reponse(401))
     assert sydra.envoyer(sydra.classement_publie("TG", "W", "D", None)) is False
+
+
+def test_classement_a_valider():
+    e = sydra.classement_a_valider("TG", "2026-W48", "2026-11-23", 2)
+    assert e["id"] == "cauri_val_TG_2026-W48" and e["type"] == "cauri.classement.a_valider"
+    assert e["donnees"] == {"pays": "TG", "semaine": "2026-W48", "debut": "2026-11-23", "a_verifier": 2}

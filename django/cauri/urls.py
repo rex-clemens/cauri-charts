@@ -180,6 +180,7 @@ urlpatterns = [
     path("admin/connexion", admin.login),
     path("admin/2fa", admin.two_factor),
     path("admin/sso/sydra", sso_sydra.connexion),
+    path("admin/sso/sydra/action", sso_sydra.action),
     path("admin/deconnexion", admin.logout),
     path("admin", admin.dashboard),
     path("admin/classements", admin.charts),

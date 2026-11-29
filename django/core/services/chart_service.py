@@ -86,6 +86,7 @@ class ChartService:
             self._refresh_aggregates(country_code, period, correction, user_id)
 
         pending = sum(1 for i in items if i["review_status"] == "pending" and i["score"] > 0)
+        self._signaler_brouillon(country["code"], cid, period, pending)
         return {"country": country["code"], "period": period.key, "tracks_scored": len(items), "pending": pending,
                 "entries": {k: len(v) for k, v in results.items()}}
 
@@ -855,6 +856,18 @@ class ChartService:
         if count:
             self._prevenir_sydra(country["code"], cid, period)
         return count
+
+    def _signaler_brouillon(self, code: str, cid: int, period: Period, a_verifier: int) -> None:
+        """Étape 5 REX-CORE : un classement hebdomadaire en brouillon attend sa validation ; Sydra le propose. Jamais bloquant."""
+        from core.services import sydra
+        try:
+            statut = db.value("""SELECT status FROM chart_runs WHERE country_id = ? AND chart_type_id = ?
+                                 AND period_type = 'week' AND period_key = ?""", [cid, self.chart_types["prime"], period.key])
+            if statut == "draft":
+                sydra.envoyer(sydra.classement_a_valider(code, period.key, period.start, a_verifier))
+        except Exception:  # noqa: BLE001 - le calcul Cauri ne doit jamais échouer à cause de Sydra
+            import logging
+            logging.getLogger(__name__).exception("Signalement à Sydra impossible")
 
     def _prevenir_sydra(self, code: str, cid: int, period: Period) -> None:
         """Étape 5 REX-CORE : Sydra reçoit « classement publié » et le montre sur le téléphone. Jamais bloquant."""

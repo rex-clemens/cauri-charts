@@ -49,6 +49,12 @@ def envoyer(evt: dict) -> bool:
     return True
 
 
+def classement_a_valider(pays: str, semaine: str, debut: str, a_verifier: int) -> dict:
+    """« Le classement de la semaine attend ta validation » : Sydra propose « Valider la publication »."""
+    return evenement(f"cauri_val_{pays}_{semaine}", "cauri.classement.a_valider",
+                     {"pays": pays, "semaine": semaine, "debut": debut, "a_verifier": a_verifier})
+
+
 def classement_publie(pays: str, semaine: str, debut: str, numero_un: dict | None) -> dict:
     """« Le classement de la semaine est publié », avec le n°1 s'il est connu."""
     donnees = {"pays": pays, "semaine": semaine, "debut": debut}

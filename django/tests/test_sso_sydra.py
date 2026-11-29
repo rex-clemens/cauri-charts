@@ -40,3 +40,46 @@ def test_echange_code_refuse(monkeypatch):
     monkeypatch.setattr(requests, "post", lambda *a, **k: Reponse())
     with pytest.raises(sso_sydra.RefusSso):
         sso_sydra.echanger("code")
+
+
+# ------------------------------------------------------------ actions depuis Sydra (étape 5)
+
+ADMIN = {"id": 1, "role": "admin", "totp_secret": None}
+
+
+def test_action_compte_non_lie_refusee():
+    assert "pas encore lié" in sso_sydra.refus_action(ID, None)
+
+
+def test_action_reservee_aux_administrateurs():
+    assert sso_sydra.refus_action(ID, ADMIN) is None
+    assert "administrateur" in sso_sydra.refus_action(ID, {**ADMIN, "role": "editor"})
+
+
+def test_action_respecte_la_double_authentification():
+    assert "double authentification" in sso_sydra.refus_action(ID, {**ADMIN, "totp_secret": "ABC"})
+    assert sso_sydra.refus_action({**ID, "totp_actif": True}, {**ADMIN, "totp_secret": "ABC"}) is None
+
+
+def _post(corps):
+    import json
+
+    from django.test import RequestFactory
+    return sso_sydra.action(RequestFactory().post("/admin/sso/sydra/action", json.dumps(corps), content_type="application/json"))
+
+
+def test_action_inconnue_ou_get_refusee():
+    from django.test import RequestFactory
+    assert sso_sydra.action(RequestFactory().get("/admin/sso/sydra/action")).status_code == 405
+    assert _post({"code": "x", "action": "supprimer_tout"}).status_code == 400
+
+
+def test_action_code_invalide(monkeypatch):
+    monkeypatch.setenv("SYDRA_SSO_SECRET", "s")
+
+    class Reponse:
+        status_code = 401
+
+    monkeypatch.setattr(requests, "post", lambda *a, **k: Reponse())
+    r = _post({"code": "perime", "action": "publier_classement", "pays": "TG", "semaine": "2026-W48"})
+    assert r.status_code == 401
