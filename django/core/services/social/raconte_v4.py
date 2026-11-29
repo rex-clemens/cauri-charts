@@ -569,7 +569,18 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
     from core.services.social import refrain as RF
     from core.services.social.raconte_v2 import _photo, dit
     from core.services.social.studio_raconte import POSES, _sous_titres
-    recit, blocs = p["recit"], p["recit"]["phrases"]
+    recit, blocs = p["recit"], list(p["recit"]["phrases"])
+    # 29/11/2026 (Sethlo, épisode 3) : « tu commences par cette vidéo avec son son, et tu finis sur I Believe » : un clip choisi
+    # ouvre l'épisode (son vrai son, plein écran) et un morceau choisi le termine, sous l'écran de fin
+    o = p.get("ouverture_clip") or {}
+    if o.get("fichier") or o.get("media"):
+        blocs.insert(0, {"type": "ecoute", "fichier": o.get("fichier"), "media": o.get("media"), "titre": o.get("titre") or "",
+                         "duree": float(o.get("duree") or 8), "debut": float(o.get("debut") or 0), "libelle": o.get("libelle") or ""})
+    f_ = p.get("fin_clip") or {}
+    if f_.get("fichier") or f_.get("media"):
+        blocs.append({"type": "ecoute", "fichier": f_.get("fichier"), "media": f_.get("media"), "titre": f_.get("titre") or "",
+                      "duree": float(f_.get("duree") or 15), **({"debut": float(f_["debut"])} if f_.get("debut") is not None else {}),
+                      "libelle": f_.get("libelle") or ""})
     thriller = p.get("ouverture") == "thriller"   # 17/11/2026 : épisodes sombres (chute, scandale)
     # 29/11/2026 : la couverture de l'épisode s'affiche juste après le hook
     couverture = None
@@ -578,7 +589,7 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
     medias = {m["id"]: dict(m) for m in p.get("medias") or []}
     # 1) médias demandés + les plus vus (accroche), en parallèle, depuis le cache
     voulus = {i for b in blocs for i in (b.get("medias") or [])} | {b.get("musique") for b in blocs if b.get("musique")} \
-        | {b.get("media") for b in blocs if b.get("type") == "projet" and b.get("media")}
+        | {b.get("media") for b in blocs if b.get("type") in ("projet", "ecoute") and b.get("media")}
     stars = [m["id"] for m in sorted((m for m in medias.values() if m["type"] != "photo" and not m.get("fichier")), key=lambda m: -(m.get("vues") or 0))[:6]]
     voulus = [i for i in voulus | set(stars) if i in medias]
     with ThreadPoolExecutor(3) as pool:
