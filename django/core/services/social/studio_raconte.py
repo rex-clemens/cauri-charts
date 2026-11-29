@@ -654,7 +654,7 @@ def recit_valide(r: dict) -> dict | None:
     if sum(1 for x in phrases if x["type"] == "voix") < 3:
         return None
     fin = r.get("fin") or {}
-    out = {"titre": {"haut": str(t.get("haut") or "")[:14], "nom": str(t.get("nom") or "")[:22], "bas": str(t.get("bas") or "")[:60]},
+    out = {"titre": {"haut": str(t.get("haut") or "")[:24], "nom": str(t.get("nom") or "")[:22], "bas": str(t.get("bas") or "")[:60]},
            "phrases": phrases, "fin": {"titre": str(fin.get("titre") or "TON ARTISTE ?")[:24], "texte": str(fin.get("texte") or "")[:80]},
            "sources": str(r.get("sources") or "")[:220]}
     if r.get("v") in (2, 3, 4):

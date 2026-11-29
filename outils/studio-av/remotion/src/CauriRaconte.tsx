@@ -468,7 +468,7 @@ export const CauriRaconte: React.FC<RaconteProps> = (p) => {
       {(p.plans || []).map((x: any, i: number) => <Seq key={"p" + i} d={x.d} f={x.f} nom={"plan " + i}><Plan p={x} /></Seq>)}
       {(p.flashs || []).map((t: number, i: number) => <Seq key={"fl" + i} d={t} f={t + 0.15}><Flash /></Seq>)}
       <Voile />
-      {p.titre ? <Seq d={0.3} f={Math.max(1.2, Math.min(debutChap, 4.6))}><Ouverture titre={p.titre} n={fr(Math.max(1.2, Math.min(debutChap, 4.6)) - 0.3)} /></Seq> : null}
+      {p.titre && !p.couverture ? <Seq d={0.3} f={Math.max(1.2, Math.min(debutChap, 4.6))}><Ouverture titre={p.titre} n={fr(Math.max(1.2, Math.min(debutChap, 4.6)) - 0.3)} /></Seq> : null}
       {(p.cartes || []).map((c: any, i: number) => <Seq key={"c" + i} d={c.d} f={c.f}><Carte c={c} /></Seq>)}
       {(p.contrats || []).map((c: any, i: number) => <Seq key={"k" + i} d={c.d} f={c.f}><Contrat c={c} /></Seq>)}
       {(p.mythes || []).map((m: any, i: number) => <Seq key={"my" + i} d={m.d} f={m.f}><Mythe m={m} /></Seq>)}
