@@ -852,7 +852,24 @@ class ChartService:
                        [now_utc(), user_id, cid, period_type, period_key])
         audit.log(user_id or None, "chart.publish", "country_period", f"{country['code']}:{period_type}:{period_key}", None, {"runs": count}, ip)
         self._after_week_published(country["code"], period, user_id or None)
+        if count:
+            self._prevenir_sydra(country["code"], cid, period)
         return count
+
+    def _prevenir_sydra(self, code: str, cid: int, period: Period) -> None:
+        """Étape 5 REX-CORE : Sydra reçoit « classement publié » et le montre sur le téléphone. Jamais bloquant."""
+        from core.services import sydra
+        try:
+            un = db.one("""SELECT t.title, a.name AS artist FROM chart_entries e
+                           JOIN chart_runs r ON r.id = e.chart_run_id JOIN tracks t ON t.id = e.track_id
+                           JOIN artists a ON a.id = t.artist_id
+                           WHERE r.country_id = ? AND r.chart_type_id = ? AND r.period_type = 'week'
+                             AND r.period_key = ? AND e.position = 1""",
+                        [cid, self.chart_types["prime"], period.key])
+            sydra.envoyer(sydra.classement_publie(code, period.key, period.start, un))
+        except Exception:  # noqa: BLE001 - la publication Cauri ne doit jamais échouer à cause de Sydra
+            import logging
+            logging.getLogger(__name__).exception("Envoi à Sydra impossible")
 
     def decide(self, track_id: int, week_start: str, decision: str, reason: str, user_id: int, ip: str | None = None,
                recalcul: bool = True) -> str | None:
