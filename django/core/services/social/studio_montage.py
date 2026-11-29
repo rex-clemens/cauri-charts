@@ -78,6 +78,16 @@ class TacheAnnulee(Exception):
 
 
 def _maj(job_id: int, **champs) -> None:
+    # 29/11/2026 : une fabrication longue (Cauri raconte, 1 h et plus) perd sa connexion à la base (Neon la ferme) : « the
+    # connection is closed » à la toute fin, vidéo envoyée mais tâche jamais marquée prête. On repart d'une connexion neuve.
+    from django.db import close_old_connections, connection
+    close_old_connections()
+    try:
+        connection.ensure_connection()
+        with connection.cursor() as c:
+            c.execute("SELECT 1")
+    except Exception:  # noqa: BLE001
+        connection.close()
     # Annulation réelle : chaque étape vérifie d'abord que la tâche n'a pas été annulée ; elle ne repasse jamais « prête »
     if db.value("SELECT statut FROM studio_jobs WHERE id = ?", [job_id]) == "annule":
         raise TacheAnnulee(job_id)
