@@ -37,7 +37,7 @@ CACHE = os.path.join(REMOTION, "public", "raconte", "cache")
 PUBLIC = os.path.join(REMOTION, "public")   # 19/11 : banque des plans d'enquête (raconte/enquete/…)
 PYTHON_STUDIO = sys.executable
 RX = r"C:\Program Files\Common Files\VST3\iZotope\RX 12 Music Rebalance.vst3"
-DUREE_PROJET = 7.0   # 29/11/2026 : 10 à 20 projets par épisode (9 s quand il n'y en avait que 3 à 5)
+DUREE_PROJET = 12.0   # 29/11/2026 : « on ne profite pas des sons : au moins 10 à 15 s de son » (7 s, puis 9 s avant)
 DUREE_CHANTE = 3.6   # s de refrain quand un titre est cité (16/11 : « pour la nostalgie et l'intrigue »)
 CHANTES_MAX = 8
 PAUSE = 0.18
@@ -576,6 +576,9 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
     if o.get("fichier") or o.get("media"):
         blocs.insert(0, {"type": "ecoute", "fichier": o.get("fichier"), "media": o.get("media"), "titre": o.get("titre") or "",
                          "duree": float(o.get("duree") or 8), "debut": float(o.get("debut") or 0), "libelle": o.get("libelle") or ""})
+    # 29/11/2026 : « je préfère le son simplement au début, sans voix » : sans hook parlé, la couverture suit la musique d'ouverture
+    if p.get("couverture") and not any(b.get("hook") for b in blocs):
+        blocs.insert(1 if blocs and blocs[0].get("type") == "ecoute" else 0, {"type": "couverture"})
     f_ = p.get("fin_clip") or {}
     if f_.get("fichier") or f_.get("media"):
         blocs.append({"type": "ecoute", "fichier": f_.get("fichier"), "media": f_.get("media"), "titre": f_.get("titre") or "",
@@ -630,6 +633,11 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
             evts += [("voix", cur)] if cur else []
             cur = []
             evts.append(("projet", b))
+        elif b.get("type") == "couverture":
+            evts += [("voix", cur)] if cur else []
+            cur = []
+            if couverture:
+                evts.append(("couverture", couverture))
         elif b.get("type") == "extrait":
             evts += [("voix", cur)] if cur else []
             cur = []
@@ -649,7 +657,7 @@ def construit(job_id: int, p: dict, dossier: str, prefixe: str) -> dict:
                 evts += [("voix", cur)] if cur else []
                 cur = []
                 evts.append(("jauge", s.get("n")))
-            if b.get("effet") or b.get("hook"):   # 29/11/2026 : une phrase avec effet (ou le hook) = sa propre prise
+            if b.get("effet") or b.get("hook") or b.get("seul"):   # 29/11/2026 : phrase avec effet, hook, ou prise gardée seule (cache)
                 evts += [("voix", cur)] if cur else []
                 cur = []
                 evts.append(("voix", [b]))
