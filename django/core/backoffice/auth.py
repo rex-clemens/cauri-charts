@@ -164,7 +164,11 @@ def _login(request, user: dict, ip: str) -> None:
     request.session["login_at"] = int(time.time())
     if a_lier:  # « Se connecter avec Sydra » attendait cette connexion par mot de passe
         from core.backoffice import sso_sydra
-        sso_sydra.lier(int(user["id"]), str(a_lier))
+        try:
+            sso_sydra.lier(int(user["id"]), str(a_lier))
+        except Exception:  # noqa: BLE001 - une liaison ratée ne doit jamais empêcher la connexion
+            import logging
+            logging.getLogger(__name__).exception("Liaison Sydra impossible")
     db.update("users", {"last_login_at": now_utc()}, "id = :id", {"id": user["id"]})
     audit.log(int(user["id"]), "auth.login", "user", user["id"], None, {}, ip)
 

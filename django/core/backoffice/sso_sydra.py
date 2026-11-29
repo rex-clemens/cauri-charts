@@ -76,7 +76,8 @@ ACTIONS = {"publier_classement"}
 def lier(user_id: int, sydra_id: str) -> None:
     creer_table()
     db.run("DELETE FROM sydra_liens WHERE user_id = ? OR sydra_id = ?", [user_id, sydra_id])
-    db.insert("sydra_liens", {"user_id": user_id, "sydra_id": sydra_id})
+    # Pas db.insert : il attend une colonne « id » (RETURNING id) que sydra_liens n'a pas.
+    db.run("INSERT INTO sydra_liens (user_id, sydra_id) VALUES (?, ?)", [user_id, sydra_id])
     audit.log(user_id, "auth.sydra_lie", "user", user_id, None, {"sydra_id": sydra_id}, None)
 
 

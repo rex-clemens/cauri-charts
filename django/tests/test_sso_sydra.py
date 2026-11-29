@@ -83,3 +83,14 @@ def test_action_code_invalide(monkeypatch):
     monkeypatch.setattr(requests, "post", lambda *a, **k: Reponse())
     r = _post({"code": "perime", "action": "publier_classement", "pays": "TG", "semaine": "2026-W48"})
     assert r.status_code == 401
+
+
+def test_lier_n_utilise_pas_insert_avec_returning_id(monkeypatch):
+    """Régression du 29/11 : db.insert fait RETURNING id, absent de sydra_liens → erreur 500 à la connexion."""
+    from core import audit, db
+    requetes = []
+    monkeypatch.setattr(db, "run", lambda sql, params=None: requetes.append(sql))
+    monkeypatch.setattr(db, "insert", lambda *a, **k: (_ for _ in ()).throw(AssertionError("db.insert interdit ici")))
+    monkeypatch.setattr(audit, "log", lambda *a, **k: None)
+    sso_sydra.lier(7, "per_01ABC")
+    assert any(r.startswith("INSERT INTO sydra_liens") for r in requetes)
