@@ -5,6 +5,7 @@ from django.urls import path, re_path
 from core import studio
 from core import live
 from core import views, views_espace, views_partenaire, views_claim, views_cron, views_relais, views_show, views_widget, views_tiktok, views_newsletter, views_pages
+from core import api_sydra
 from core.backoffice import analytics_views, economie, show_admin, sso_sydra, team
 from core.backoffice import views as admin
 
@@ -135,6 +136,7 @@ urlpatterns = [
     path("envoie-ta-video", views.fan_video),
     path("api/relais/profils", views_relais.profils),
     path("api/vu", views.vu),
+    path("api/sydra/artiste", api_sydra.artiste),
     path("pays", views_pages.pays),
     path("tendances", views_pages.tendances),
     path("artistes", views_pages.artistes),
