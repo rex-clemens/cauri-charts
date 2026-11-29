@@ -5,7 +5,7 @@ from django.urls import path, re_path
 from core import studio
 from core import live
 from core import views, views_espace, views_partenaire, views_claim, views_cron, views_relais, views_show, views_widget, views_tiktok, views_newsletter, views_pages
-from core.backoffice import analytics_views, economie, show_admin, team
+from core.backoffice import analytics_views, economie, show_admin, sso_sydra, team
 from core.backoffice import views as admin
 
 P = r"(?P<period>semaine|mois|annee)"
@@ -179,6 +179,7 @@ urlpatterns = [
     # Administration
     path("admin/connexion", admin.login),
     path("admin/2fa", admin.two_factor),
+    path("admin/sso/sydra", sso_sydra.connexion),
     path("admin/deconnexion", admin.logout),
     path("admin", admin.dashboard),
     path("admin/classements", admin.charts),

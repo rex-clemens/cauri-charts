@@ -158,9 +158,13 @@ def verify_second_factor(request, code: str) -> str:
 
 
 def _login(request, user: dict, ip: str) -> None:
+    a_lier = request.session.pop("sydra_a_lier", None)
     request.session.cycle_key()
     request.session["user_id"] = int(user["id"])
     request.session["login_at"] = int(time.time())
+    if a_lier:  # « Se connecter avec Sydra » attendait cette connexion par mot de passe
+        from core.backoffice import sso_sydra
+        sso_sydra.lier(int(user["id"]), str(a_lier))
     db.update("users", {"last_login_at": now_utc()}, "id = :id", {"id": user["id"]})
     audit.log(int(user["id"]), "auth.login", "user", user["id"], None, {}, ip)
 
