@@ -24,7 +24,11 @@ SOURCES = {
 }
 WINDOWS = {"latest": "latest", "week": 7, "month": 30, "year": 365, "all": "all"}
 DISCOVERY = ["shazam", "youtube_trending", "youtube_discovery"]
-CACHE_TTL = 1800  # 30 minutes
+# 30/11/2026 : 30 min et une clé qui changeait à chaque import d'une plateforme faisaient recalculer chaque variante
+# ~1 500 fois par jour (jusqu'à 260 000 lignes lues à chaque fois) : facture Neon à 223 Go de transfert en novembre.
+# Les relevés sont quotidiens : 3 h suffisent (12 h pour l'année et l'historique, qui bougent à peine).
+CACHE_TTL = 3 * 3600
+CACHE_TTL_LONG = 12 * 3600
 
 
 def sources(country_id=None) -> list[str]:
@@ -43,8 +47,10 @@ def build(country_id=None, source=None, limit: int = 100, mode: str = "prime", t
     veille, 207 heures de calcul en octobre 2026)."""
     stamp = cache.get("live:stamp")
     if stamp is None:
-        stamp = str(db.value("SELECT MAX(id) FROM chart_observations") or "")   # index de la clé : immédiat
-        cache.set("live:stamp", stamp, 120)
+        # le jour du dernier relevé (index idx_obs_day) : la clé change une fois par jour, pas à chaque plateforme importée
+        stamp = str(db.value("SELECT MAX(observed_on) FROM chart_observations") or "")
+        cache.set("live:stamp", stamp, 600)
+    ttl = CACHE_TTL_LONG if mode == "legend" or period in ("year", "all") else CACHE_TTL
     key = "live:" + hashlib.md5(json.dumps([country_id, source, limit, mode, top_size, period, stamp]).encode()).hexdigest()
     cached = cache.get(key)
     if cached is not None:
@@ -53,8 +59,8 @@ def build(country_id=None, source=None, limit: int = 100, mode: str = "prime", t
     if cached is None:
         cached = _compute(country_id, source, limit, mode, top_size, period)
         cached["rows"] = _with_spotify(cached["rows"])
-        _partage_ecrit(key, cached)
-    cache.set(key, cached, CACHE_TTL)
+        _partage_ecrit(key, cached, ttl)
+    cache.set(key, cached, ttl)
     return cached
 
 
@@ -79,11 +85,11 @@ def _partage_lit(key: str):
         return None
 
 
-def _partage_ecrit(key: str, value: dict) -> None:
+def _partage_ecrit(key: str, value: dict, ttl: int = CACHE_TTL) -> None:
     texte = json.dumps(value, default=str, ensure_ascii=False)
     for essai in range(2):
         try:
-            db.run(f"""INSERT INTO live_cache (cle, valeur, expire) VALUES (?, ?, NOW() + INTERVAL '{CACHE_TTL} seconds')
+            db.run(f"""INSERT INTO live_cache (cle, valeur, expire) VALUES (?, ?, NOW() + INTERVAL '{int(ttl)} seconds')
                        ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur, expire = EXCLUDED.expire""", [key, texte])
             if int(key[-4:], 16) % 50 == 0:   # ménage de temps en temps
                 db.run("DELETE FROM live_cache WHERE expire < NOW() - INTERVAL '1 day'")
