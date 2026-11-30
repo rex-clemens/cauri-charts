@@ -26,8 +26,19 @@ def now_utc() -> str:
 
 # ---------------------------------------------------------------- classements
 
+_PAYS: dict = {}   # active_only -> (instant, lignes)
+PAYS_TTL = 300
+
+
 def countries(active_only: bool = True) -> list[dict]:
-    return db.all("SELECT * FROM countries" + (" WHERE is_active = 1" if active_only else "") + " ORDER BY sort_order, code")
+    """Gardé 5 min en mémoire (30/11/2026) : 2,7 millions de lectures en un mois, chacune réveillait la base Neon."""
+    import time
+    vu = _PAYS.get(active_only)
+    if vu is None or time.monotonic() - vu[0] > PAYS_TTL:
+        vu = (time.monotonic(), db.all("SELECT * FROM countries" + (" WHERE is_active = 1" if active_only else "")
+                                       + " ORDER BY sort_order, code"))
+        _PAYS[active_only] = vu
+    return [dict(r) for r in vu[1]]   # copies : un appelant qui modifie une ligne ne touche pas au cache
 
 
 def country(code: str) -> dict | None:
