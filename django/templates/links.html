@@ -1,0 +1,39 @@
+<section class="liens-page" aria-labelledby="liens-title">
+    <header class="liens-hero">
+        <a class="liens-hero__brand" href="{{ path('/') }}" aria-label="{{ brand() }}">
+            <img src="{{ asset('img/brand/logo-white.svg') }}" alt="{{ brand() }}" width="160" height="70">
+        </a>
+        <p class="liens-hero__eyebrow">{{ tr("La musique ouest-africaine, ensemble") }}</p>
+        <h1 id="liens-title">{{ tr("Retrouvons-nous partout.") }}</h1>
+        <p class="liens-hero__lead">{{ tr("Les classements, les artistes et toute l’actualité musicale de l’Afrique de l’Ouest : suivez Cauri Charts sur vos réseaux préférés.") }}</p>
+        <span class="liens-hero__accent" aria-hidden="true"></span>
+    </header>
+
+    <div class="liens-content">
+        <div class="liens-heading">
+            <p class="liens-heading__eyebrow">{{ tr("La communauté Cauri Charts") }}</p>
+            <h2>{{ tr("Suivez le mouvement") }}</h2>
+        </div>
+        <ul class="liens-list">
+            {% for social in socials %}
+            <li>
+                <a class="liens-card" href="{{ social.url }}" target="_blank" rel="noopener noreferrer">
+                    <span class="liens-card__icon"><img src="{{ asset('img/reseaux/' ~ social.icon) }}" alt="" width="42" height="42" loading="lazy"></span>
+                    <span class="liens-card__text">
+                        <strong>{{ social.name }}</strong>
+                        <span class="liens-card__handle">{{ social.handle }}</span>
+                        <span class="liens-card__description">{{ social.description }}</span>
+                    </span>
+                    <span class="liens-card__arrow" aria-hidden="true">↗</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <div class="liens-contact">
+            <p>{{ tr("Une question ou une collaboration ?") }}</p>
+            <a href="mailto:contact@cauricharts.com">contact@cauricharts.com</a>
+        </div>
+        <a class="liens-home" href="{{ path('/') }}">{{ tr("Découvrir les classements") }} <span aria-hidden="true">→</span></a>
+    </div>
+</section>

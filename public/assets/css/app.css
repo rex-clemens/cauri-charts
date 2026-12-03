@@ -1363,6 +1363,50 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 .complet__artiste { font-size: .82rem; color: var(--muted); }
 .complet__badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .7rem; font-weight: 700; color: #8a5a00; background: #FFF4D6; }
 
+/* Page de liens sociaux partageable */
+.liens-page { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; }
+.liens-hero { position: relative; isolation: isolate; overflow: hidden; padding: 34px clamp(22px, 6vw, 56px); border-radius: 24px;
+    background: var(--ink); color: #fff; }
+.liens-hero::before { content: ""; position: absolute; z-index: -1; width: 250px; height: 250px; right: -100px; top: -130px;
+    border: 1px solid rgba(139, 82, 255, .6); border-radius: 50%; box-shadow: 0 0 0 24px rgba(139, 82, 255, .08), 0 0 0 50px rgba(139, 82, 255, .05); }
+.liens-hero__brand { display: inline-block; width: 140px; margin-bottom: 30px; }
+.liens-hero__brand img { width: 100%; height: auto; }
+.liens-hero__eyebrow, .liens-heading__eyebrow { margin: 0 0 8px; color: #D7C6FF; font-size: .76rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.liens-hero h1 { max-width: 12ch; margin: 0; font-size: clamp(2.4rem, 8vw, 4.2rem); letter-spacing: -.025em; }
+.liens-hero__lead { max-width: 48ch; margin: 16px 0 0; color: #E5E1EC; font-size: 1.02rem; }
+.liens-hero__accent { display: block; width: 54px; height: 5px; margin-top: 24px; border-radius: 99px; background: var(--accent); }
+.liens-content { max-width: 600px; margin: 42px auto 0; }
+.liens-heading { margin-bottom: 16px; }
+.liens-heading__eyebrow { color: #6A4FC2; margin-bottom: 6px; }
+.liens-heading h2 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.2rem); }
+.liens-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.liens-card { min-height: 112px; display: flex; align-items: flex-start; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 16px;
+    background: #fff; text-decoration: none; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.liens-card:hover { border-color: var(--accent); box-shadow: 0 10px 24px -18px rgba(91, 43, 214, .55); transform: translateY(-2px); }
+.liens-card__icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; background: #F3EEFF; }
+.liens-card__icon img { width: 30px; height: 30px; object-fit: contain; }
+.liens-card__text { display: grid; min-width: 0; gap: 2px; }
+.liens-card__text strong { font-size: 1.05rem; }
+.liens-card__handle { color: #5B2BD6; font-size: .82rem; font-weight: 700; overflow-wrap: anywhere; }
+.liens-card__description { margin-top: 5px; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.liens-card__arrow { flex: none; margin-left: auto; color: #5B2BD6; font-size: 1.1rem; font-weight: 700; }
+.liens-contact { margin-top: 30px; padding: 20px; border-radius: 16px; background: #F6F2FF; text-align: center; }
+.liens-contact p { margin: 0 0 4px; color: var(--ink-2); }
+.liens-contact a { color: #4B22B8; font-weight: 750; text-decoration-thickness: 1px; }
+.liens-home { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 22px; color: var(--ink); font-weight: 750; text-decoration: none; }
+.liens-home span { color: #5B2BD6; font-size: 1.2rem; transition: transform .18s ease; }
+.liens-home:hover span { transform: translateX(4px); }
+@media (max-width: 540px) {
+    .liens-page { padding-top: 20px; }
+    .liens-hero { padding: 28px 22px; border-radius: 20px; }
+    .liens-hero__brand { width: 120px; margin-bottom: 26px; }
+    .liens-list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .liens-card { min-height: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .liens-card, .liens-home span { transition: none; }
+}
+
 /* Période et choix de la semaine (07/11/2026, demande du fondateur : « revoir le design du bouton ») : piste claire
    arrondie, onglet actif en dégradé ; menu des semaines en pastille, flèche dessinée en CSS */
 .tabs { gap: 4px; padding: 4px; border: 1px solid var(--ciel-bord, rgba(120,180,235,.45)); border-radius: 999px;

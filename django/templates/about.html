@@ -139,6 +139,7 @@
                     {% if config('app.telegram_url') %}<li><a href="{{ config('app.telegram_url') }}" target="_blank" rel="noopener"><img src="{{ asset('img/reseaux/telegram.png') }}" alt="" width="28" height="28" loading="lazy"> Telegram</a></li>{% endif %}
                 </ul>
                 <p>{{ tr("Une question, une correction, un partenariat :") }} <strong>contact@cauricharts.com</strong> · <a href="{{ path('contact') }}">{{ t('about.contact') }}</a></p>
+                <p><a class="link-arrow" href="{{ path('liens') }}">{{ tr("Retrouver tous nos liens") }}</a></p>
             </section>
         </div>
     </div>

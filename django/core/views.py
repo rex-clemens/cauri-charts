@@ -386,6 +386,38 @@ def about(request):
                                               "description": tr("Cauri Charts, la référence de la musique ouest-africaine : mission, méthode, sources, coulisses, partenariats.")}})
 
 
+def social_links(request):
+    """Page de liens sociaux à partager (03/12/2026)."""
+    use_locale(request)
+    icons = {"Instagram": "instagram.png", "TikTok": "tiktok.png", "Facebook": "facebook.png"}
+    descriptions = {
+        "Instagram": tr("Actualités, portraits d’artistes et coulisses de Cauri Charts."),
+        "TikTok": tr("Clips, tendances et rendez-vous musicaux."),
+        "Facebook": tr("Nos publications et les nouvelles de la musique ouest-africaine."),
+    }
+    socials = [
+        {**channel, "icon": icons[channel["name"]], "description": descriptions[channel["name"]]}
+        for channel in conf.get("app.show.channels", [])
+        if channel.get("name") in icons
+    ]
+    telegram_url = conf.get("app.telegram_url")
+    if telegram_url:
+        socials.append({
+            "name": "Telegram",
+            "handle": tr("Notre canal officiel"),
+            "url": telegram_url,
+            "icon": "telegram.png",
+            "description": tr("Les classements et nos éditions, directement dans votre fil."),
+        })
+    return render(request, "links", {
+        "socials": socials,
+        "meta": {
+            "title": tr("Tous nos liens") + " · " + brand(),
+            "description": tr("Retrouvez tous les réseaux sociaux officiels de Cauri Charts : Instagram, TikTok, Facebook et Telegram."),
+        },
+    })
+
+
 LEGAL_PAGES = {"mentions-legales": "mentions", "confidentialite": "confidentialite", "cookies": "cookies", "conditions": "conditions"}
 
 

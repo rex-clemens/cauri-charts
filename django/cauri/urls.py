@@ -118,6 +118,7 @@ urlpatterns = [
     path("integrer", views_widget.embed),
     path("methodologie", views.methodology),
     path("a-propos", views.about),
+    path("liens", views.social_links),
     path("contact", views.contact),
     path("declarer", views.submit),
     path("mentions-legales", views.legal),
