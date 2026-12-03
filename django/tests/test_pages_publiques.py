@@ -18,7 +18,7 @@ def test_page_s_affiche(page, langue, monkeypatch):
     assert b'class="site-footer pied' in r.content
     if page == "/liens":
         from core import conf
-        for reseau in conf.get("app.show.channels", []):
+        for reseau in conf.get("show.channels", []):
             assert reseau["name"].encode() in r.content
             assert f'href="{reseau["url"]}"'.encode() in r.content
         telegram = conf.get("app.telegram_url")

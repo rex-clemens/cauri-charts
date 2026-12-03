@@ -397,7 +397,7 @@ def social_links(request):
     }
     socials = [
         {**channel, "icon": icons[channel["name"]], "description": descriptions[channel["name"]]}
-        for channel in conf.get("app.show.channels", [])
+        for channel in conf.get("show.channels", [])
         if channel.get("name") in icons
     ]
     telegram_url = conf.get("app.telegram_url")
