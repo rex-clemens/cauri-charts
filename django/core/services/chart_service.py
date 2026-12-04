@@ -24,6 +24,18 @@ def _minus_days(day: str, n: int) -> str:
 _SCHEMA_OK = False
 
 
+_TYPES: list = []   # [instant, {code: id}]
+
+
+def _types() -> dict:
+    """Types de classement gardés 10 min en mémoire (30/11/2026 : 9 millions de lectures en un mois). Les nouveaux
+    types sont créés par genres.assure_schema, avant la première lecture du processus."""
+    import time
+    if not _TYPES or time.monotonic() - _TYPES[0] > 600:
+        _TYPES[:] = [time.monotonic(), {r["code"]: int(r["id"]) for r in db.all("SELECT id, code FROM chart_types")}]
+    return dict(_TYPES[1])
+
+
 class ChartService:
     def __init__(self):
         global _SCHEMA_OK
@@ -37,17 +49,6 @@ class ChartService:
                 pass
         self.chart_types = _types()
 
-
-_TYPES: list = []   # [instant, {code: id}]
-
-
-def _types() -> dict:
-    """Types de classement gardés 10 min en mémoire (30/11/2026 : 9 millions de lectures en un mois). Les nouveaux
-    types sont créés par genres.assure_schema, avant la première lecture du processus."""
-    import time
-    if not _TYPES or time.monotonic() - _TYPES[0] > 600:
-        _TYPES[:] = [time.monotonic(), {r["code"]: int(r["id"]) for r in db.all("SELECT id, code FROM chart_types")}]
-    return dict(_TYPES[1])
 
     def country(self, code: str) -> dict:
         c = db.one("SELECT * FROM countries WHERE code = ?", [code.upper()])
