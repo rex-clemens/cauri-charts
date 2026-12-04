@@ -1,5 +1,7 @@
 {#- Vitrine Rex Clemens (04/12/2026) : site autonome hébergé sur cauricharts.com, sans l'habillage Cauri Charts.
+    Noir et vert, touches de bleu ciel ; logo officiel à sept pointes (img/rex/) ; icônes : rex/_sprite.svg, intégrées à la page.
     Styles : /assets/css/rex.css (CSP style-src 'self' : aucun style en ligne). Aucun script. -#}
+{% from "rex/_icones.html" import ic %}
 <!doctype html>
 <html lang="{{ locale() }}">
 <head>
@@ -13,56 +15,44 @@
 <meta property="og:title" content="{{ meta.title }}">
 <meta property="og:description" content="{{ meta.description }}">
 <meta property="og:url" content="{{ meta.url }}">
-<meta name="theme-color" content="#0B0B10">
-<link rel="icon" href="{{ asset('img/rex/monogramme.svg') }}" type="image/svg+xml">
+<meta name="theme-color" content="#050806">
+<link rel="icon" href="{{ asset('img/rex/icone.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="{{ asset('css/rex.css') }}">
 </head>
 <body class="rx">
+{% include "rex/_sprite.svg" %}
 <a class="rx-skip" href="#contenu">{{ tr("Aller au contenu") }}</a>
+{%- macro liens(classe, etiquette) %}
+      <nav class="rx-nav {{ classe }}" aria-label="{{ etiquette }}">
+        <a href="{{ path('rex-clemens') }}#produits">{{ tr("Produits") }}</a>
+        <a href="{{ path('rex-clemens') }}#solutions">{{ tr("Solutions") }}</a>
+        <a href="{{ path('rex-clemens') }}#ecosysteme">{{ tr("Écosystème") }}</a>
+        <div class="rx-nav__group">
+          <a href="{{ path('rex-clemens') }}#medias">{{ tr("Médias") }} <span aria-hidden="true">▾</span></a>
+          <div class="rx-nav__drop">
+            <a href="{{ path('/') }}">{{ ic("classement") }}<span>Cauri Charts</span></a>
+            <a href="https://novaluzmusic.com" target="_blank" rel="noopener noreferrer">{{ ic("disque") }}<span>Nova Luz Music</span></a>
+            <a href="{{ path('rex-clemens') }}#a-venir">{{ ic("journal") }}<span>NovaLuz</span><small>{{ tr("bientôt") }}</small></a>
+          </div>
+        </div>
+        <a href="{{ path('rex-clemens') }}#a-venir">{{ tr("À venir") }}</a>
+        <a href="{{ path('rex-clemens') }}#philosophie">{{ tr("Philosophie") }}</a>
+        <span class="rx-lang">
+          {{ ic("globe") }}
+          {% if locale() == 'en' %}<a href="/{{ rx_chemin }}" hreflang="fr" lang="fr">Français</a><b>English</b>{% else %}<b>Français</b><a href="/en/{{ rx_chemin }}" hreflang="en" lang="en">English</a>{% endif %}
+        </span>
+      </nav>
+{%- endmacro %}
 <header class="rx-bar">
   <div class="rx-wrap rx-bar__in">
     <a class="rx-logo" href="{{ path('rex-clemens') }}" aria-label="Rex Clemens">
-      <span class="rx-logo__mark" aria-hidden="true">RC</span>
-      <span class="rx-logo__name">Rex Clemens</span>
+      <img class="rx-logo__symbole" src="{{ asset('img/rex/symbole-blanc.svg') }}" alt="" width="730" height="450">
+      <img class="rx-logo__nom" src="{{ asset('img/rex/nom-blanc.svg') }}" alt="Rex Clemens" width="1108" height="85">
     </a>
-    <nav class="rx-nav rx-nav--large" aria-label="{{ tr('Navigation principale') }}">
-        <a href="{{ path('rex-clemens') }}#produits">{{ tr("Produits") }}</a>
-        <a href="{{ path('rex-clemens') }}#solutions">{{ tr("Solutions") }}</a>
-        <a href="{{ path('rex-clemens') }}#ecosysteme">{{ tr("Écosystème") }}</a>
-        <div class="rx-nav__group">
-          <a href="{{ path('rex-clemens') }}#medias">{{ tr("Médias") }} <span aria-hidden="true">▾</span></a>
-          <div class="rx-nav__drop">
-            <a href="{{ path('/') }}">Cauri Charts</a>
-            <a href="https://novaluzmusic.com" target="_blank" rel="noopener noreferrer">Nova Luz Music</a>
-            <a href="{{ path('rex-clemens') }}#a-venir">NovaLuz <small>{{ tr("bientôt") }}</small></a>
-          </div>
-        </div>
-        <a href="{{ path('rex-clemens') }}#a-venir">{{ tr("À venir") }}</a>
-        <a href="{{ path('rex-clemens') }}#philosophie">{{ tr("Philosophie") }}</a>
-        <span class="rx-lang">
-          {% if locale() == 'en' %}<a href="/{{ rx_chemin }}" hreflang="fr" lang="fr">FR</a><b>EN</b>{% else %}<b>FR</b><a href="/en/{{ rx_chemin }}" hreflang="en" lang="en">EN</a>{% endif %}
-        </span>
-      </nav>
+    {{ liens("rx-nav--large", tr("Navigation principale")) }}
     <details class="rx-menu">
       <summary aria-label="{{ tr('Menu') }}"><span></span><span></span><span></span></summary>
-      <nav class="rx-nav rx-nav--mobile" aria-label="{{ tr('Menu') }}">
-        <a href="{{ path('rex-clemens') }}#produits">{{ tr("Produits") }}</a>
-        <a href="{{ path('rex-clemens') }}#solutions">{{ tr("Solutions") }}</a>
-        <a href="{{ path('rex-clemens') }}#ecosysteme">{{ tr("Écosystème") }}</a>
-        <div class="rx-nav__group">
-          <a href="{{ path('rex-clemens') }}#medias">{{ tr("Médias") }} <span aria-hidden="true">▾</span></a>
-          <div class="rx-nav__drop">
-            <a href="{{ path('/') }}">Cauri Charts</a>
-            <a href="https://novaluzmusic.com" target="_blank" rel="noopener noreferrer">Nova Luz Music</a>
-            <a href="{{ path('rex-clemens') }}#a-venir">NovaLuz <small>{{ tr("bientôt") }}</small></a>
-          </div>
-        </div>
-        <a href="{{ path('rex-clemens') }}#a-venir">{{ tr("À venir") }}</a>
-        <a href="{{ path('rex-clemens') }}#philosophie">{{ tr("Philosophie") }}</a>
-        <span class="rx-lang">
-          {% if locale() == 'en' %}<a href="/{{ rx_chemin }}" hreflang="fr" lang="fr">FR</a><b>EN</b>{% else %}<b>FR</b><a href="/en/{{ rx_chemin }}" hreflang="en" lang="en">EN</a>{% endif %}
-        </span>
-      </nav>
+      {{ liens("rx-nav--mobile", tr("Menu")) }}
     </details>
   </div>
 </header>
@@ -75,7 +65,7 @@
   <div class="rx-wrap">
     <div class="rx-foot__top">
       <div class="rx-foot__brand">
-        <a class="rx-logo" href="{{ path('rex-clemens') }}"><span class="rx-logo__mark" aria-hidden="true">RC</span><span class="rx-logo__name">Rex Clemens</span></a>
+        <img src="{{ asset('img/rex/logo-blanc.svg') }}" alt="Rex Clemens" width="1107" height="578">
         <p>{{ tr("Technologie & recherche, médias. Pensés pour l’Afrique de l’Ouest.") }}</p>
       </div>
       <div>

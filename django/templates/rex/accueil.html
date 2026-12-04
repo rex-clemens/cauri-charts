@@ -1,18 +1,20 @@
 {% extends "rex/base.html" %}
+{% from "rex/_icones.html" import ic %}
 {% block contenu %}
 <section class="rx-hero">
-  <div class="rx-hero__rings" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="rx-hero__halo" aria-hidden="true"></div>
   <div class="rx-wrap rx-hero__in">
+    <img class="rx-hero__symbole" src="{{ asset('img/rex/symbole-blanc.svg') }}" alt="" width="730" height="450">
     <p class="rx-eyebrow">{{ tr("Technologie · Recherche · Médias") }}</p>
-    <h1 class="rx-hero__title">Rex<br>Clemens</h1>
+    <h1 class="rx-hero__title"><img src="{{ asset('img/rex/nom-blanc.svg') }}" alt="Rex Clemens" width="1108" height="85"></h1>
     <p class="rx-hero__lead">{{ tr("Un groupe qui conçoit des technologies, mène des recherches et fait vivre des médias, pensés pour l’Afrique de l’Ouest.") }}</p>
     <div class="rx-cta">
-      <a class="rx-btn rx-btn--or" href="#ecosysteme">{{ tr("Explorer l’écosystème") }}</a>
+      <a class="rx-btn rx-btn--vert" href="#ecosysteme">{{ tr("Explorer l’écosystème") }} {{ ic("droite") }}</a>
       <a class="rx-btn" href="#produits">{{ tr("Nos produits") }}</a>
     </div>
   </div>
   <ul class="rx-poles rx-wrap" aria-label="{{ tr('Nos domaines') }}">
-    {% for p in poles %}<li>{{ p }}</li>{% endfor %}
+    {% for icone, nom in poles %}<li>{{ ic(icone) }}{{ nom }}</li>{% endfor %}
   </ul>
 </section>
 
@@ -25,16 +27,16 @@
     <article class="rx-feature">
       <div class="rx-feature__text">
         <span class="rx-tag rx-tag--test">{{ tr("En test") }}</span>
-        <h3>Sydra</h3>
+        <h3>{{ ic("telephone", "rx-ic--grand") }}Sydra</h3>
         <p>{{ tr("L’application Android qui relie les produits Rex Clemens : un compte, des alertes et des validations, au même endroit, depuis le téléphone.") }}</p>
-        <a class="rx-link" href="https://github.com/rex-clemens" target="_blank" rel="noopener noreferrer">{{ tr("Voir le projet") }} <span aria-hidden="true">↗</span></a>
+        <a class="rx-link" href="https://github.com/rex-clemens" target="_blank" rel="noopener noreferrer">{{ ic("code") }}{{ tr("Voir le projet") }} {{ ic("fleche") }}</a>
       </div>
       <div class="rx-phone" aria-hidden="true">
         <div class="rx-phone__screen">
           <b>Sydra</b>
-          <span class="rx-phone__row"><i></i>{{ tr("Classement publié") }}</span>
-          <span class="rx-phone__row"><i></i>{{ tr("Publication à valider") }}</span>
-          <span class="rx-phone__row"><i></i>{{ tr("Connexion approuvée") }}</span>
+          <span class="rx-phone__row">{{ ic("classement") }}{{ tr("Classement publié") }}</span>
+          <span class="rx-phone__row rx-phone__row--ciel">{{ ic("cloche") }}{{ tr("Publication à valider") }}</span>
+          <span class="rx-phone__row">{{ ic("valide") }}{{ tr("Connexion approuvée") }}</span>
         </div>
       </div>
     </article>
@@ -42,7 +44,7 @@
     <div id="fonctionnalites" class="rx-grid rx-grid--4">
       {% for f in fonctionnalites %}
       <div class="rx-card">
-        <span class="rx-card__num">{{ "%02d"|format(loop.index) }}</span>
+        <span class="rx-card__ic">{{ ic(f.icone) }}</span>
         <h3>{{ f.titre }}</h3>
         <p>{{ f.texte }}</p>
       </div>
@@ -61,6 +63,7 @@
     <div class="rx-grid rx-grid--3">
       {% for s in solutions %}
       <div class="rx-card rx-card--solution">
+        <span class="rx-card__ic">{{ ic(s.icone) }}</span>
         <h3>{{ s.domaine }}</h3>
         <p>{{ s.texte }}</p>
         <ul class="rx-chips">
@@ -73,7 +76,7 @@
   </div>
 </section>
 
-<section id="ecosysteme" class="rx-section rx-section--sombre">
+<section id="ecosysteme" class="rx-section">
   <div class="rx-wrap rx-eco">
     <header class="rx-head">
       <p class="rx-eyebrow">03 · {{ tr("Écosystème") }}</p>
@@ -82,9 +85,10 @@
     </header>
     <div class="rx-orbit" role="list">
       <div class="rx-orbit__ring" aria-hidden="true"></div>
-      <div class="rx-orbit__core" role="listitem"><b>Sydra</b><small>{{ tr("le lien") }}</small></div>
+      <div class="rx-orbit__core" role="listitem">{{ ic("telephone") }}<b>Sydra</b><small>{{ tr("le lien") }}</small></div>
       {% for n in ecosysteme %}
       <div class="rx-orbit__node rx-orbit__node--{{ loop.index }} {{ 'is-on' if n.dispo else 'is-dev' }}" role="listitem">
+        {% if n.logo %}<img src="{{ asset('img/rex/' ~ n.logo) }}" alt="" width="28" height="28">{% else %}{{ ic(n.icone) }}{% endif %}
         <b>{{ n.nom }}</b><small>{{ n.role }}</small>
       </div>
       {% endfor %}
@@ -92,7 +96,7 @@
   </div>
 </section>
 
-<section id="medias" class="rx-section">
+<section id="medias" class="rx-section rx-section--alt">
   <div class="rx-wrap">
     <header class="rx-head">
       <p class="rx-eyebrow">04 · {{ tr("Médias") }}</p>
@@ -101,17 +105,17 @@
     <div class="rx-grid rx-grid--3">
       {% for m in medias %}
       {% if m.url %}<a class="rx-card rx-card--media" href="{{ m.url }}"{% if m.externe %} target="_blank" rel="noopener noreferrer"{% endif %}>{% else %}<div class="rx-card rx-card--media">{% endif %}
-        <span class="rx-tag {{ 'rx-tag--on' if m.dispo else 'rx-tag--dev' }}">{{ m.statut }}</span>
+        <div class="rx-card__haut"><span class="rx-card__ic">{{ ic(m.icone) }}</span><span class="rx-tag {{ 'rx-tag--on' if m.dispo else 'rx-tag--dev' }}">{{ m.statut }}</span></div>
         <h3>{{ m.nom }}</h3>
         <p>{{ m.texte }}</p>
-        {% if m.url %}<span class="rx-link">{{ tr("Visiter") }} <span aria-hidden="true">{{ '↗' if m.externe else '→' }}</span></span>{% endif %}
+        {% if m.url %}<span class="rx-link">{{ tr("Visiter") }} {{ ic("fleche" if m.externe else "droite") }}</span>{% endif %}
       {% if m.url %}</a>{% else %}</div>{% endif %}
       {% endfor %}
     </div>
   </div>
 </section>
 
-<section id="a-venir" class="rx-section rx-section--alt">
+<section id="a-venir" class="rx-section">
   <div class="rx-wrap">
     <header class="rx-head">
       <p class="rx-eyebrow">05 · {{ tr("À venir") }}</p>
@@ -121,6 +125,7 @@
     <ol class="rx-avenir">
       {% for p in a_venir %}
       <li>
+        <span class="rx-avenir__ic">{% if p.logo %}<img src="{{ asset('img/rex/' ~ p.logo) }}" alt="" width="26" height="26">{% else %}{{ ic(p.icone) }}{% endif %}</span>
         <span class="rx-avenir__nom">{{ p.nom }}</span>
         <span class="rx-avenir__texte">{{ p.texte }}</span>
         <span class="rx-tag rx-tag--dev">{{ tr("En développement") }}</span>
@@ -130,7 +135,7 @@
   </div>
 </section>
 
-<section id="philosophie" class="rx-section rx-section--sombre">
+<section id="philosophie" class="rx-section rx-section--vert">
   <div class="rx-wrap">
     <header class="rx-head">
       <p class="rx-eyebrow">06 · {{ tr("Notre philosophie") }}</p>
@@ -139,6 +144,7 @@
     <div class="rx-grid rx-grid--4">
       {% for p in principes %}
       <div class="rx-principe">
+        <span class="rx-card__ic">{{ ic(p.icone) }}</span>
         <h3>{{ p.titre }}</h3>
         <p>{{ p.texte }}</p>
       </div>
@@ -149,9 +155,10 @@
 
 <section class="rx-section rx-fin">
   <div class="rx-wrap rx-fin__in">
+    <img class="rx-fin__logo" src="{{ asset('img/rex/symbole-blanc.svg') }}" alt="" width="730" height="450">
     <h2>{{ tr("Derrière Rex Clemens") }}</h2>
     <p>{{ tr("Rex Clemens est fondé et dirigé par Clément Agbalenyo Kokou.") }}</p>
-    <a class="rx-btn rx-btn--or" href="https://clementagbalenyokokou.fr" target="_blank" rel="noopener noreferrer">{{ tr("Le fondateur") }} <span aria-hidden="true">↗</span></a>
+    <a class="rx-btn rx-btn--vert" href="https://clementagbalenyokokou.fr" target="_blank" rel="noopener noreferrer">{{ ic("personne") }}{{ tr("Le fondateur") }} {{ ic("fleche") }}</a>
   </div>
 </section>
 {% endblock %}
