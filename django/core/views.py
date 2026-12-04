@@ -418,6 +418,34 @@ def social_links(request):
     })
 
 
+def rex_clemens(request):
+    """Vitrine du groupe Rex Clemens, dont Cauri Charts est un produit (04/12/2026) : disponibles et en développement."""
+    use_locale(request)
+    disponibles = [
+        {"nom": "Cauri Charts", "url": path("/"), "externe": False, "statut": tr("En ligne"),
+         "description": tr("Les classements de la musique ouest-africaine, le site que vous visitez.")},
+        {"nom": "Nova Luz Music", "url": "https://novaluzmusic.com", "externe": True, "statut": tr("En ligne"),
+         "description": tr("Label de musique.")},
+        {"nom": "Sydra", "url": "https://github.com/rex-clemens", "externe": True, "statut": tr("En test"),
+         "description": tr("L’application Android qui relie les produits Rex Clemens.")},
+    ]
+    a_venir = [
+        ("Sydra OS", tr("Un système Android pour les téléphones, les voitures et les machines.")),
+        ("Alnair", tr("L’assistant IA de Sydra.")),
+        ("Sydra Link", tr("Les objets connectés : atelier, véhicules.")),
+        ("Konvergo", ""),
+        ("Rex Capital", tr("La gestion financière.")),
+        ("APIS", tr("La robotique.")),
+        ("NovaLuz", tr("Les médias.")),
+    ]
+    return render(request, "rex_clemens", {
+        "disponibles": disponibles,
+        "a_venir": [{"nom": n, "description": d} for n, d in a_venir],
+        "meta": {"title": "Rex Clemens · " + brand(),
+                 "description": tr("Rex Clemens : technologie et recherche, médias, pensés pour l’Afrique de l’Ouest. Cauri Charts est un produit Rex Clemens.")},
+    })
+
+
 LEGAL_PAGES = {"mentions-legales": "mentions", "confidentialite": "confidentialite", "cookies": "cookies", "conditions": "conditions"}
 
 
@@ -819,7 +847,7 @@ def robots(request):
 def sitemap(request):
     """Plan du site avec ses images (photos d'artistes, pochettes, unes et pages des numéros, aperçus) pour Google Images."""
     from core.helpers import e
-    urls = [url("/"), url("la-machine"), url("methodologie"), url("a-propos"), url("contact"), url("declarer")]
+    urls = [url("/"), url("la-machine"), url("methodologie"), url("a-propos"), url("contact"), url("declarer"), url("liens"), url("rex-clemens")]
     images: dict = {url("/"): [(og_image("classement", "wa"), "Top 20 Afrique de l’Ouest · Cauri Charts")]}
     for c in repos.countries():
         for code, ch in conf.get("charts").items():

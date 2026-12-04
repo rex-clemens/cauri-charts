@@ -119,6 +119,7 @@ urlpatterns = [
     path("methodologie", views.methodology),
     path("a-propos", views.about),
     path("liens", views.social_links),
+    path("rex-clemens", views.rex_clemens),
     path("contact", views.contact),
     path("declarer", views.submit),
     path("mentions-legales", views.legal),

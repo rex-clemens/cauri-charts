@@ -1,0 +1,51 @@
+<section class="liens-page rex-page" aria-labelledby="rex-title">
+    <header class="liens-hero">
+        <p class="liens-hero__eyebrow">{{ tr("Le groupe derrière Cauri Charts") }}</p>
+        <h1 id="rex-title">Rex Clemens</h1>
+        <p class="liens-hero__lead">{{ tr("Technologie & Recherche, médias, pensés pour l’Afrique de l’Ouest.") }}</p>
+        <p class="liens-hero__lead">{{ tr("Cauri Charts est un produit Rex Clemens.") }}</p>
+        <span class="liens-hero__accent" aria-hidden="true"></span>
+    </header>
+
+    <div class="liens-content">
+        <div class="liens-heading">
+            <p class="liens-heading__eyebrow">{{ tr("Disponibles") }}</p>
+            <h2>{{ tr("Nos produits") }}</h2>
+        </div>
+        <ul class="liens-list">
+            {% for p in disponibles %}
+            <li>
+                <a class="liens-card" href="{{ p.url }}"{% if p.externe %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                    <span class="liens-card__text">
+                        <strong>{{ p.nom }}</strong>
+                        <span class="liens-card__handle">{{ p.statut }}</span>
+                        <span class="liens-card__description">{{ p.description }}</span>
+                    </span>
+                    <span class="liens-card__arrow" aria-hidden="true">{% if p.externe %}↗{% else %}→{% endif %}</span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <div class="liens-heading rex-heading">
+            <p class="liens-heading__eyebrow">{{ tr("À venir") }}</p>
+            <h2>{{ tr("En développement") }}</h2>
+            <p class="rex-note">{{ tr("Ces projets sont en cours de développement : aucune date de sortie n’est annoncée.") }}</p>
+        </div>
+        <ul class="liens-list">
+            {% for p in a_venir %}
+            <li>
+                <div class="liens-card rex-card--avenir">
+                    <span class="liens-card__text">
+                        <strong>{{ p.nom }}</strong>
+                        <span class="rex-badge">{{ tr("En développement") }}</span>
+                        {% if p.description %}<span class="liens-card__description">{{ p.description }}</span>{% endif %}
+                    </span>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <a class="liens-home" href="https://clementagbalenyokokou.fr" target="_blank" rel="noopener noreferrer">{{ tr("Le fondateur") }} <span aria-hidden="true">↗</span></a>
+    </div>
+</section>

@@ -1470,3 +1470,10 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 @media (max-width: 480px) { .brand__logo--noel { height: 50px; margin-top: -12px; } }
 .pied__logo--noel, .pied--nuit .pied__logo--noel { height: 66px; margin-top: -16px; filter: none; }
 .apropos__logo--noel { height: 74px; margin-top: -18px; }
+
+/* Vitrine Rex Clemens (04/12/2026) : reprend la page de liens */
+.rex-heading { margin-top: 40px; }
+.rex-note { margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
+.rex-card--avenir { border-style: dashed; background: transparent; }
+.rex-card--avenir:hover { border-color: var(--line); box-shadow: none; transform: none; }
+.rex-badge { justify-self: start; margin-top: 2px; padding: 2px 8px; border-radius: 99px; background: #FFF3E0; color: #9A5200; font-size: .72rem; font-weight: 750; }
