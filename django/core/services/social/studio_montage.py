@@ -353,13 +353,16 @@ def duree_titre(duree: float) -> float:
     return max(1.5, min(max(2.5, min(7.0, duree * 0.15)), duree - 1.5))
 
 
-def image_cadre(source: str, t: float, fmt: str, zone, taille, sortie: str) -> str | None:
+def image_cadre(source: str, t: float, fmt: str, zone, taille, sortie: str, plein: bool = False) -> str | None:
     """Une image de la vidéo dans son cadre final (fond flouté + vidéo placée), sans habillage : base de l'aperçu."""
     W, H = taille
     x, y, w, h = zone
-    filtre = (f"[0:v]split=2[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:6,"
-              f"eq=brightness=-0.35[fond];[b]scale={w}:{h}:force_original_aspect_ratio=decrease,setsar=1[clip];"
-              f"[fond][clip]overlay=(W-w)/2:{y}+({h}-h)/2[v]")
+    if plein:   # aperçu du plein cadre (story) : image recadrée au centre, sans fond flou
+        filtre = f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1[v]"
+    else:
+        filtre = (f"[0:v]split=2[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:6,"
+                  f"eq=brightness=-0.35[fond];[b]scale={w}:{h}:force_original_aspect_ratio=decrease,setsar=1[clip];"
+                  f"[fond][clip]overlay=(W-w)/2:{y}+({h}-h)/2[v]")
     r = subprocess.run([ffmpeg(), "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", source, "-frames:v", "1",
                         "-filter_complex", filtre, "-map", "[v]", "-q:v", "2", sortie], capture_output=True, timeout=120)
     return sortie if r.returncode == 0 and os.path.isfile(sortie) else None
@@ -864,7 +867,8 @@ def traite(job_id: int) -> dict:
             if p.get("valider") and not p.get("valide"):
                 # 1er temps : on montre l'accroche sur une image de la vidéo ; le montage attend la validation (20/10/2026)
                 _f, zone_a, _t = calque(fmt, etiquette, accroche, artiste, credit, taille)
-                cle = image_cadre(source, debut + min(2.0, (fin - debut) / 2), fmt, zone_a, taille, os.path.join(tmp, "cle.jpg"))
+                cle = image_cadre(source, debut + min(2.0, (fin - debut) / 2), fmt, zone_a, taille, os.path.join(tmp, "cle.jpg"),
+                                 plein=(p.get("cadrage") or ("plein" if fmt == "story" else "")) == "plein")
                 if cle:
                     nom_cle = f"studio-{job_id}-cle-{os.urandom(2).hex()}.jpg"
                     storage.store_media("social", nom_cle, open(cle, "rb").read(), "image/jpeg")
@@ -881,7 +885,9 @@ def traite(job_id: int) -> dict:
             nom = f"studio-{job_id}-{os.urandom(3).hex()}"
             video = os.path.join(tmp, nom + ".mp4"); vignette = os.path.join(tmp, nom + ".jpg")
             hab = _habillage(p, job["lien"], source, debut, fin, tmp)
-            hab["cadrage"] = p.get("cadrage")   # « plein » : 9:16 sans bandes, cadré sur les visages (22/11/2026)
+            # « plein » : 9:16 sans bandes, cadré sur les visages (22/11/2026) ; par défaut en story (04/12/2026, le fondateur :
+            # « ça doit découper et créer en 9:16 », pas le clip 16:9 au milieu d'un fond flou)
+            hab["cadrage"] = p.get("cadrage") or ("plein" if fmt == "story" else None)
             couv = _couverture(p, hab, taille, tmp)
             if couv:
                 hab["couverture_png"] = couv
