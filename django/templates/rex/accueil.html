@@ -2,7 +2,10 @@
 {% from "rex/_icones.html" import ic, logo %}
 {% block contenu %}
 <section class="rx-hero">
-  <div class="rx-hero__halo" aria-hidden="true"></div>
+  <picture class="rx-hero__photo">
+    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/accueil-mobile.jpg') }}">
+    <img src="{{ asset('img/rex/accueil.jpg') }}" alt="" width="1672" height="941" fetchpriority="high">
+  </picture>
   <div class="rx-wrap rx-hero__in">
     <img class="rx-hero__symbole" src="{{ asset('img/rex/symbole-blanc.svg') }}" alt="" width="730" height="450">
     <p class="rx-eyebrow">{{ tr("Technologie · Recherche · Médias") }}</p>
