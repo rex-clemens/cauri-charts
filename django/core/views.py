@@ -418,32 +418,84 @@ def social_links(request):
     })
 
 
+def _rex(request, template: str, data: dict, chemin: str, title: str, description: str):
+    """Vitrine Rex Clemens : pages autonomes (templates/rex/, styles rex.css), sans l'habillage Cauri Charts."""
+    return render(request, template, {**data, "rx_chemin": chemin, "annee": clock.today().year,
+                                      "meta": {"title": title, "description": description}}, layout=None)
+
+
 def rex_clemens(request):
-    """Vitrine du groupe Rex Clemens, dont Cauri Charts est un produit (04/12/2026) : disponibles et en développement."""
+    """Vitrine du groupe Rex Clemens (04/12/2026, refaite le soir même à la demande du fondateur : site à part entière,
+    Cauri Charts rangé parmi les médias). Rien de promis : les projets non sortis sont « en développement », sans date."""
     use_locale(request)
-    disponibles = [
-        {"nom": "Cauri Charts", "url": path("/"), "externe": False, "statut": tr("En ligne"),
-         "description": tr("Les classements de la musique ouest-africaine, le site que vous visitez.")},
-        {"nom": "Nova Luz Music", "url": "https://novaluzmusic.com", "externe": True, "statut": tr("En ligne"),
-         "description": tr("Label de musique.")},
-        {"nom": "Sydra", "url": "https://github.com/rex-clemens", "externe": True, "statut": tr("En test"),
-         "description": tr("L’application Android qui relie les produits Rex Clemens.")},
+    fonctionnalites = [
+        {"titre": tr("Connexion avec Sydra"), "texte": tr("Un seul compte pour entrer dans les outils d’administration des produits du groupe.")},
+        {"titre": tr("Alertes en direct"), "texte": tr("Les produits préviennent Sydra quand un événement important arrive, comme la publication d’un classement.")},
+        {"titre": tr("Validation au téléphone"), "texte": tr("Les publications se relisent et se valident depuis Sydra, où que l’on soit.")},
+        {"titre": tr("Données ouvertes"), "texte": tr("Des fiches publiques au format JSON, pour que les produits se parlent entre eux.")},
+    ]
+    solutions = [
+        {"domaine": tr("Médias & culture"), "texte": tr("Mesurer, raconter et produire la musique et la culture ouest-africaines."),
+         "produits": [("Cauri Charts", True), ("Nova Luz Music", True), ("NovaLuz", False)]},
+        {"domaine": tr("Mobilité & machines"), "texte": tr("Un système pour les téléphones, les voitures et les machines, et des objets connectés pour l’atelier et les véhicules."),
+         "produits": [("Sydra", True), ("Sydra OS", False), ("Sydra Link", False)]},
+        {"domaine": tr("Intelligence artificielle"), "texte": tr("Un assistant qui comprend le contexte de chaque produit du groupe."),
+         "produits": [("Alnair", False)]},
+        {"domaine": tr("Finance"), "texte": tr("Des outils de gestion financière."), "produits": [("Rex Capital", False)]},
+        {"domaine": tr("Robotique"), "texte": tr("Des machines conçues pour les besoins d’ici."), "produits": [("APIS", False)]},
+        {"domaine": tr("Convergence"), "texte": tr("Un projet transversal du groupe, en préparation."), "produits": [("Konvergo", False)]},
+    ]
+    ecosysteme = [
+        {"nom": "Cauri Charts", "role": tr("classements"), "dispo": True},
+        {"nom": "Nova Luz Music", "role": tr("label"), "dispo": True},
+        {"nom": "Alnair", "role": tr("assistant IA"), "dispo": False},
+        {"nom": "Sydra OS", "role": tr("système"), "dispo": False},
+        {"nom": "Sydra Link", "role": tr("objets connectés"), "dispo": False},
+        {"nom": "Rex Capital", "role": tr("finance"), "dispo": False},
+        {"nom": "APIS", "role": tr("robotique"), "dispo": False},
+        {"nom": "Konvergo", "role": tr("convergence"), "dispo": False},
+        {"nom": "NovaLuz", "role": tr("médias"), "dispo": False},
+    ]
+    medias = [
+        {"nom": "Cauri Charts", "url": path("/"), "externe": False, "dispo": True, "statut": tr("En ligne"),
+         "texte": tr("Les classements de la musique ouest-africaine, calculés chaque semaine et expliqués.")},
+        {"nom": "Nova Luz Music", "url": "https://novaluzmusic.com", "externe": True, "dispo": True, "statut": tr("En ligne"),
+         "texte": tr("Le label de musique du groupe.")},
+        {"nom": "NovaLuz", "url": "", "externe": False, "dispo": False, "statut": tr("En développement"),
+         "texte": tr("Un média pour raconter la culture et l’actualité d’ici.")},
     ]
     a_venir = [
-        ("Sydra OS", tr("Un système Android pour les téléphones, les voitures et les machines.")),
-        ("Alnair", tr("L’assistant IA de Sydra.")),
-        ("Sydra Link", tr("Les objets connectés : atelier, véhicules.")),
-        ("Konvergo", ""),
-        ("Rex Capital", tr("La gestion financière.")),
-        ("APIS", tr("La robotique.")),
-        ("NovaLuz", tr("Les médias.")),
+        {"nom": "Sydra OS", "texte": tr("Un système Android pour les téléphones, les voitures et les machines.")},
+        {"nom": "Alnair", "texte": tr("L’assistant IA de Sydra.")},
+        {"nom": "Sydra Link", "texte": tr("Les objets connectés : atelier, véhicules.")},
+        {"nom": "Konvergo", "texte": tr("Un projet transversal du groupe.")},
+        {"nom": "Rex Capital", "texte": tr("La gestion financière.")},
+        {"nom": "APIS", "texte": tr("La robotique.")},
+        {"nom": "NovaLuz", "texte": tr("Les médias.")},
     ]
-    return render(request, "rex_clemens", {
-        "disponibles": disponibles,
-        "a_venir": [{"nom": n, "description": d} for n, d in a_venir],
-        "meta": {"title": "Rex Clemens · " + brand(),
-                 "description": tr("Rex Clemens : technologie et recherche, médias, pensés pour l’Afrique de l’Ouest. Cauri Charts est un produit Rex Clemens.")},
-    })
+    principes = [
+        {"titre": tr("Pensé ici"), "texte": tr("Nos produits partent des usages de l’Afrique de l’Ouest : ses réseaux, ses téléphones, ses langues, ses musiques.")},
+        {"titre": tr("Transparent"), "texte": tr("Nous expliquons comment nos outils fonctionnent. Cauri Charts publie sa méthode de calcul.")},
+        {"titre": tr("Sobre"), "texte": tr("Des outils légers, pensés pour les téléphones de tous les jours et les connexions qui coupent.")},
+        {"titre": tr("Patient"), "texte": tr("Chaque produit sort quand il est prêt. Nous ne promettons pas de date.")},
+    ]
+    poles = [tr("Technologie"), tr("Recherche"), tr("Médias"), tr("Finance"), tr("Robotique")]
+    return _rex(request, "rex/accueil", {"fonctionnalites": fonctionnalites, "solutions": solutions, "ecosysteme": ecosysteme,
+                                          "medias": medias, "a_venir": a_venir, "principes": principes, "poles": poles},
+                "rex-clemens", tr("Rex Clemens — Technologie, recherche et médias"),
+                tr("Rex Clemens conçoit des technologies, mène des recherches et fait vivre des médias, pensés pour l’Afrique de l’Ouest."))
+
+
+REX_LEGAL = {"mentions-legales": "Mentions légales", "confidentialite": "Confidentialité", "cookies": "Cookies"}
+
+
+def rex_legal(request, page: str):
+    use_locale(request)
+    if page not in REX_LEGAL:
+        raise Http404()
+    titre = tr(REX_LEGAL[page])
+    return _rex(request, "rex/legal", {"page": page, "titre": titre}, f"rex-clemens/{page}",
+                titre + " · Rex Clemens", tr("Informations légales des pages Rex Clemens."))
 
 
 LEGAL_PAGES = {"mentions-legales": "mentions", "confidentialite": "confidentialite", "cookies": "cookies", "conditions": "conditions"}

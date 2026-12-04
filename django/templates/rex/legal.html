@@ -1,0 +1,76 @@
+{% extends "rex/base.html" %}
+{% block contenu %}
+<section class="rx-legal">
+  <div class="rx-wrap rx-legal__in">
+    <p class="rx-eyebrow">Rex Clemens · {{ tr("Informations légales") }}</p>
+    <h1>{{ titre }}</h1>
+    <nav class="rx-legal__tabs" aria-label="{{ tr('Informations légales') }}">
+      <a href="{{ path('rex-clemens/mentions-legales') }}"{% if page == 'mentions-legales' %} aria-current="page"{% endif %}>{{ tr("Mentions légales") }}</a>
+      <a href="{{ path('rex-clemens/confidentialite') }}"{% if page == 'confidentialite' %} aria-current="page"{% endif %}>{{ tr("Confidentialité") }}</a>
+      <a href="{{ path('rex-clemens/cookies') }}"{% if page == 'cookies' %} aria-current="page"{% endif %}>{{ tr("Cookies") }}</a>
+    </nav>
+    <div class="rx-legal__texte">
+{% if locale() == 'en' %}
+  {% if page == 'mentions-legales' %}
+    <h2>Publisher</h2>
+    <p>These Rex Clemens pages are published by {{ legal('publisher') }}, an individual publisher (natural person){% if not config('app.legal.registration') %}, not registered to date{% endif %}. Address: {{ legal('address') }}.</p>
+    <p>Publication director: {{ legal('publisher') }}.</p>
+    <p>Rex Clemens is the name of the group of projects led by the publisher (technology, research, media).</p>
+    <h2>Hosting</h2>
+    <p>The pages are hosted by {{ legal('host_name') }}, {{ legal('host_address') }} ({{ legal('host_contact') }}), on the cauricharts.com domain.</p>
+    <h2>Intellectual property</h2>
+    <p>The Rex Clemens name, the names of its products (Sydra, Alnair, Sydra OS, Sydra Link, Konvergo, Rex Capital, APIS, NovaLuz), the texts and the layout of these pages belong to the publisher. Any reproduction without permission is prohibited.</p>
+    <h2>Contact</h2>
+    <p>{% if config('app.contact_email') %}<a href="mailto:{{ config('app.contact_email') }}">{{ config('app.contact_email') }}</a>{% endif %}</p>
+  {% elif page == 'confidentialite' %}
+    <h2>What we collect</h2>
+    <p>The Rex Clemens pages have no form, no account and no audience measurement. We do not collect any personal data through them.</p>
+    <h2>Technical logs</h2>
+    <p>Like any website, the host records technical data (IP address, date, page requested) needed for security and for the service to work. These logs are kept for a limited time and are not used to profile visitors.</p>
+    <h2>Links to other sites</h2>
+    <p>Links to other products (Cauri Charts, Nova Luz Music, GitHub, the founder's site) lead to sites with their own privacy policies.</p>
+    <h2>Your rights</h2>
+    <p>You can ask any question about your data or exercise your rights (access, rectification, deletion) by writing to {% if config('app.contact_email') %}<a href="mailto:{{ config('app.contact_email') }}">{{ config('app.contact_email') }}</a>{% else %}the publisher{% endif %}.</p>
+  {% else %}
+    <h2>No tracking</h2>
+    <p>The Rex Clemens pages set no advertising cookie and no audience measurement cookie.</p>
+    <h2>Technical cookies</h2>
+    <p>Only strictly necessary technical cookies may be used (security, language). They do not require your consent and do not follow you on other sites.</p>
+    <h2>Your browser</h2>
+    <p>You can delete or block cookies at any time in your browser settings.</p>
+  {% endif %}
+{% else %}
+  {% if page == 'mentions-legales' %}
+    <h2>Éditeur</h2>
+    <p>Les pages Rex Clemens sont éditées par {{ legal('publisher') }}, {{ legal('status') }}{% if config('app.legal.registration') %}, immatriculé sous le numéro {{ legal('registration') }}{% else %}, sans immatriculation à ce jour{% endif %}. Adresse : {{ legal('address') }}.</p>
+    <p>Directeur de la publication : {{ legal('director') }}.</p>
+    <p>Rex Clemens désigne l’ensemble des projets portés par l’éditeur (technologie, recherche, médias).</p>
+    <h2>Hébergement</h2>
+    <p>Les pages sont hébergées par {{ legal('host_name') }}, {{ legal('host_address') }} ({{ legal('host_contact') }}), sur le domaine cauricharts.com.</p>
+    <h2>Propriété intellectuelle</h2>
+    <p>Le nom Rex Clemens, les noms de ses produits (Sydra, Alnair, Sydra OS, Sydra Link, Konvergo, Rex Capital, APIS, NovaLuz), les textes et la mise en page de ces pages appartiennent à l’éditeur. Toute reproduction sans autorisation est interdite.</p>
+    <h2>Contact</h2>
+    <p>{% if config('app.contact_email') %}<a href="mailto:{{ config('app.contact_email') }}">{{ config('app.contact_email') }}</a>{% endif %}</p>
+  {% elif page == 'confidentialite' %}
+    <h2>Ce que nous collectons</h2>
+    <p>Les pages Rex Clemens n’ont ni formulaire, ni compte, ni mesure d’audience. Nous n’y collectons aucune donnée personnelle.</p>
+    <h2>Journaux techniques</h2>
+    <p>Comme tout site, l’hébergeur enregistre des données techniques (adresse IP, date, page demandée) nécessaires à la sécurité et au bon fonctionnement du service. Ces journaux sont conservés pour une durée limitée et ne servent pas à profiler les visiteurs.</p>
+    <h2>Liens vers d’autres sites</h2>
+    <p>Les liens vers les autres produits (Cauri Charts, Nova Luz Music, GitHub, le site du fondateur) mènent à des sites qui ont leur propre politique de confidentialité.</p>
+    <h2>Vos droits</h2>
+    <p>Pour toute question sur vos données ou pour exercer vos droits (accès, rectification, suppression), écrivez à {% if config('app.contact_email') %}<a href="mailto:{{ config('app.contact_email') }}">{{ config('app.contact_email') }}</a>{% else %}l’éditeur{% endif %}.</p>
+  {% else %}
+    <h2>Aucun suivi</h2>
+    <p>Les pages Rex Clemens ne déposent aucun cookie publicitaire ni de mesure d’audience.</p>
+    <h2>Cookies techniques</h2>
+    <p>Seuls des cookies strictement techniques peuvent être utilisés (sécurité, langue). Ils ne demandent pas votre consentement et ne vous suivent pas sur d’autres sites.</p>
+    <h2>Votre navigateur</h2>
+    <p>Vous pouvez à tout moment supprimer ou bloquer les cookies dans les réglages de votre navigateur.</p>
+  {% endif %}
+{% endif %}
+      <p class="rx-legal__maj">{{ tr("Dernière mise à jour : 4 décembre 2026") }}</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

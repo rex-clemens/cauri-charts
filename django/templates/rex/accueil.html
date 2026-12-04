@@ -1,0 +1,157 @@
+{% extends "rex/base.html" %}
+{% block contenu %}
+<section class="rx-hero">
+  <div class="rx-hero__rings" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="rx-wrap rx-hero__in">
+    <p class="rx-eyebrow">{{ tr("Technologie · Recherche · Médias") }}</p>
+    <h1 class="rx-hero__title">Rex<br>Clemens</h1>
+    <p class="rx-hero__lead">{{ tr("Un groupe qui conçoit des technologies, mène des recherches et fait vivre des médias, pensés pour l’Afrique de l’Ouest.") }}</p>
+    <div class="rx-cta">
+      <a class="rx-btn rx-btn--or" href="#ecosysteme">{{ tr("Explorer l’écosystème") }}</a>
+      <a class="rx-btn" href="#produits">{{ tr("Nos produits") }}</a>
+    </div>
+  </div>
+  <ul class="rx-poles rx-wrap" aria-label="{{ tr('Nos domaines') }}">
+    {% for p in poles %}<li>{{ p }}</li>{% endfor %}
+  </ul>
+</section>
+
+<section id="produits" class="rx-section">
+  <div class="rx-wrap">
+    <header class="rx-head">
+      <p class="rx-eyebrow">01 · {{ tr("Produits") }}</p>
+      <h2>{{ tr("Disponible aujourd’hui") }}</h2>
+    </header>
+    <article class="rx-feature">
+      <div class="rx-feature__text">
+        <span class="rx-tag rx-tag--test">{{ tr("En test") }}</span>
+        <h3>Sydra</h3>
+        <p>{{ tr("L’application Android qui relie les produits Rex Clemens : un compte, des alertes et des validations, au même endroit, depuis le téléphone.") }}</p>
+        <a class="rx-link" href="https://github.com/rex-clemens" target="_blank" rel="noopener noreferrer">{{ tr("Voir le projet") }} <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="rx-phone" aria-hidden="true">
+        <div class="rx-phone__screen">
+          <b>Sydra</b>
+          <span class="rx-phone__row"><i></i>{{ tr("Classement publié") }}</span>
+          <span class="rx-phone__row"><i></i>{{ tr("Publication à valider") }}</span>
+          <span class="rx-phone__row"><i></i>{{ tr("Connexion approuvée") }}</span>
+        </div>
+      </div>
+    </article>
+
+    <div id="fonctionnalites" class="rx-grid rx-grid--4">
+      {% for f in fonctionnalites %}
+      <div class="rx-card">
+        <span class="rx-card__num">{{ "%02d"|format(loop.index) }}</span>
+        <h3>{{ f.titre }}</h3>
+        <p>{{ f.texte }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="solutions" class="rx-section rx-section--alt">
+  <div class="rx-wrap">
+    <header class="rx-head">
+      <p class="rx-eyebrow">02 · {{ tr("Solutions") }}</p>
+      <h2>{{ tr("Un domaine, une réponse") }}</h2>
+      <p>{{ tr("Chaque solution du groupe répond à un besoin précis. Certaines sont déjà en ligne, d’autres sont en cours de construction.") }}</p>
+    </header>
+    <div class="rx-grid rx-grid--3">
+      {% for s in solutions %}
+      <div class="rx-card rx-card--solution">
+        <h3>{{ s.domaine }}</h3>
+        <p>{{ s.texte }}</p>
+        <ul class="rx-chips">
+          {% for nom, dispo in s.produits %}<li class="{{ 'is-on' if dispo else 'is-dev' }}">{{ nom }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="rx-legende"><span class="rx-dot is-on"></span>{{ tr("Disponible") }} <span class="rx-dot is-dev"></span>{{ tr("En développement") }}</p>
+  </div>
+</section>
+
+<section id="ecosysteme" class="rx-section rx-section--sombre">
+  <div class="rx-wrap rx-eco">
+    <header class="rx-head">
+      <p class="rx-eyebrow">03 · {{ tr("Écosystème") }}</p>
+      <h2>{{ tr("Tout se relie par Sydra") }}</h2>
+      <p>{{ tr("Sydra est le point de rencontre du groupe : chaque produit s’y connecte pour partager un compte, des alertes et des validations.") }}</p>
+    </header>
+    <div class="rx-orbit" role="list">
+      <div class="rx-orbit__ring" aria-hidden="true"></div>
+      <div class="rx-orbit__core" role="listitem"><b>Sydra</b><small>{{ tr("le lien") }}</small></div>
+      {% for n in ecosysteme %}
+      <div class="rx-orbit__node rx-orbit__node--{{ loop.index }} {{ 'is-on' if n.dispo else 'is-dev' }}" role="listitem">
+        <b>{{ n.nom }}</b><small>{{ n.role }}</small>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="medias" class="rx-section">
+  <div class="rx-wrap">
+    <header class="rx-head">
+      <p class="rx-eyebrow">04 · {{ tr("Médias") }}</p>
+      <h2>{{ tr("Raconter la culture d’ici") }}</h2>
+    </header>
+    <div class="rx-grid rx-grid--3">
+      {% for m in medias %}
+      {% if m.url %}<a class="rx-card rx-card--media" href="{{ m.url }}"{% if m.externe %} target="_blank" rel="noopener noreferrer"{% endif %}>{% else %}<div class="rx-card rx-card--media">{% endif %}
+        <span class="rx-tag {{ 'rx-tag--on' if m.dispo else 'rx-tag--dev' }}">{{ m.statut }}</span>
+        <h3>{{ m.nom }}</h3>
+        <p>{{ m.texte }}</p>
+        {% if m.url %}<span class="rx-link">{{ tr("Visiter") }} <span aria-hidden="true">{{ '↗' if m.externe else '→' }}</span></span>{% endif %}
+      {% if m.url %}</a>{% else %}</div>{% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section id="a-venir" class="rx-section rx-section--alt">
+  <div class="rx-wrap">
+    <header class="rx-head">
+      <p class="rx-eyebrow">05 · {{ tr("À venir") }}</p>
+      <h2>{{ tr("En développement") }}</h2>
+      <p>{{ tr("Ces projets sont en cours de développement. Aucune date de sortie n’est annoncée : chacun sortira quand il sera prêt.") }}</p>
+    </header>
+    <ol class="rx-avenir">
+      {% for p in a_venir %}
+      <li>
+        <span class="rx-avenir__nom">{{ p.nom }}</span>
+        <span class="rx-avenir__texte">{{ p.texte }}</span>
+        <span class="rx-tag rx-tag--dev">{{ tr("En développement") }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section id="philosophie" class="rx-section rx-section--sombre">
+  <div class="rx-wrap">
+    <header class="rx-head">
+      <p class="rx-eyebrow">06 · {{ tr("Notre philosophie") }}</p>
+      <blockquote class="rx-quote">{{ tr("Construire ici, pour ici, et le faire bien.") }}</blockquote>
+    </header>
+    <div class="rx-grid rx-grid--4">
+      {% for p in principes %}
+      <div class="rx-principe">
+        <h3>{{ p.titre }}</h3>
+        <p>{{ p.texte }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="rx-section rx-fin">
+  <div class="rx-wrap rx-fin__in">
+    <h2>{{ tr("Derrière Rex Clemens") }}</h2>
+    <p>{{ tr("Rex Clemens est fondé et dirigé par Clément Agbalenyo Kokou.") }}</p>
+    <a class="rx-btn rx-btn--or" href="https://clementagbalenyokokou.fr" target="_blank" rel="noopener noreferrer">{{ tr("Le fondateur") }} <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+{% endblock %}

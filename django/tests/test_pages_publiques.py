@@ -3,7 +3,7 @@ a mis tout le site en erreur 500 ; aucun test n'affichait une page complète).""
 import pytest
 from django.test import Client
 
-PAGES = ["/", "/a-propos", "/liens", "/rex-clemens", "/methodologie", "/classements/afrique-de-l-ouest", "/cookies", "/contact", "/pays", "/tendances", "/artistes", "/artistes?pays=tg&tri=spotify", "/artistes?q=did", "/classements/ci/prime", "/classement-complet", "/classement-complet?pays=ci", "/classement-complet?pays=ci&semaine=2026-W44&page=2"]
+PAGES = ["/", "/a-propos", "/liens", "/rex-clemens", "/rex-clemens/mentions-legales", "/rex-clemens/confidentialite", "/rex-clemens/cookies", "/methodologie", "/classements/afrique-de-l-ouest", "/cookies", "/contact", "/pays", "/tendances", "/artistes", "/artistes?pays=tg&tri=spotify", "/artistes?q=did", "/classements/ci/prime", "/classement-complet", "/classement-complet?pays=ci", "/classement-complet?pays=ci&semaine=2026-W44&page=2"]
 
 
 @pytest.mark.parametrize("page", PAGES)
@@ -15,7 +15,10 @@ def test_page_s_affiche(page, langue, monkeypatch):
     monkeypatch.setattr(settings, "ALLOWED_HOSTS", ["*"])
     r = Client().get(langue + page if (page != "/" or not langue) else "/en/")
     assert r.status_code == 200, f"{langue + page} : {r.status_code}"
-    assert b'class="site-footer pied' in r.content
+    if page.startswith("/rex-clemens"):   # vitrine Rex Clemens : site à part, son propre pied de page
+        assert b'class="rx-foot"' in r.content and b"site-footer" not in r.content
+    else:
+        assert b'class="site-footer pied' in r.content
     if page == "/liens":
         from core import conf
         for reseau in conf.get("show.channels", []):
