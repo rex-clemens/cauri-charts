@@ -418,9 +418,15 @@ def social_links(request):
     })
 
 
+# Logo de chaque projet (img/rex/projets/) : Sydra OS et Sydra Link prennent celui de Sydra, NovaLuz celui de Nova Luz
+REX_LOGOS = {"Sydra": "sydra.png", "Sydra OS": "sydra.png", "Sydra Link": "sydra.png", "Alnair": "alnair.png", "APIS": "apis.svg",
+             "Rex Capital": "rex-capital.png", "Nova Luz Music": "nova-luz.png", "NovaLuz": "nova-luz.png",
+             "Cauri Charts": "cauri-charts.svg", "Konvergo": "konvergo.svg"}
+
+
 def _rex(request, template: str, data: dict, chemin: str, title: str, description: str):
     """Vitrine Rex Clemens : pages autonomes (templates/rex/, styles rex.css), sans l'habillage Cauri Charts."""
-    return render(request, template, {**data, "rx_chemin": chemin, "annee": clock.today().year,
+    return render(request, template, {**data, "rx_chemin": chemin, "rx_logos": REX_LOGOS, "annee": clock.today().year,
                                       "meta": {"title": title, "description": description}}, layout=None)
 
 
@@ -446,32 +452,32 @@ def rex_clemens(request):
         {"icone": "reseau", "domaine": tr("Convergence"), "texte": tr("Réunir tous les outils du groupe en un seul endroit."), "produits": [("Konvergo", False)]},
     ]
     ecosysteme = [
-        {"nom": "Cauri Charts", "role": tr("classements"), "dispo": True, "icone": "classement"},
-        {"nom": "Nova Luz Music", "role": tr("label"), "dispo": True, "icone": "disque"},
-        {"nom": "Alnair", "role": tr("intelligence artificielle"), "dispo": False, "icone": "etincelles"},
-        {"nom": "Sydra OS", "role": tr("système"), "dispo": False, "icone": "puce"},
-        {"nom": "Sydra Link", "role": tr("objets connectés"), "dispo": False, "icone": "voiture"},
-        {"nom": "Rex Capital", "role": tr("finance"), "dispo": False, "icone": "portefeuille"},
-        {"nom": "APIS", "role": tr("robotique"), "dispo": False, "icone": "robot"},
-        {"nom": "Konvergo", "role": tr("tout en un"), "dispo": False, "logo": "konvergo.svg"},
-        {"nom": "NovaLuz", "role": tr("médias"), "dispo": False, "icone": "journal"},
+        {"nom": "Cauri Charts", "role": tr("classements"), "dispo": True},
+        {"nom": "Nova Luz Music", "role": tr("label"), "dispo": True},
+        {"nom": "Alnair", "role": tr("intelligence artificielle"), "dispo": False},
+        {"nom": "Sydra OS", "role": tr("système"), "dispo": False},
+        {"nom": "Sydra Link", "role": tr("objets connectés"), "dispo": False},
+        {"nom": "Rex Capital", "role": tr("finance"), "dispo": False},
+        {"nom": "APIS", "role": tr("robotique"), "dispo": False},
+        {"nom": "Konvergo", "role": tr("tout en un"), "dispo": False},
+        {"nom": "NovaLuz", "role": tr("médias"), "dispo": False},
     ]
     medias = [
-        {"nom": "Cauri Charts", "icone": "classement", "url": path("/"), "externe": False, "dispo": True, "statut": tr("En ligne"),
+        {"nom": "Cauri Charts", "url": path("/"), "externe": False, "dispo": True, "statut": tr("En ligne"),
          "texte": tr("Les classements de la musique ouest-africaine, calculés chaque semaine et expliqués.")},
-        {"nom": "Nova Luz Music", "icone": "disque", "url": "https://novaluzmusic.com", "externe": True, "dispo": True, "statut": tr("En ligne"),
+        {"nom": "Nova Luz Music", "url": "https://novaluzmusic.com", "externe": True, "dispo": True, "statut": tr("En ligne"),
          "texte": tr("Le label de musique du groupe.")},
-        {"nom": "NovaLuz", "icone": "journal", "url": "", "externe": False, "dispo": False, "statut": tr("En développement"),
+        {"nom": "NovaLuz", "url": "", "externe": False, "dispo": False, "statut": tr("En développement"),
          "texte": tr("Un média pour raconter la culture et l’actualité d’ici.")},
     ]
     a_venir = [
-        {"nom": "Sydra OS", "icone": "puce", "texte": tr("Un système Android pour les téléphones, les voitures et les machines.")},
-        {"nom": "Alnair", "icone": "etincelles", "texte": tr("L’assistant d’intelligence artificielle de Sydra.")},
-        {"nom": "Sydra Link", "icone": "voiture", "texte": tr("Les objets connectés : atelier, véhicules.")},
-        {"nom": "Konvergo", "logo": "konvergo.svg", "texte": tr("Réunir tous les outils du groupe en un seul endroit.")},
-        {"nom": "Rex Capital", "icone": "portefeuille", "texte": tr("La gestion financière.")},
-        {"nom": "APIS", "icone": "robot", "texte": tr("La robotique.")},
-        {"nom": "NovaLuz", "icone": "journal", "texte": tr("Les médias.")},
+        {"nom": "Sydra OS", "texte": tr("Un système Android pour les téléphones, les voitures et les machines.")},
+        {"nom": "Alnair", "texte": tr("L’assistant d’intelligence artificielle de Sydra.")},
+        {"nom": "Sydra Link", "texte": tr("Les objets connectés : atelier, véhicules.")},
+        {"nom": "Konvergo", "texte": tr("Réunir tous les outils du groupe en un seul endroit.")},
+        {"nom": "Rex Capital", "texte": tr("La gestion financière.")},
+        {"nom": "APIS", "texte": tr("La robotique.")},
+        {"nom": "NovaLuz", "texte": tr("Les médias.")},
     ]
     principes = [
         {"icone": "lieu", "titre": tr("Pensé ici"), "texte": tr("Nos produits partent des usages de l’Afrique de l’Ouest : ses réseaux, ses téléphones, ses langues, ses musiques.")},

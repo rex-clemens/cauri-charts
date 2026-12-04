@@ -1,7 +1,7 @@
 {#- Vitrine Rex Clemens (04/12/2026) : site autonome hébergé sur cauricharts.com, sans l'habillage Cauri Charts.
     Noir et vert, touches de bleu ciel ; logo officiel à sept pointes (img/rex/) ; icônes : rex/_sprite.svg, intégrées à la page.
     Styles : /assets/css/rex.css (CSP style-src 'self' : aucun style en ligne). Aucun script. -#}
-{% from "rex/_icones.html" import ic %}
+{% from "rex/_icones.html" import ic, logo %}
 <!doctype html>
 <html lang="{{ locale() }}">
 <head>
@@ -30,9 +30,9 @@
         <div class="rx-nav__group">
           <a href="{{ path('rex-clemens') }}#medias">{{ tr("Médias") }} <span aria-hidden="true">▾</span></a>
           <div class="rx-nav__drop">
-            <a href="{{ path('/') }}">{{ ic("classement") }}<span>Cauri Charts</span></a>
-            <a href="https://novaluzmusic.com" target="_blank" rel="noopener noreferrer">{{ ic("disque") }}<span>Nova Luz Music</span></a>
-            <a href="{{ path('rex-clemens') }}#a-venir">{{ ic("journal") }}<span>NovaLuz</span><small>{{ tr("bientôt") }}</small></a>
+            <a href="{{ path('/') }}">{{ logo(rx_logos, "Cauri Charts") }}<span>Cauri Charts</span></a>
+            <a href="https://novaluzmusic.com" target="_blank" rel="noopener noreferrer">{{ logo(rx_logos, "Nova Luz Music") }}<span>Nova Luz Music</span></a>
+            <a href="{{ path('rex-clemens') }}#a-venir">{{ logo(rx_logos, "NovaLuz") }}<span>NovaLuz</span><small>{{ tr("bientôt") }}</small></a>
           </div>
         </div>
         <a href="{{ path('rex-clemens') }}#a-venir">{{ tr("À venir") }}</a>

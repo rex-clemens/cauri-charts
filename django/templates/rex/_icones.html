@@ -1,3 +1,6 @@
 {%- macro ic(nom, classe="") -%}
 <svg class="rx-ic {{ classe }}" aria-hidden="true" focusable="false"><use href="#{{ nom }}"></use></svg>
 {%- endmacro -%}
+{%- macro logo(logos, nom, classe="") -%}
+<img class="rx-logo-projet {{ classe }}" src="{{ asset('img/rex/projets/' ~ logos[nom]) }}" alt="" width="64" height="64" loading="lazy">
+{%- endmacro -%}

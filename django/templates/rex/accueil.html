@@ -1,5 +1,5 @@
 {% extends "rex/base.html" %}
-{% from "rex/_icones.html" import ic %}
+{% from "rex/_icones.html" import ic, logo %}
 {% block contenu %}
 <section class="rx-hero">
   <div class="rx-hero__halo" aria-hidden="true"></div>
@@ -27,7 +27,7 @@
     <article class="rx-feature">
       <div class="rx-feature__text">
         <span class="rx-tag rx-tag--test">{{ tr("En test") }}</span>
-        <h3>{{ ic("telephone", "rx-ic--grand") }}Sydra</h3>
+        <h3>{{ logo(rx_logos, "Sydra", "rx-logo-projet--grand") }}Sydra</h3>
         <p>{{ tr("L’application Android qui relie les produits Rex Clemens : un compte, des alertes et des validations, au même endroit, depuis le téléphone.") }}</p>
         <a class="rx-link" href="https://github.com/rex-clemens" target="_blank" rel="noopener noreferrer">{{ ic("code") }}{{ tr("Voir le projet") }} {{ ic("fleche") }}</a>
       </div>
@@ -67,7 +67,7 @@
         <h3>{{ s.domaine }}</h3>
         <p>{{ s.texte }}</p>
         <ul class="rx-chips">
-          {% for nom, dispo in s.produits %}<li class="{{ 'is-on' if dispo else 'is-dev' }}">{{ nom }}</li>{% endfor %}
+          {% for nom, dispo in s.produits %}<li class="{{ 'is-on' if dispo else 'is-dev' }}">{{ logo(rx_logos, nom) }}{{ nom }}</li>{% endfor %}
         </ul>
       </div>
       {% endfor %}
@@ -85,10 +85,10 @@
     </header>
     <div class="rx-orbit" role="list">
       <div class="rx-orbit__ring" aria-hidden="true"></div>
-      <div class="rx-orbit__core" role="listitem">{{ ic("telephone") }}<b>Sydra</b><small>{{ tr("le lien") }}</small></div>
+      <div class="rx-orbit__core" role="listitem">{{ logo(rx_logos, "Sydra") }}<b>Sydra</b><small>{{ tr("le lien") }}</small></div>
       {% for n in ecosysteme %}
       <div class="rx-orbit__node rx-orbit__node--{{ loop.index }} {{ 'is-on' if n.dispo else 'is-dev' }}" role="listitem">
-        {% if n.logo %}<img src="{{ asset('img/rex/' ~ n.logo) }}" alt="" width="28" height="28">{% else %}{{ ic(n.icone) }}{% endif %}
+        {{ logo(rx_logos, n.nom) }}
         <b>{{ n.nom }}</b><small>{{ n.role }}</small>
       </div>
       {% endfor %}
@@ -105,7 +105,7 @@
     <div class="rx-grid rx-grid--3">
       {% for m in medias %}
       {% if m.url %}<a class="rx-card rx-card--media" href="{{ m.url }}"{% if m.externe %} target="_blank" rel="noopener noreferrer"{% endif %}>{% else %}<div class="rx-card rx-card--media">{% endif %}
-        <div class="rx-card__haut"><span class="rx-card__ic">{{ ic(m.icone) }}</span><span class="rx-tag {{ 'rx-tag--on' if m.dispo else 'rx-tag--dev' }}">{{ m.statut }}</span></div>
+        <div class="rx-card__haut"><span class="rx-card__logo">{{ logo(rx_logos, m.nom) }}</span><span class="rx-tag {{ 'rx-tag--on' if m.dispo else 'rx-tag--dev' }}">{{ m.statut }}</span></div>
         <h3>{{ m.nom }}</h3>
         <p>{{ m.texte }}</p>
         {% if m.url %}<span class="rx-link">{{ tr("Visiter") }} {{ ic("fleche" if m.externe else "droite") }}</span>{% endif %}
@@ -125,7 +125,7 @@
     <ol class="rx-avenir">
       {% for p in a_venir %}
       <li>
-        <span class="rx-avenir__ic">{% if p.logo %}<img src="{{ asset('img/rex/' ~ p.logo) }}" alt="" width="26" height="26">{% else %}{{ ic(p.icone) }}{% endif %}</span>
+        <span class="rx-avenir__logo">{{ logo(rx_logos, p.nom) }}</span>
         <span class="rx-avenir__nom">{{ p.nom }}</span>
         <span class="rx-avenir__texte">{{ p.texte }}</span>
         <span class="rx-tag rx-tag--dev">{{ tr("En développement") }}</span>
