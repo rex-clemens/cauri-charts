@@ -3,8 +3,8 @@
 {% block contenu %}
 <section class="rx-hero">
   <picture class="rx-hero__photo">
-    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/accueil-projets-mobile.webp') }}">
-    <img src="{{ asset('img/rex/accueil-projets.webp') }}" alt="{{ tr('Les projets Rex Clemens : application, finance, industrie, mobilité et intelligence artificielle') }}" width="1672" height="941" fetchpriority="high">
+    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/accueil-mobile.jpg') }}">
+    <img src="{{ asset('img/rex/accueil.jpg') }}" alt="" width="1672" height="941" fetchpriority="high">
   </picture>
   <div class="rx-wrap rx-hero__in">
     <img class="rx-hero__symbole" src="{{ asset('img/rex/symbole-blanc.svg') }}" alt="" width="730" height="450">
@@ -79,14 +79,6 @@
   </div>
 </section>
 
-<figure class="rx-bandeau">
-  <picture>
-    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/industrie-mobile.webp') }}">
-    <img src="{{ asset('img/rex/industrie.webp') }}" alt="{{ tr('Ordinateur portable, tablette, téléphone, machine-outil et bras robotisé') }}" width="1672" height="941" loading="lazy">
-  </picture>
-  <figcaption class="rx-wrap"><span>{{ tr("Logiciels") }}</span><span>{{ tr("Industrie") }}</span><span>{{ tr("Mobilité") }}</span><span>{{ tr("Finance") }}</span></figcaption>
-</figure>
-
 <section id="ecosysteme" class="rx-section">
   <div class="rx-wrap rx-eco">
     <header class="rx-head">
@@ -146,11 +138,7 @@
   </div>
 </section>
 
-<section id="philosophie" class="rx-section rx-section--photo">
-  <picture class="rx-fond">
-    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/salon-mobile.webp') }}">
-    <img src="{{ asset('img/rex/salon.webp') }}" alt="" width="1672" height="941" loading="lazy">
-  </picture>
+<section id="philosophie" class="rx-section rx-section--vert">
   <div class="rx-wrap">
     <header class="rx-head">
       <p class="rx-eyebrow">06 · {{ tr("Notre philosophie") }}</p>
@@ -168,11 +156,7 @@
   </div>
 </section>
 
-<section class="rx-section rx-fin rx-section--photo">
-  <picture class="rx-fond">
-    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/monde-1-mobile.webp') }}">
-    <img src="{{ asset('img/rex/monde-1.webp') }}" alt="" width="1672" height="941" loading="lazy">
-  </picture>
+<section class="rx-section rx-fin">
   <div class="rx-wrap rx-fin__in">
     <img class="rx-fin__logo" src="{{ asset('img/rex/symbole-blanc.svg') }}" alt="" width="730" height="450">
     <h2>{{ tr("Derrière Rex Clemens") }}</h2>
