@@ -435,6 +435,12 @@ def publie(job_id: int, job: dict, p: dict, maj) -> dict:
     post = E.save_post(theme_libre(job_id, maintenant), maintenant.date().isoformat(), (t.get("titre") or artiste)[:160], legende,
                        "#cauricharts", diapos, faits)
     resultat = buffer.schedule(post, maintenant + timedelta(minutes=2))
+    if p.get("reseaux") is None or "telegram" in (p.get("reseaux") or []):   # 05/12/2026 : la vedette oubliait Telegram
+        from core.services import telegram
+        try:
+            resultat += ", telegram : " + telegram.send_post(post)
+        except Exception as exc:  # noqa: BLE001
+            resultat += f", telegram : échec ({exc})"
     recus = [r["reason"] for r in db.all("SELECT reason FROM audit_log WHERE reason LIKE ?", [f"post-{post['id']}-%"])]
     maj(job_id, statut="envoye" if recus else "erreur", post_id=post["id"],
         erreur=None if recus else f"aucun réseau n'a accepté le visuel : {resultat}"[:500])

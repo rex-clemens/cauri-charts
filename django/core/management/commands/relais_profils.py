@@ -54,5 +54,11 @@ class Command(BaseCommand):
             try:
                 r = studio_montage.traite(t["id"])
                 self.stdout.write(f"tâche {t['id']} : {r['statut']}")
-            except Exception as exc:  # noqa: BLE001 — l'erreur est déjà écrite sur la tâche
+            except Exception as exc:  # noqa: BLE001 — en principe déjà écrite sur la tâche ; sinon (connexion perdue,
+                # 05/12/2026 : tâche 555 restée « montage » sans message) on l'écrit ici pour que le Studio l'affiche
                 self.stdout.write(f"tâche {t['id']} : erreur {exc}")
+                try:
+                    db.run("UPDATE studio_jobs SET statut = 'erreur', erreur = COALESCE(erreur, ?) WHERE id = ? AND statut <> 'erreur'",
+                           [str(exc)[:500], t["id"]])
+                except Exception:  # noqa: BLE001
+                    pass

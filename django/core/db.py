@@ -10,6 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from django.db import connection, transaction
+from django.db.utils import InterfaceError, OperationalError
 
 _NAMED = re.compile(r"(?<!:):([a-zA-Z_][a-zA-Z0-9_]*)")
 
@@ -46,7 +47,23 @@ def _posts_changes(sql: str) -> None:
         transaction.on_commit(storage.invalide_guet)
 
 
+def _reconnecte(fn):
+    """Une connexion fermée par la base pendant un long travail (relais du PC : téléchargement, montage, 05/12/2026,
+    « server closed the connection unexpectedly ») : on rouvre une fois et on rejoue, hors transaction seulement."""
+    try:
+        return fn()
+    except (OperationalError, InterfaceError):
+        if connection.in_atomic_block:
+            raise
+        connection.close()
+        return fn()
+
+
 def run(sql: str, params=None) -> int:
+    return _reconnecte(lambda: _run(sql, params))
+
+
+def _run(sql: str, params=None) -> int:
     sql, params = _prepare(sql, params)
     with connection.cursor() as c:
         c.execute(sql, params)
@@ -56,6 +73,10 @@ def run(sql: str, params=None) -> int:
 
 
 def all(sql: str, params=None) -> list[dict]:  # noqa: A001
+    return _reconnecte(lambda: _all(sql, params))
+
+
+def _all(sql: str, params=None) -> list[dict]:
     sql, params = _prepare(sql, params)
     with connection.cursor() as c:
         c.execute(sql, params)
@@ -68,6 +89,10 @@ def one(sql: str, params=None) -> dict | None:
 
 
 def value(sql: str, params=None):
+    return _reconnecte(lambda: _value(sql, params))
+
+
+def _value(sql: str, params=None):
     sql, params = _prepare(sql, params)
     with connection.cursor() as c:
         c.execute(sql, params)
@@ -76,6 +101,10 @@ def value(sql: str, params=None):
 
 
 def insert(table: str, data: dict) -> int:
+    return _reconnecte(lambda: _insert(table, data))
+
+
+def _insert(table: str, data: dict) -> int:
     cols = list(data.keys())
     sql = f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))}) RETURNING id"
     with connection.cursor() as c:
@@ -86,6 +115,10 @@ def insert(table: str, data: dict) -> int:
 
 
 def update(table: str, data: dict, where: str, where_params: dict | None = None) -> int:
+    return _reconnecte(lambda: _update(table, data, where, where_params))
+
+
+def _update(table: str, data: dict, where: str, where_params: dict | None = None) -> int:
     sets = ", ".join(f"{k} = %({'_v_' + k})s" for k in data)
     params = {"_v_" + k: v for k, v in data.items()}
     where_sql = _NAMED.sub(lambda m: f"%({m.group(1)})s", where.replace("%", "%%"))
