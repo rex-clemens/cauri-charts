@@ -23,12 +23,16 @@ def inscrire(request):
         c = {}
     if c.get("site"):   # champ caché rempli : robot
         return JsonResponse({"ok": True})
-    ip = request.META.get("HTTP_X_FORWARDED_FOR", request.META.get("REMOTE_ADDR", "")).split(",")[0].strip()
+    ip = _ip(request)
     source = c.get("source") if c.get("source") in ("pied-de-page", "popup") else "pied-de-page"
     r = newsletter.inscrire(str(c.get("email") or ""), str(c.get("langue") or "fr"), source, ip)
     resp = JsonResponse({"statut": r}, status=200 if r in ("ok", "deja") else 400)
     resp["Cache-Control"] = "no-store"
     return resp
+
+
+def _ip(request) -> str:
+    return request.META.get("HTTP_X_FORWARDED_FOR", request.META.get("REMOTE_ADDR", "")).split(",")[0].strip()
 
 
 def _page(request, titre: str, texte: str, cadeaux: str = "", abonne: bool = False, confirmer_desabo: str = "",
@@ -43,7 +47,7 @@ def _page(request, titre: str, texte: str, cadeaux: str = "", abonne: bool = Fal
 
 def confirmer(request, jeton: str):
     use_locale(request)
-    ok = newsletter.confirmer(jeton)
+    ok = newsletter.confirmer(jeton, _ip(request))
     if not ok:
         return _page(request, tr("Lien expiré"), tr("Ce lien n’est plus valable. Inscrivez-vous à nouveau depuis le bas de n’importe quelle page."))
     return _page(request, tr("Inscription confirmée"),
@@ -72,20 +76,17 @@ def _prefixe() -> str:
 
 
 def cadeaux(request, jeton: str):
-    """Page personnelle de l'abonné : fonds d'écran de la dernière semaine publiée et offres réservées."""
+    """Page personnelle de l'abonné : SES fonds d'écran de la dernière semaine publiée (ceux de la lettre : son pays,
+    le Top 5, la mascotte ; notés par l'IA) et les offres réservées."""
+    from core.services import cadeaux as K
     use_locale(request)
-    if not newsletter.abonne(jeton):
+    ab = newsletter.abonne(jeton)
+    if not ab:
         return _page(request, tr("Lien non valable"), tr("Ce lien de cadeaux n’est pas, ou plus, valable. Inscrivez-vous à la newsletter pour recevoir le vôtre."))
     d = newsletter.semaine_publiee()
     base = f"{_prefixe()}/cadeaux/{jeton}/fond"
-    fonds = []
-    if d:
-        num = d["semaine"].split("-W")[-1].lstrip("0")
-        if d["top"]:
-            fonds.append({"titre": tr("Top 5 Afrique de l’Ouest"), "sous": tr("Semaine") + " " + num, "url": f"{base}/top5.jpg"})
-        for x in d["n1"]:
-            fonds.append({"titre": (x["name_en"] if locale() == "en" else x["name_fr"]), "sous": f"{x['title']} — {x['artiste']}",
-                          "url": f"{base}/{x['code'].lower()}.jpg"})
+    fonds = [{"titre": f["titre"], "sous": f["sous"], "url": f"{base}/{f['code']}.jpg"}
+             for f in (K.pour(d, ab.get("pays"), locale() == "en") if d else [])]
     resp = render(request, "cadeaux", {"fonds": fonds, "semaine": d["semaine"] if d else None, "offres": newsletter.offres(),
                                        "robots": "noindex", "nl_abonne": True, "desabo": f"{_prefixe()}/newsletter/desinscription/{jeton}",
                                        "meta": {"title": tr("Vos cadeaux") + " · Cauri Charts"}})
@@ -95,35 +96,19 @@ def cadeaux(request, jeton: str):
 
 
 def fond(request, jeton: str, code: str):
-    """Fond d'écran 1080 × 2340 à télécharger (abonnés confirmés seulement)."""
+    """Fond d'écran 1080 × 2340 à télécharger (abonnés confirmés seulement, images validées par l'IA)."""
     from django.http import Http404
-    from core import storage
-    from core.services import fonds_ecran
+    from core.services import cadeaux as K, fonds_ecran
     use_locale(request)
-    if not newsletter.abonne(jeton):
+    d = newsletter.semaine_publiee() if newsletter.abonne(jeton) else None
+    corps = K.image(d["semaine"], code.lower(), "en" if locale() == "en" else "fr") if d else None
+    if not corps:
         raise Http404
-    d = newsletter.semaine_publiee()
-    if not d:
-        raise Http404
-    en, code = locale() == "en", code.lower()
-    cache = storage.REPO / "storage" / "cache" / "cadeaux"
-    if code == "top5":
-        if not d["top"]:
-            raise Http404
-        region = "West Africa" if en else "Afrique de l’Ouest"
-        corps = fonds_ecran.fichier(cache, d["semaine"], "top5", en, lambda: fonds_ecran.top5(d["top"], d["semaine"], en, region))
-    else:
-        x = next((r for r in d["n1"] if r["code"].lower() == code), None)
-        if not x:
-            raise Http404
-        corps = fonds_ecran.fichier(cache, d["semaine"], code, en, lambda: fonds_ecran.numero_un(x, d["semaine"], en))
-    if request.GET.get("apercu"):          # miniature de la page des cadeaux (360 px de large, environ 25 Ko)
-        corps = fonds_ecran.fichier(cache, d["semaine"], code + "-apercu", en, lambda: fonds_ecran.miniature(corps))
-        resp = HttpResponse(corps, content_type="image/jpeg")
-        resp["Cache-Control"] = "private, max-age=86400"
-        return resp
+    if request.GET.get("apercu"):          # miniature de la page des cadeaux (360 px de large)
+        corps = fonds_ecran.miniature(corps)
     resp = HttpResponse(corps, content_type="image/jpeg")
-    resp["Content-Disposition"] = f'attachment; filename="cauri-charts-{code}-{d["semaine"].lower()}.jpg"'
+    if not request.GET.get("apercu"):
+        resp["Content-Disposition"] = f'attachment; filename="cauri-charts-{code.lower()}-{d["semaine"].lower()}.jpg"'
     resp["Cache-Control"] = "private, max-age=86400"
     resp["X-Robots-Tag"] = "noindex"
     return resp

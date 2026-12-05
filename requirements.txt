@@ -15,3 +15,4 @@ Unidecode==1.4.0
 fpdf2==2.8.9
 webauthn>=3.0
 pywebpush==2.0.3   # notifications du Studio sur le téléphone (10/11/2026)
+maxminddb==3.3.0   # pays de l'abonné à la newsletter d'après son adresse IP, base hors ligne DB-IP (05/12/2026)

@@ -1,0 +1,47 @@
+<div class="a-tete">
+  <span class="a-sur"><b>@</b>Abonnés</span>
+  <h1>Newsletter</h1>
+  <p>Les abonnés à la lettre du vendredi, leurs adresses, et les cadeaux de la semaine notés par l'IA (envoyés seulement à partir de {{ seuil }}/10).</p>
+</div>
+
+<div class="a-kpis">
+  <div class="a-kpi"><small>Abonnés</small><strong>{{ actifs }}</strong><span class="a-note">inscription confirmée</span></div>
+  <div class="a-kpi"><small>En attente</small><strong>{{ attente }}</strong><span class="a-note">n'ont pas encore cliqué le lien</span></div>
+  <div class="a-kpi"><small>Désinscrits</small><strong>{{ desinscrits }}</strong><span class="a-note">effacés au bout d'un mois</span></div>
+  <div class="a-kpi"><small>Pays des abonnés</small><strong>{{ pays|length }}</strong><span class="a-note">{% for p in pays[:3] %}{{ p.nom }} {{ p.n }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+</div>
+
+<div class="a-carte">
+  <h2>Cadeaux de la semaine{% if semaine %} · {{ semaine }}{% endif %}</h2>
+  {% if cadeaux %}
+  <p class="muted" style="margin-top:-4px">Chaque abonné reçoit le N°1 de son pays (sinon le N°1 régional), le Top 5 et la mascotte. Une image sous {{ seuil }}/10 n'est pas envoyée.</p>
+  <div style="display:flex;gap:14px;flex-wrap:wrap">
+    {% for c in cadeaux %}
+    <figure style="margin:0;width:150px">
+      <img src="{{ path('admin/newsletter/apercu/' ~ semaine ~ '/' ~ c.code ~ '/' ~ c.langue ~ '.jpg') }}" alt="{{ c.code }}" width="150" height="325" loading="lazy" style="border-radius:12px;display:block;{% if not c.valide %}opacity:.45{% endif %}">
+      <figcaption style="font-size:13px;margin-top:6px"><b>{{ c.code|upper }}</b> · {{ c.langue }} · <b style="color:{{ 'var(--ok, #12805c)' if c.valide else '#c0392b' }}">{{ c.note if c.note is not none else '?' }}/10</b>
+        <br><span class="muted">{{ c.remarques }}</span></figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Pas encore préparés : ils le sont avec la lettre du vendredi (commande newsletter_envoi).</p>
+  {% endif %}
+</div>
+
+<div class="a-carte">
+  <h2>Adresses ({{ abonnes|length }})</h2>
+  {% if emails_actifs %}<p class="muted" style="margin-top:-4px">Abonnés actifs, à copier : <span style="user-select:all">{{ emails_actifs }}</span></p>{% endif %}
+  <div style="overflow-x:auto">
+  <table class="data-table">
+    <thead><tr><th>E-mail</th><th>État</th><th>Pays</th><th>Langue</th><th>Inscrit le</th><th>Confirmé le</th><th>Dernière lettre</th><th>Origine</th></tr></thead>
+    <tbody>
+    {% for a in abonnes %}
+    <tr><td>{{ a.email }}</td><td>{{ statuts.get(a.statut, a.statut) }}</td><td>{{ a.pays_nom or a.pays or '—' }}</td><td>{{ a.langue }}</td>
+      <td>{{ (a.cree_le|string)[:10] }}</td><td>{{ (a.confirme_le|string)[:10] if a.confirme_le else '—' }}</td>
+      <td>{{ (a.derniere_lettre|string)[:10] if a.derniere_lettre else '—' }}</td><td>{{ a.source or '—' }}</td></tr>
+    {% else %}<tr><td colspan="8" class="muted">Aucun abonné pour l'instant.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>

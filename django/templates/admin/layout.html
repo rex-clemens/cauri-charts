@@ -24,6 +24,7 @@
 ] -%}
 {%- if user and user.role == 'admin' %}{% do groupes.append(('Réglages', [
         ('admin/economie', 'Économie', 'wallet'),
+        ('admin/newsletter', 'Newsletter', 'mail'),
         ('admin/formule', t('admin.nav_formula'), 'sliders'),
         ('admin/journal', t('admin.nav_audit'), 'clock'),
         ('admin/erreurs', 'Journal des erreurs', 'shield'),
@@ -50,6 +51,7 @@
     'admin/formule': 'Poids de chaque source dans le calcul du classement. À modifier avec prudence : toute modification est publique.',
     'admin/journal': 'Qui a fait quoi, et quand, dans l’administration.',
     'admin/equipe': 'Comptes de l’équipe et leurs droits d’accès.',
+    'admin/newsletter': 'Les abonnés à la newsletter (nombre, adresses, pays) et les cadeaux de la semaine avec la note de l’IA : une image sous 7,5/10 n’est jamais envoyée.',
     'admin/economie': 'Dépenses, justificatifs, échéances, IA payantes, partenaires et rapports. « Vue partenaire » masque le détail des transactions pour la montrer à un partenaire.',
 } -%}
 {%- set ici = (current.strip('/') or 'admin') -%}

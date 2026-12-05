@@ -39,8 +39,8 @@
         </tr>
         <tr>
             <td>{{ tr("Newsletter (bas de page ou fenêtre de la mascotte)") }}</td>
-            <td>{{ tr("E-mail, langue, endroit de l'inscription, dates d'inscription, de confirmation, de dernier envoi et de dernière demande de désinscription, empreinte chiffrée de l'adresse IP") }}</td>
-            <td>{{ tr("Envoyer chaque vendredi les classements, les fonds d'écran offerts et les offres réservées aux abonnés (votre consentement, confirmé par un clic dans un e-mail) ; limiter les abus (intérêt légitime)") }}</td>
+            <td>{{ tr("E-mail, langue, pays (déduit de l'adresse IP au moment de l'inscription ; l'adresse IP elle-même n'est pas gardée), endroit de l'inscription, dates d'inscription, de confirmation, de dernier envoi et de dernière demande de désinscription, empreinte chiffrée de l'adresse IP") }}</td>
+            <td>{{ tr("Envoyer chaque vendredi les classements, les fonds d'écran offerts (choisis selon votre pays) et les offres réservées aux abonnés (votre consentement, confirmé par un clic dans un e-mail) ; limiter les abus (intérêt légitime)") }}</td>
             <td>{{ tr("Jusqu'à votre désinscription (lien en bas de chaque lettre, ou page « Se désabonner » en bas du site). Adresse effacée") }} {{ r.newsletter|int }} {{ tr("mois après la désinscription, ou après l'inscription si elle n'a jamais été confirmée.") }}</td>
         </tr>
         <tr>
@@ -81,6 +81,7 @@
 <p>{{ tr("Lorsqu'un artiste est mentionné ou invité en collaboration sur une publication, nous utilisons seulement le nom public de son compte, tel qu'il apparaît sur la plateforme.") }}</p>
 
 <h2>{{ tr("Où sont stockées les données") }}</h2>
+<p>{{ tr("Le pays des abonnés est trouvé sur nos serveurs, sans service extérieur, grâce à la base libre « IP to Country Lite » de") }} <a href="https://db-ip.com" rel="noopener">DB-IP</a> {{ tr("(licence CC BY 4.0).") }}</p>
 <p>{{ tr("Les données sont stockées dans l'Union européenne : site, base de données et fichiers envoyés à Helsinki (Finlande), chez les prestataires indiqués ci-dessus et dans les") }} <a href="{{ path('mentions-legales') }}">{{ tr("mentions légales") }}</a>.</p>
 <p>{{ tr("Vercel et GitHub sont des sociétés établies aux États-Unis et peuvent accéder aux données pour assurer leur service. Ces transferts hors de l'Union européenne sont encadrés par les garanties prévues dans leurs accords de traitement des données (clauses contractuelles types de la Commission européenne).") }}</p>
 

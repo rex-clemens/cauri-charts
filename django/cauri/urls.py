@@ -6,7 +6,7 @@ from core import studio
 from core import live
 from core import views, views_espace, views_partenaire, views_claim, views_cron, views_relais, views_show, views_widget, views_tiktok, views_newsletter, views_pages
 from core import api_sydra
-from core.backoffice import analytics_views, economie, show_admin, sso_sydra, team
+from core.backoffice import analytics_views, economie, newsletter_admin, show_admin, sso_sydra, team
 from core.backoffice import views as admin
 
 P = r"(?P<period>semaine|mois|annee)"
@@ -152,7 +152,7 @@ urlpatterns = [
     path("newsletter/confirmer/<str:jeton>", views_newsletter.confirmer),
     path("newsletter/desinscription/<str:jeton>", views_newsletter.desinscrire),
     path("cadeaux/<str:jeton>", views_newsletter.cadeaux),
-    re_path(r"^cadeaux/(?P<jeton>[\w-]{20,64})/fond/(?P<code>top5|[a-z]{2})\.jpg$", views_newsletter.fond),
+    re_path(r"^cadeaux/(?P<jeton>[\w-]{20,64})/fond/(?P<code>top5|mascotte|[a-z]{2})\.jpg$", views_newsletter.fond),
     path("cron/nuit", views_cron.nuit),
     path("cron/rattrapage", views_cron.rattrapage),
     path("cron/monde", views_cron.monde),
@@ -231,6 +231,8 @@ urlpatterns = [
     re_path(r"^admin/partenaires/(?P<pid>\d+)/supprimer$", admin.partner_delete),
     path("admin/journal", admin.audit_log),
     path("admin/economie", economie.page),
+    path("admin/newsletter", newsletter_admin.page),
+    re_path(r"^admin/newsletter/apercu/(?P<semaine>\d{4}-W\d{2})/(?P<code>[a-z0-9]{2,10})/(?P<langue>fr|en|xx)\.jpg$", newsletter_admin.apercu),
     path("admin/erreurs", admin.erreurs),
     path("admin/comptes", admin.comptes_a_verifier),
     path("admin/analyses", analytics_views.analyses),

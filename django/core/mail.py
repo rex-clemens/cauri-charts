@@ -108,6 +108,22 @@ def send_html_piece_jointe(to: str, subject: str, text: str, html: str, fichier:
     return _send(msg, to, "HTML avec pièce jointe")
 
 
+def send_lettre(to: str, subject: str, text: str, html: str, images: list | None = None, pieces: list | None = None,
+                desinscription: str | None = None) -> bool:
+    """Lettre HTML avec des images montrées dans le message (images = [(cid, octets JPEG)], appelées « cid:… » dans le
+    HTML) et des fichiers joints (pieces = [(nom.jpg, octets JPEG)]) : multipart/mixed > related > alternative."""
+    if not configured() or not to:
+        return False
+    msg = _message(to, subject, text, desinscription=desinscription)
+    msg.add_alternative(html, subtype="html")
+    partie_html = msg.get_payload()[1]
+    for cid, octets in images or []:
+        partie_html.add_related(octets, maintype="image", subtype="jpeg", cid=f"<{cid}>", filename=f"{cid}.jpg")
+    for nom, octets in pieces or []:
+        msg.add_attachment(octets, maintype="image", subtype="jpeg", filename=nom)
+    return _send(msg, to, "lettre avec images")
+
+
 def notify_admin(subject: str, text: str, reply_to: str | None = None) -> bool:
     """Alerte l'équipe ; « Répondre » écrit directement à la personne."""
     return send(env.get("MAIL_ADMIN", "") or env.get("SMTP_USER", ""), "[Cauri Charts] " + subject, text, reply_to)

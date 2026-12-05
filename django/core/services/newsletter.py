@@ -22,6 +22,7 @@ def table() -> None:
               source VARCHAR(40) NULL, ip_hash VARCHAR(64) NULL, cree_le TIMESTAMPTZ DEFAULT NOW(), confirme_le TIMESTAMPTZ NULL,
               desinscrit_le TIMESTAMPTZ NULL, derniere_lettre DATE NULL)""")
     db.run("ALTER TABLE newsletter ADD COLUMN IF NOT EXISTS lien_desinscription_le TIMESTAMPTZ NULL")   # 05/12/2026
+    db.run("ALTER TABLE newsletter ADD COLUMN IF NOT EXISTS pays VARCHAR(2) NULL")   # pays tiré de l'IP (jamais l'IP)
 
 
 def _base() -> str:
@@ -42,10 +43,14 @@ def inscrire(email: str, langue: str = "fr", source: str = "site", ip: str = "")
     if ligne and ligne["statut"] == "actif":
         return "deja"
     jeton = secrets.token_urlsafe(32)
+    from core.services import geo
+    pays = geo.pays(ip)     # cadeaux ciblés : seul le code du pays est gardé
     if ligne:
-        db.run("UPDATE newsletter SET statut = 'attente', jeton = ?, langue = ?, desinscrit_le = NULL WHERE id = ?", [jeton, langue, ligne["id"]])
+        db.run("UPDATE newsletter SET statut = 'attente', jeton = ?, langue = ?, desinscrit_le = NULL, pays = COALESCE(?, pays) WHERE id = ?",
+               [jeton, langue, pays, ligne["id"]])
     else:
-        db.run("INSERT INTO newsletter (email, langue, jeton, source, ip_hash) VALUES (?, ?, ?, ?, ?)", [email, langue, jeton, source[:40], ip_hash])
+        db.run("INSERT INTO newsletter (email, langue, jeton, source, ip_hash, pays) VALUES (?, ?, ?, ?, ?, ?)",
+               [email, langue, jeton, source[:40], ip_hash, pays])
     lien = f"{_base()}{'/en' if langue == 'en' else ''}/newsletter/confirmer/{jeton}"
     from core.services import lettre_html
     sujet, texte, html = lettre_html.confirmation(lien, langue == "en")
@@ -53,11 +58,15 @@ def inscrire(email: str, langue: str = "fr", source: str = "site", ip: str = "")
     return "ok"
 
 
-def confirmer(jeton: str) -> dict | None:
+def confirmer(jeton: str, ip: str = "") -> dict | None:
     table()
     ligne = db.one("SELECT * FROM newsletter WHERE jeton = ?", [jeton or ""])
     if not ligne:
         return None
+    from core.services import geo
+    pays = geo.pays(ip)
+    if pays and pays != ligne.get("pays"):
+        db.run("UPDATE newsletter SET pays = ? WHERE id = ?", [pays, ligne["id"]])
     if ligne["statut"] != "actif":
         db.run("UPDATE newsletter SET statut = 'actif', confirme_le = NOW() WHERE id = ?", [ligne["id"]])
     return ligne
@@ -96,13 +105,13 @@ def semaine_publiee() -> dict | None:
                           WHERE r.status = 'published' AND r.period_type = 'week' ORDER BY r.period_start DESC LIMIT 1""")
     if not semaine:
         return None
-    n1 = db.all("""SELECT c.code, c.name_fr, c.name_en, t.title, a.name AS artiste, t.slug,
+    n1 = db.all("""SELECT c.code, c.name_fr, c.name_en, t.title, a.name AS artiste, a.id AS artist_id, t.slug,
                           COALESCE(a.image_hd_url, a.image_url) AS image
                    FROM chart_runs r JOIN chart_types ct ON ct.id = r.chart_type_id AND ct.code = 'prime'
                    JOIN countries c ON c.id = r.country_id JOIN chart_entries e ON e.chart_run_id = r.id AND e.position = 1
                    JOIN tracks t ON t.id = e.track_id JOIN artists a ON a.id = t.artist_id
                    WHERE r.status = 'published' AND r.period_key = ? ORDER BY c.sort_order""", [semaine])
-    top = db.all("""SELECT e.position, t.title, a.name AS artiste, COALESCE(a.image_hd_url, a.image_url) AS image
+    top = db.all("""SELECT e.position, t.title, a.name AS artiste, a.id AS artist_id, COALESCE(a.image_hd_url, a.image_url) AS image
                     FROM chart_runs r JOIN chart_types ct ON ct.id = r.chart_type_id
                     AND ct.code = 'prime-wa' JOIN chart_entries e ON e.chart_run_id = r.id JOIN tracks t ON t.id = e.track_id
                     JOIN artists a ON a.id = t.artist_id WHERE r.status = 'published' AND r.period_key = ? AND e.position <= 5
@@ -115,7 +124,7 @@ def abonne(jeton: str) -> dict | None:
     if not jeton or len(jeton) > 64:
         return None
     table()
-    return db.one("SELECT id, email, langue, jeton FROM newsletter WHERE jeton = ? AND statut = 'actif'", [jeton])
+    return db.one("SELECT id, email, langue, jeton, pays FROM newsletter WHERE jeton = ? AND statut = 'actif'", [jeton])
 
 
 def offres() -> list:
@@ -132,27 +141,47 @@ def offres() -> list:
     return [o for o in liste if isinstance(o, dict) and o.get("titre") and (not o.get("fin") or o["fin"] >= jour)]
 
 
-def envoyer(limite: int = 500) -> list:
-    """Lettre de la semaine à chaque abonné confirmé qui ne l'a pas encore reçue aujourd'hui."""
+def envoyer(limite: int = 500, forcer: bool = False, seulement: str = "", preparer: bool = True) -> list:
+    """Lettre de la semaine à chaque abonné confirmé qui ne l'a pas encore reçue aujourd'hui, avec SES fonds d'écran
+    dans le message et en pièces jointes (cadeaux.py : ciblés par pays, notés par l'IA, au moins 7,5).
+    forcer : renvoyer même à qui l'a reçue aujourd'hui ; seulement : une seule adresse (essai, rien n'est noté)."""
     table()
-    abonnes = db.all("""SELECT id, email, langue, jeton FROM newsletter WHERE statut = 'actif'
-                        AND (derniere_lettre IS NULL OR derniere_lettre < CURRENT_DATE) ORDER BY id LIMIT ?""", [limite])
-    from core.services import lettre_html
+    from core.services import cadeaux, fonds_ecran, lettre_html
     d = semaine_publiee()
     if not d:
         return ["Newsletter : aucun classement publié"]
+    if seulement:
+        abonnes = [{"id": None, "email": seulement.strip().lower(), "langue": "fr", "jeton": "essai", "pays": None}]
+        abonnes = db.all("SELECT id, email, langue, jeton, pays FROM newsletter WHERE email = ?", [abonnes[0]["email"]]) or abonnes
+    else:
+        abonnes = db.all(f"""SELECT id, email, langue, jeton, pays FROM newsletter WHERE statut = 'actif'
+                             {"" if forcer else "AND (derniere_lettre IS NULL OR derniere_lettre < CURRENT_DATE)"}
+                             ORDER BY id LIMIT ?""", [limite])
+    compte = []
+    if preparer and abonnes:
+        tous = db.all("SELECT langue, pays FROM newsletter WHERE statut = 'actif'") or abonnes
+        compte = cadeaux.preparer(d, tous)
     promos, envoyes = offres(), 0
+    num = d["semaine"].split("-W")[-1].lstrip("0")
     for a in abonnes:
         en = a["langue"] == "en"
         prefixe = f"{_base()}{'/en' if en else ''}"
         stop = f"{prefixe}/newsletter/desinscription/{a['jeton']}"
-        sujet, texte, html = lettre_html.hebdo(d, en, f"{prefixe}/cadeaux/{a['jeton']}", stop, promos)
+        fonds = cadeaux.pour(d, a.get("pays"), en)
+        for k, f in enumerate(fonds):
+            f["cid"] = f"fond{k + 1}-{f['code']}"
+        sujet, texte, html = lettre_html.hebdo(d, en, f"{prefixe}/cadeaux/{a['jeton']}", stop, promos,
+                                               [{"cid": f["cid"], "titre": f["titre"], "sous": f["sous"]} for f in fonds])
         pied = ("Unsubscribe" if en else "Se désinscrire") + " : " + stop
-        if mail.send_html(a["email"], sujet, texte + "\n\n" + pied, html, desinscription=stop):
-            db.run("UPDATE newsletter SET derniere_lettre = CURRENT_DATE WHERE id = ?", [a["id"]])
+        images = [(f["cid"], fonds_ecran.miniature(f["jpeg"])) for f in fonds]
+        pieces = [(f"cauri-charts-{f['code']}-semaine-{num}.jpg" if not en else f"cauri-charts-{f['code']}-week-{num}.jpg", f["jpeg"])
+                  for f in fonds]
+        if mail.send_lettre(a["email"], sujet, texte + "\n\n" + pied, html, images, pieces, desinscription=stop):
+            if a.get("id") and not seulement:
+                db.run("UPDATE newsletter SET derniere_lettre = CURRENT_DATE WHERE id = ?", [a["id"]])
             envoyes += 1
         time.sleep(1)   # le SMTP de l'hébergeur limite le débit
-    return [f"Newsletter : {envoyes} lettre(s) envoyée(s) sur {len(abonnes)} abonné(s)"]
+    return compte + [f"Newsletter : {envoyes} lettre(s) envoyée(s) sur {len(abonnes)} abonné(s)"]
 
 
 def chiffres() -> dict:
