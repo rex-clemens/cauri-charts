@@ -55,7 +55,7 @@ class Command(BaseCommand):
             }, ensure_ascii=False)
             job_id = db.insert("studio_jobs", {"lien": o["url"], "params": params, "auteur": 1})
             db.update("studio_jobs", {"statut": "attente_pc"}, "id = :id", {"id": job_id})
-            storage.blob_put(f"relais/studio/job-{job_id}.json", json.dumps({"job": job_id}).encode(), "application/json")
+            storage.marque_relais(f"relais/studio/job-{job_id}.json", json.dumps({"job": job_id}).encode())
             out(f"Job {job_id} créé : {o['artiste']} — {o['titre']} ({rang_txt} {_au(code)}) [attente PC]")
             return [f"job {job_id}"]
         run("studio-clip-top", task)

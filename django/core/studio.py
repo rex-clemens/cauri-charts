@@ -346,7 +346,7 @@ def _lance(job_id: int) -> str | None:
     def au_pc() -> None:
         from core import storage
         db.update("studio_jobs", {"statut": "attente_pc"}, "id = :id", {"id": job_id})
-        storage.blob_put(f"relais/studio/job-{job_id}.json", json.dumps({"job": job_id}).encode(), "application/json")
+        storage.marque_relais(f"relais/studio/job-{job_id}.json", json.dumps({"job": job_id}).encode())
 
     if hote.endswith("youtube.com") or hote.endswith("youtu.be") or paroles or yt_montage:
         au_pc()
@@ -839,8 +839,7 @@ def photos_nouveau(request, chemin):
         if profils:
             # un profil ne s'ouvre pas depuis un serveur : le PC (relais_profils) relève ses posts puis lance le tri
             from core import storage
-            storage.blob_put(f"relais/profils/job-{job_id}.json", json.dumps({"job": job_id, "profils": profils}).encode(),
-                             "application/json")
+            storage.marque_relais(f"relais/profils/job-{job_id}.json", json.dumps({"job": job_id, "profils": profils}).encode())
             return _json({"id": job_id, "profil": True, "liens": len(liens), "erreur": None})
         erreur = _lance(job_id)
         if erreur:

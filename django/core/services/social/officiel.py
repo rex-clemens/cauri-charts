@@ -117,6 +117,6 @@ def clips_podium(country: str | None = None, periode: str | None = None, rang_ma
             }, ensure_ascii=False)
             job_id = db.insert("studio_jobs", {"lien": f"https://www.youtube.com/watch?v={vid_id}", "params": params, "auteur": 1})
             db.update("studio_jobs", {"statut": "attente_pc"}, "id = :id", {"id": job_id})
-            storage.blob_put(f"relais/studio/job-{job_id}.json", _j.dumps({"job": job_id}).encode(), "application/json")
+            storage.marque_relais(f"relais/studio/job-{job_id}.json", _j.dumps({"job": job_id}).encode())
             jobs.append(job_id)
     return jobs

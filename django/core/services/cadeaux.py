@@ -133,23 +133,31 @@ def photos(x: dict, maxi: int = 3) -> list:
     """Images candidates (PIL), téléchargées une fois : d'abord la banque de photos validées de l'artiste (portraits
     nets, sans texte), puis sa photo principale (parfois une pochette d'album avec du texte, que l'IA refuse)."""
     from core.services.social import couverture2026 as C
-    urls = []
+    candidats = []                       # pour chaque photo : ses adresses possibles, la première qui répond gagne
     if x.get("artist_id"):
         try:
             from core import storage
-            base = storage.blob_public_url().rstrip("/") + "/media/artists/plans/"
-            urls = [base + r["fichier"] for r in db.all(
+            # 05/12/2026 : fichiers sur le serveur (/media) depuis le départ de Vercel ; l'ancien Blob en secours
+            bases = ["https://www.cauricharts.com/media/artists/plans/"]
+            if storage.blob_token():
+                bases.append(storage.blob_public_url().rstrip("/") + "/media/artists/plans/")
+            candidats = [[b + r["fichier"] for b in bases] for r in db.all(
                 """SELECT fichier FROM artist_photos WHERE artist_id = ? AND valide_le IS NOT NULL
                    ORDER BY score DESC NULLS LAST, id DESC LIMIT ?""", [x["artist_id"], maxi])]
         except Exception as exc:  # noqa: BLE001 — banque indisponible : la photo principale suffit
             log_write("newsletter", "warning", f"banque de photos indisponible ({type(exc).__name__})")
     if x.get("image"):
-        urls.append(x["image"])
+        candidats.append([x["image"]])
     out = []
-    for u in urls:
-        im = C._image(u)
-        if im is not None:
-            out.append(im)
+    for adresses in candidats:
+        for u in adresses:
+            try:
+                im = C._image(u)
+            except Exception:  # noqa: BLE001
+                im = None
+            if im is not None:
+                out.append(im)
+                break
     return out
 
 

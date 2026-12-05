@@ -116,6 +116,18 @@ def invalide_guet() -> None:
         pass
 
 
+def marque_relais(pathname: str, data: bytes) -> None:
+    """Marqueur pour le relais du PC (relais/studio/…, relais/profils/…). Depuis le départ de Vercel (05/12/2026), le
+    serveur n'a plus de clé Blob : le relais lit les tâches « attente_pc » directement dans la base, le marqueur n'est
+    qu'un plus quand une clé existe (GitHub Actions, PC). Jamais d'échec pour lui."""
+    if not _blob_token():
+        return
+    try:
+        _blob_put(pathname, data, "application/json")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def blob_list(prefix: str) -> list:
     """Fichiers du Blob sous un préfixe : [{pathname, url, size, uploadedAt}] (une opération par page de 1 000)."""
     out, cursor = [], None
