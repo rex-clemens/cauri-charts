@@ -186,12 +186,43 @@
                     {% else %}<span class="cover__initials">{{ initials(a.name) }}</span>{% endif %}
                     <span class="acc-artiste__flag">{{ flag(a.country_code, 14) }}</span>
                 </span>
-                <span class="acc-artiste__name">{{ a.name }}</span>
+                <span class="acc-artiste__name">{{ a.name }}{{ verifie(a.slug, 15) }}</span>
                 {% set sp = spotify_auditeurs(a.slug) %}{% if sp %}<span class="sp-aud">{{ fmt_court(sp) }} sur Spotify</span>{% endif %}
             </a>
         </li>
         {% endfor %}
     </ul>
+</section>
+{% endif %}
+{# 5 bis. Artistes vérifiés (05/12/2026) : la vitrine, puis l'appel aux artistes à demander leur badge #}
+{% if verifies %}
+<section class="wrap acc-bloc verif-bloc" aria-labelledby="verif-titre">
+    <div class="acc-bloc__head">
+        <div>
+            <h2 id="verif-titre">{{ tr("Artistes vérifiés") }} {{ verifie(verifies[0].slug, 26) }}</h2>
+            <p class="acc-bloc__lead">{{ tr("Chiffres contrôlés, photos et liens officiels : le badge Cauri Charts.") }}</p>
+        </div>
+    </div>
+    <div class="verif-grille">
+        <ul class="verif-rail">
+            {% for a in verifies %}
+            <li><a class="verif-artiste" href="{{ path('artiste/' ~ a.slug) }}">
+                <span class="verif-artiste__photo"><img src="{{ a.image_url }}" alt="" loading="lazy" width="96" height="96">{{ verifie(a.slug, 22) }}</span>
+                <span class="verif-artiste__nom">{{ a.name }}</span>
+            </a></li>
+            {% endfor %}
+        </ul>
+        <aside class="verif-appel">
+            <p class="verif-appel__sur">{{ tr("Tu es artiste ?") }}</p>
+            <p class="verif-appel__titre">{{ tr("2 semaines de badge vérifié offertes") }}</p>
+            <ul>
+                <li>{{ tr("Améliore ta visibilité : la coche violette à côté de ton nom, partout sur le site") }}</li>
+                <li>{{ tr("Découvre tes statistiques, pays par pays et plateforme par plateforme") }}</li>
+                <li>{{ tr("Ta prochaine sortie mise en avant") }}</li>
+            </ul>
+            <a class="button" href="{{ path('artistes') }}">{{ tr("Trouve ta fiche et active tes 2 semaines") }}</a>
+        </aside>
+    </div>
 </section>
 {% endif %}
 <div class="wrap acc-bloc">{{ partial('partials/artist-news', items=artistNews, more=path('actu-artistes'), strip=true) }}</div>

@@ -4,6 +4,7 @@
     python manage.py verifier_artistes --appliquer     → leur donne le badge (offert par Cauri Charts)
     python manage.py verifier_artistes --top 30        → combien d'artistes (classement des artistes, 20 par défaut)
     python manage.py verifier_artistes --ajouter didi-b --retirer x   → à la main, par slug
+    python manage.py verifier_artistes --essai didi-b  → les 2 semaines offertes (fiche revendiquée et preuves vérifiées)
     python manage.py verifier_artistes --liste         → les artistes déjà vérifiés
 
 « Les meilleurs » = le haut du classement des artistes du site (mode « icon », toute l'Afrique de l'Ouest), avec une
@@ -23,20 +24,26 @@ class Command(BaseCommand):
         p.add_argument("--ajouter", nargs="*", default=[])
         p.add_argument("--retirer", nargs="*", default=[])
         p.add_argument("--liste", action="store_true")
+        p.add_argument("--essai", nargs="*", default=[])
 
     def handle(self, *args, **o):
         verifies.creer_colonnes()
         if o["liste"]:
-            for r in db.all("SELECT name, slug, verifie_par, verifie_le FROM artists WHERE verifie_le IS NOT NULL ORDER BY verifie_le"):
-                self.stdout.write(f"{r['name']} ({r['slug']}) · {r['verifie_par']} · {r['verifie_le']}")
+            for r in db.all("SELECT name, slug, verifie_par, verifie_le, verifie_jusquau FROM artists WHERE verifie_le IS NOT NULL ORDER BY verifie_le"):
+                fin = f" · jusqu'au {r['verifie_jusquau']}" if r["verifie_jusquau"] else ""
+                self.stdout.write(f"{r['name']} ({r['slug']}) · {r['verifie_par']} · {r['verifie_le']}{fin}")
             return
         for slug in o["retirer"]:
-            n = db.run("UPDATE artists SET verifie_le = NULL, verifie_par = NULL WHERE slug = ?", [slug])
+            n = db.run("UPDATE artists SET verifie_le = NULL, verifie_par = NULL, verifie_jusquau = NULL WHERE slug = ?", [slug])
             self.stdout.write(f"retiré : {slug} ({n})")
+        for slug in o["essai"]:   # « 2 semaines de badge vérifié offertes » (accueil et fiches, 05/12/2026)
+            n = db.run("""UPDATE artists SET verifie_le = NOW(), verifie_par = 'essai', verifie_jusquau = NOW() + INTERVAL '14 days'
+                          WHERE slug = ? AND (verifie_le IS NULL OR verifie_par = 'essai')""", [slug])
+            self.stdout.write(f"essai de 2 semaines : {slug} ({n})")
         for slug in o["ajouter"]:
             n = db.run("UPDATE artists SET verifie_le = NOW(), verifie_par = 'cauri' WHERE slug = ? AND verifie_le IS NULL", [slug])
             self.stdout.write(f"ajouté : {slug} ({n})")
-        if o["ajouter"] or o["retirer"]:
+        if o["ajouter"] or o["retirer"] or o["essai"]:
             return
         from core.services import live_chart
         choisis = []

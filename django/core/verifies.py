@@ -14,6 +14,7 @@ _cache: dict = {"t": 0.0, "slugs": frozenset()}
 def creer_colonnes() -> None:
     db.run("ALTER TABLE artists ADD COLUMN IF NOT EXISTS verifie_le TIMESTAMP NULL")
     db.run("ALTER TABLE artists ADD COLUMN IF NOT EXISTS verifie_par VARCHAR(20) NULL")
+    db.run("ALTER TABLE artists ADD COLUMN IF NOT EXISTS verifie_jusquau TIMESTAMP NULL")   # essai de 2 semaines
 
 
 def slugs() -> frozenset:
@@ -23,7 +24,8 @@ def slugs() -> frozenset:
         return frozenset(os.environ["CAURI_APERCU_VERIFIES"].split(","))
     if time.time() - _cache["t"] > 300:
         try:
-            _cache["slugs"] = frozenset(r["slug"] for r in db.all("SELECT slug FROM artists WHERE verifie_le IS NOT NULL"))
+            _cache["slugs"] = frozenset(r["slug"] for r in db.all("SELECT slug FROM artists WHERE verifie_le IS NOT NULL"
+                                                                   " AND (verifie_jusquau IS NULL OR verifie_jusquau > NOW())"))
         except Exception:  # noqa: BLE001 — colonne pas encore créée : aucun badge
             _cache["slugs"] = frozenset()
         _cache["t"] = time.time()
@@ -43,8 +45,18 @@ def badge(slug, taille: int = 16) -> Markup:
     return Markup(
         f'<span class="verifie" title="{titre}" aria-label="{titre}" role="img">'
         f'<svg width="{taille}" height="{taille}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" '
-        'd="M12 1.5l2.6 1.9 3.2-.2 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3.1L2.6 15.8l1-3.1'
-        '-1-3.1 2.6-1.9 1-3.1 3.2.2z"/><path fill="#fff" d="M10.6 15.9l-3.3-3.3 1.4-1.4 1.9 1.9 4.9-4.9 1.4 1.4z"/></svg></span>')
+        'd="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" '
+        'stroke-linejoin="round" d="M7.2 12.4l3.2 3.2 6.4-6.6"/></svg></span>')
+
+
+def liste(n: int = 12) -> list:
+    """Les artistes vérifiés pour la vitrine de l'accueil (photo obligatoire), du plus récent au plus ancien."""
+    try:
+        return db.all("""SELECT a.name, a.slug, a.image_url, c.code AS country_code FROM artists a
+                         JOIN countries c ON c.id = a.submission_country_id
+                         WHERE a.verifie_le IS NOT NULL AND (a.verifie_jusquau IS NULL OR a.verifie_jusquau > NOW()) AND a.image_url LIKE 'http%' ORDER BY a.verifie_le DESC, a.name LIMIT ?""", [n])
+    except Exception:  # noqa: BLE001
+        return []
 
 
 def vider_cache() -> None:

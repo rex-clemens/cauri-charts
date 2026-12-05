@@ -30,7 +30,11 @@
                 {% if artist.youtube_channel_id %}<a class="button button--small button--ghost" href="https://www.youtube.com/channel/{{ rawurlencode(artist.youtube_channel_id) }}" target="_blank" rel="noopener nofollow">{{ tr("YouTube") }}</a>{% endif %}
             </p>
             {% if not confirmed %}<p class="fineprint">{{ t('artist.pending_note') }}</p>{% endif %}
-            {% if not verifie(artist.slug) %}<p class="fineprint">{{ tr("Vous êtes :nom ou son équipe ?", nom=artist.name) }} <a href="{{ path('artiste/' ~ artist.slug ~ '/revendiquer') }}">{{ tr("Revendiquer cette fiche") }}</a> · {{ tr("et obtenir le badge vérifié") }}</p>{% endif %}
+            {% if not verifie(artist.slug) %}<div class="verif-encart">
+                <span class="verif-encart__badge" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7.2 12.4l3.2 3.2 6.4-6.6"/></svg></span>
+                <p><strong>{{ tr("Vous êtes :nom ou son équipe ?", nom=artist.name) }} {{ tr("2 semaines de badge vérifié offertes.") }}</strong> {{ tr("Améliorez votre visibilité et découvrez vos statistiques détaillées.") }}</p>
+                <a class="button button--small" href="{{ path('artiste/' ~ artist.slug ~ '/revendiquer') }}">{{ tr("Activer mes 2 semaines") }}</a>
+            </div>{% endif %}
             {% if is_group_label(artist.label_owner) %}
                 <a class="badge" href="{{ path('methodologie') }}#independance" title="{{ t('badge.title') }}">{{ config('app.group_label.name') }}</a>
             {% endif %}
