@@ -37,7 +37,7 @@ def est_verifie(slug) -> bool:
 
 
 def badge(slug, taille: int = 16) -> Markup:
-    """Le badge (coche blanche dans un rond violet) si l'artiste est vérifié, sinon rien."""
+    """Le badge (coche blanche dans un sceau dentelé violet, comme sur les réseaux sociaux) si l'artiste est vérifié, sinon rien."""
     if not est_verifie(slug):
         return Markup("")
     from core.i18n import tr
@@ -45,7 +45,8 @@ def badge(slug, taille: int = 16) -> Markup:
     return Markup(
         f'<span class="verifie" title="{titre}" aria-label="{titre}" role="img">'
         f'<svg width="{taille}" height="{taille}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" '
-        'd="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" '
+        'stroke="currentColor" stroke-width="2" stroke-linejoin="round" '
+        'd="M12.00 1.70 L14.20 3.79 L17.15 3.08 L18.01 5.99 L20.92 6.85 L20.21 9.80 L22.30 12.00 L20.21 14.20 L20.92 17.15 L18.01 18.01 L17.15 20.92 L14.20 20.21 L12.00 22.30 L9.80 20.21 L6.85 20.92 L5.99 18.01 L3.08 17.15 L3.79 14.20 L1.70 12.00 L3.79 9.80 L3.08 6.85 L5.99 5.99 L6.85 3.08 L9.80 3.79Z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" '
         'stroke-linejoin="round" d="M7.2 12.4l3.2 3.2 6.4-6.6"/></svg></span>')
 
 
