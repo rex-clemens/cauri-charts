@@ -107,6 +107,19 @@ def tous() -> list:
     return [_complet(d) for d in _liste()]
 
 
+def numeros() -> list:
+    """Les numéros du magazine, du plus récent au plus ancien, avec leur numéro et le titre à la une (page /magazines, accueil)."""
+    import re
+    out = []
+    for d in tous():
+        if d["categorie"] != "Magazines":
+            continue
+        m = re.search(r"-n(\d+)$", d["slug"])
+        une = (d.get("legendes") or [""])[0].split(":", 1)[-1].strip()
+        out.append({**d, "numero": int(m.group(1)) if m else 0, "une": une})
+    return sorted(out, key=lambda d: d["numero"], reverse=True)
+
+
 def par_slug(slug: str) -> dict | None:
     d = next((_complet(d) for d in _liste() if d["slug"] == slug), None)
     return enrichi(d) if d else None

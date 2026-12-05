@@ -169,6 +169,15 @@ def share_url(run_id: int, fmt: str) -> str:
 
 # ---------------------------------------------------------------- classements
 
+def _magazines_accueil() -> list:
+    """Les 4 derniers numéros du magazine pour le bloc de l'accueil (05/12/2026) ; vide en cas de souci de fichier."""
+    try:
+        from core import documents as D
+        return D.numeros()[:4]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def home(request):
     requested = req_str(request, "pays").lower()
     regional = requested in ("", "wa")
@@ -195,7 +204,7 @@ def home(request):
         "periodType": period_type, "highlights": highlights, "aside": aside(country), "numberOnes": repos.number_ones(), "officialTops": repos.official_tops(tous_pays=True) if regional and period_type == "week" else [],
         "hotArtists": repos.hot_artists(None if regional else int(country["id"])),
         "homeNews": _une(repos.news_latest(8, None if regional else int(country["id"]))),
-        "artistNews": _artist_news(),
+        "artistNews": _artist_news(), "magazines": _magazines_accueil(),
         "partners": repos.partners_active(),
         "meta": {
             # 14/11/2026 : l'accueil dit en clair ce qu'on est (« classement musical »), les mots que tapent les gens qui nous cherchent
@@ -738,16 +747,8 @@ def bibliotheque(request):
 def magazines(request):
     """La salle des magazines (05/12/2026) : le dernier numéro en grand, à feuilleter, puis tous les numéros, style luxe."""
     use_locale(request)
-    import re as _re
     from core import documents as D
-    nums = []
-    for d in D.tous():
-        if d["categorie"] != "Magazines":
-            continue
-        m = _re.search(r"-n(\d+)$", d["slug"])
-        une = (d.get("legendes") or [""])[0].split(":", 1)[-1].strip() if d.get("legendes") else ""
-        nums.append({**d, "numero": int(m.group(1)) if m else 0, "une": une})
-    nums.sort(key=lambda d: d["numero"], reverse=True)
+    nums = D.numeros()
     if not nums:
         raise Http404
     return render(request, "magazines", {

@@ -94,6 +94,57 @@
 </section>
 {% endif %}
 
+{# 3 bis. Le magazine (05/12/2026) : le dernier numéro en relief, ses premières pages, les numéros d'avant. Style : magazines.css #}
+{% if magazines %}
+{% set mz = magazines[0] %}
+<link rel="stylesheet" href="{{ asset('css/magazines.css') }}">
+<section class="wrap acc-bloc" aria-labelledby="mga-titre">
+    <div class="mg mga">
+        <div class="mga-in">
+            <div class="mga-texte">
+                <span class="mg-chip">{{ tr("Le magazine officiel · chaque vendredi") }}</span>
+                <h2 id="mga-titre" class="mga-titre">Cauri Charts <em>Magazine</em></h2>
+                <p class="mg-num mga-num"><span>N°</span>{{ mz.numero }}</p>
+                <p class="mg-sous">{{ mz.sous_titre }}</p>
+                {% if mz.une %}<p class="mg-une">{{ tr("À la une") }} <b>{{ mz.une }}</b></p>{% endif %}
+                <div class="mg-btns">
+                    <a class="mg-b or" href="{{ mz.url }}">{{ tr("Lire le numéro") }}</a>
+                    <a class="mg-b fil" href="{{ path('magazines') }}">{{ tr("Tous les magazines") }}</a>
+                </div>
+            </div>
+            <a class="mg-scene mga-scene" href="{{ mz.url }}" aria-label="{{ mz.titre }}">
+                <span class="mg-pile mg-pile--2"><img src="{{ mz.images[2] if mz.images|length > 2 else mz.images[0] }}" alt="" loading="lazy" width="1600" height="1131"></span>
+                <span class="mg-pile mg-pile--1"><img src="{{ mz.images[1] if mz.images|length > 1 else mz.images[0] }}" alt="" loading="lazy" width="1600" height="1131"></span>
+                <span class="mg-couv"><img src="{{ mz.images[0] }}" alt="{{ mz.titre }}, {{ tr('couverture') }}" loading="lazy" width="1600" height="1131"><i class="mg-reflet"></i></span>
+                <span class="mg-sceau">{{ tr("Nouveau") }}<b>N°{{ mz.numero }}</b></span>
+            </a>
+        </div>
+        <div class="mga-pages">
+            <p class="mga-sur">{{ tr("Dans ce numéro") }}</p>
+            <div class="mga-bande">
+                {% for img in mz.images[1:7] %}
+                <a class="mg-page" href="{{ mz.url }}"><img src="{{ img }}" alt="{{ mz.legendes[loop.index] if mz.legendes and mz.legendes|length > loop.index else mz.titre }}" loading="lazy" width="1600" height="1131">
+                    <span><b>{{ '%02d' % (loop.index + 1) }}</b>{{ mz.legendes[loop.index] if mz.legendes and mz.legendes|length > loop.index else '' }}</span></a>
+                {% endfor %}
+            </div>
+        </div>
+        {% if magazines|length > 1 %}
+        <div class="mga-avant">
+            <p class="mga-sur">{{ tr("Les numéros précédents") }}</p>
+            <div class="mga-grille">
+                {% for d in magazines[1:4] %}
+                <a class="mga-ancien" href="{{ d.url }}">
+                    <span class="mga-ancien-img"><img src="{{ d.images[0] }}" alt="{{ d.titre }}" loading="lazy" width="1600" height="1131"></span>
+                    <span class="mga-ancien-txt"><b>N°{{ d.numero }}</b><small>{{ d.date_fr }}</small>{% if d.une %}<em>{{ d.une }}</em>{% endif %}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
 {# 4. Les autres classements : Top 3 de chacun #}
 {% if highlights %}
 <section class="wrap acc-bloc" aria-labelledby="acc-autres-title">
