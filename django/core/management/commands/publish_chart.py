@@ -159,6 +159,12 @@ class Command(BaseCommand):
                         out(f"Partenaires : {ligne}")
                 except Exception as exc:  # noqa: BLE001
                     out(f"Partenaires : {exc}")
+            if publies:  # 05/12/2026 : badge vérifié du top 20 aux sources sûres, prolongé de 8 jours à chaque classement
+                try:
+                    from core.management.commands.verifier_artistes import applique_top20, top20_sources_sures
+                    out(f"Vérifiés top 20 : {applique_top20(top20_sources_sures())}")
+                except Exception as exc:  # noqa: BLE001
+                    out(f"Vérifiés top 20 : {exc}")
             if publies:  # 14/11/2026 : Bing et les moteurs IndexNow revisitent les classements dès leur sortie
                 from core.services import indexnow
                 out("IndexNow : " + indexnow.soumettre(indexnow.classements_de_la_semaine()))

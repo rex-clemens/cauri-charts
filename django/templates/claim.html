@@ -2,6 +2,11 @@
     <p class="eyebrow">{{ tr("Artistes, managers, labels") }}</p>
     <h1>Revendiquer la fiche de {{ artist.name }}</h1>
     <p class="lead">Vous êtes {{ artist.name }}, son management ou son label ? Une fois votre identité vérifiée, vous pourrez nous faire corriger la photo, la biographie, le pays et les liens officiels de la fiche.</p>
+    <div class="verif-encart">
+        <span class="verif-encart__badge" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24"><path fill="currentColor" d="M12 1a11 11 0 1 0 0 22a11 11 0 1 0 0-22z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7.2 12.4l3.2 3.2 6.4-6.6"/></svg></span>
+        <p><strong>{{ tr("2 semaines de badge vérifié offertes.") }}</strong> {{ tr("Une fois vos comptes vérifiés, la coche violette apparaît à côté de votre nom sur tout le site, et vous recevez vos statistiques détaillées.") }}</p>
+        <p class="fineprint">{{ tr("Comment on vérifie : après l’envoi, vous recevez un code unique (CAURI-…) à publier sur un compte officiel de l’artiste (bio, story ou publication). Personne d’autre ne peut donc réclamer la fiche.") }}</p>
+    </div>
     <p class="fineprint">{{ tr("Les positions et les chiffres ne se modifient jamais à la demande : ils viennent des plateformes et de la") }} <a href="{{ path('methodologie') }}">{{ tr("méthodologie publique") }}</a>.</p>
 
     <form method="post" action="{{ path('artiste/' ~ artist.slug ~ '/revendiquer') }}" class="form" enctype="multipart/form-data" novalidate>
@@ -11,7 +16,9 @@
         {{ partial('partials/field', name='email', label=t('form.email'), type='email', attrs='autocomplete="email" maxlength="190"', hint='De préférence une adresse officielle (domaine du label ou de l’artiste).', old=old, errors=errors) }}
         {{ partial('partials/field', name='role', label='Votre lien avec l’artiste', type='select', options=roles, old=old, errors=errors) }}
         {{ partial('partials/field', name='phone', label='Téléphone ou WhatsApp', type='tel', required=false, attrs='autocomplete="tel" maxlength="40"', old=old, errors=errors) }}
-        {{ partial('partials/field', name='proof', label='Comptes officiels pour vérifier', type='textarea', hint='Liens vers les comptes officiels (Instagram, YouTube, TikTok, Facebook…). Nous pourrons vous demander un message depuis l’un d’eux.', attrs='maxlength="2000"', old=old, errors=errors) }}
+        {{ partial('partials/field', name='instagram', label='Compte Instagram officiel', required=false, attrs='maxlength="200" placeholder="https://instagram.com/…"', old=old, errors=errors) }}
+        {{ partial('partials/field', name='tiktok', label='Compte TikTok officiel', required=false, attrs='maxlength="200" placeholder="https://tiktok.com/@…"', old=old, errors=errors) }}
+        {{ partial('partials/field', name='proof', label='Autres comptes officiels (YouTube, Facebook, Audiomack…)', type='textarea', required=false, hint='Au moins un compte officiel en tout. Nous pourrons vous demander un message depuis l’un d’eux.', attrs='maxlength="2000"', old=old, errors=errors) }}
         {{ partial('partials/field', name='message', label='Ce que vous souhaitez corriger ou ajouter', type='textarea', required=false, attrs='maxlength="3000"', old=old, errors=errors) }}
         <div class="field{{ ' field--error' if errors.photo }}">
             <label for="f-photo">{{ tr("Photo presse en haute définition") }} <span class="optional">{{ t('form.optional') }}</span></label>
@@ -20,7 +27,11 @@
             <label class="check"><input type="checkbox" name="photo_ok" value="1"{{ ' checked' if old.photo_ok }}> {{ tr("J’ai les droits sur cette photo et j’autorise Cauri Charts à l’utiliser sur son site et ses réseaux, avec le crédit indiqué dans mon message.") }}</label>
             {% if errors.photo %}<p class="field__error">{{ errors.photo }}</p>{% endif %}
         </div>
-        <p class="fineprint">{{ tr("Vos coordonnées servent uniquement à traiter cette demande (") }}<a href="{{ path('confidentialite') }}">{{ tr("confidentialité") }}</a>).</p>
+        <div class="field">
+            <label class="check"><input type="checkbox" name="offres" value="1"{{ ' checked' if old.offres }}> {{ tr("Facultatif : je veux recevoir par e-mail les offres de Cauri Charts et de ses partenaires (concerts, studios, promotion…). Elles sont envoyées par Cauri Charts, vos coordonnées ne sont jamais transmises, et chaque e-mail contient un lien de désinscription.") }}</label>
+            <p class="field__hint">{{ tr("Cette case n’a aucun effet sur votre demande ni sur le badge.") }}</p>
+        </div>
+        <p class="fineprint">{{ tr("Vos coordonnées servent à traiter cette demande et, seulement si vous cochez la case ci-dessus, à vous envoyer nos offres (") }}<a href="{{ path('confidentialite') }}">{{ tr("confidentialité") }}</a>).</p>
         <button class="button" type="submit">{{ tr("Envoyer la demande") }}</button>
     </form>
 </article>

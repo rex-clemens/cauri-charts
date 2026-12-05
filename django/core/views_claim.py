@@ -22,7 +22,8 @@ def claim(request, slug: str):
     if request.method != "POST":
         return render(request, "claim", {"artist": artist, "roles": ROLES, "old": {}, "errors": {}, "meta": meta})
     old = {k: req_str(request, k)[:n] for k, n in (("name", 150), ("email", 190), ("role", 20), ("phone", 40),
-                                                   ("proof", 2000), ("message", 3000))}
+                                                   ("proof", 2000), ("message", 3000), ("instagram", 200), ("tiktok", 200))}
+    old["offres"] = request.POST.get("offres") == "1"   # consentement séparé, non coché par défaut, jamais obligatoire
     if req_str(request, "website"):
         return redirect(f"/artiste/{slug}")  # pot de miel : robot
     errors = {}
@@ -32,7 +33,7 @@ def claim(request, slug: str):
         errors["email"] = "Adresse e-mail invalide."
     if old["role"] not in ROLES:
         errors["role"] = "Choisissez votre lien avec l’artiste."
-    if len(old["proof"]) < 8:
+    if len(old["proof"]) < 8 and len(old["instagram"]) < 4 and len(old["tiktok"]) < 4:
         errors["proof"] = "Indiquez au moins un compte officiel (Instagram, YouTube, TikTok…) qui permet de vérifier."
     h = ip_hash(request)
     if int(db.value("SELECT COUNT(*) FROM contact_messages WHERE ip_hash = ? AND created_at > ?", [h, now_utc(-86400)])) >= 5:
@@ -53,17 +54,30 @@ def claim(request, slug: str):
             errors["photo"] = "Cochez l’autorisation d’utiliser la photo."
     if errors:
         return render(request, "claim", {"artist": artist, "roles": ROLES, "old": old, "errors": errors, "meta": meta}, 422)
+    code = code_verification()
     photo_line = _store_press_photo(artist, photo_data, old) if photo_data else ""
-    body = "\n".join([f"Fiche : /artiste/{slug} ({artist['name']})", *([photo_line] if photo_line else []),
+    body = "\n".join([f"Fiche : /artiste/{slug} ({artist['name']})",
+                      f"Code de vérification : {code} (à retrouver sur un compte officiel avant le badge)", *([photo_line] if photo_line else []),
                       f"Lien avec l’artiste : {ROLES[old['role']]}",
-                      f"Téléphone / WhatsApp : {old['phone'] or '-'}", "", "Preuves (comptes officiels) :", old["proof"], "",
+                      f"Téléphone / WhatsApp : {old['phone'] or '-'}", "", "Comptes officiels :", f"Instagram : {old['instagram'] or '-'}", f"TikTok : {old['tiktok'] or '-'}", old["proof"] or "", "",
+                      f"Offres de Cauri et de ses partenaires : {'OUI (case cochée)' if old['offres'] else 'non'}", "",
                       "Demande :", old["message"] or "-"])
     db.insert("contact_messages", {"type": "contestation", "name": old["name"], "email": old["email"],
                                    "subject": f"Revendication : {artist['name']}"[:200], "message": body, "ip_hash": h})
+    if old["offres"]:
+        from core.services import offres
+        offres.inscrit(old["email"], old["name"], int(artist["id"]), "revendication", h)
     from core import mail
     mail.notify_admin(f"Revendication : {artist['name']}", f"De : {old['name']} <{old['email']}>\n\n{body}", old["email"])
-    mail.acknowledge(old["email"], old["name"], "demande de revendication")
-    flash(request, "success", "Demande envoyée. Nous vérifions les preuves et revenons vers vous par e-mail sous sept jours.")
+    mail.send(old["email"], f"{brand()} : votre code de vérification {code}",
+              f"Bonjour {old['name'][:60]},\n\nMerci, nous avons bien reçu votre demande pour la fiche de {artist['name']}.\n\n"
+              "Pour prouver que vous gérez bien l'artiste, publiez ce code sur un de ses comptes officiels "
+              f"(bio, story ou publication Instagram, TikTok ou Facebook) :\n\n    {code}\n\n"
+              "Dès que nous l'avons vu, le badge vérifié s'affiche sur la fiche (2 semaines offertes). Vous pourrez retirer "
+              "le code ensuite. Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.")
+    flash(request, "success", f"Demande envoyée. Votre code de vérification : {code}. Publiez-le sur un compte officiel de "
+                              "l'artiste (bio, story ou publication) : dès que nous l'avons vu, le badge vérifié s'affiche. "
+                              "Le code vous est aussi envoyé par e-mail.")
     return redirect(f"/artiste/{slug}")
 
 
@@ -90,3 +104,21 @@ def _store_press_photo(artist: dict, photo: tuple, old: dict) -> str:
                      "credit": f"Photo fournie par {old['name']} ({ROLES.get(old['role'], old['role'])})"[:250]})
     db.update("artists", {"photo_candidates": json.dumps(cands, ensure_ascii=False)}, "id = :id", {"id": artist["id"]})
     return f"Photo presse envoyée ({side} px), à valider dans Admin > fiche de l'artiste > Photo : {url}"
+
+
+def code_verification() -> str:
+    """Code unique à publier sur un compte officiel de l'artiste (preuve gratuite et solide, 05/12/2026)."""
+    import secrets
+    lettres = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"   # sans 0/O ni 1/I/L, faciles à recopier
+    return "CAURI-" + "".join(secrets.choice(lettres) for _ in range(6))
+
+
+def desabonner(request, jeton: str):
+    """Lien de désinscription présent dans chaque envoi d'offres : un clic, sans compte ni mot de passe."""
+    from django.http import HttpResponse
+    from core.services import offres
+    offres.desinscrit(jeton[:64])
+    return HttpResponse('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+                        '<title>Désinscription</title><body style="font-family:system-ui;max-width:34rem;margin:4rem auto;padding:0 1rem">'
+                        f'<h1>C’est fait.</h1><p>Vous ne recevrez plus les offres de {brand()}.</p>'
+                        '<p><a href="/">Retour au site</a></p>', content_type="text/html; charset=utf-8")

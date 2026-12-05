@@ -113,6 +113,7 @@ urlpatterns = [
     re_path(rf"^classements/(?P<country>[a-z]{{2}})/(?P<chart>[a-z-]+)/{P}/{K}$", views.show),
     re_path(r"^artiste/(?P<slug>[a-z0-9-]+)$", views.artist),
     re_path(r"^artiste/(?P<slug>[a-z0-9-]+)/revendiquer$", views_claim.claim),
+    re_path(r"^offres/desabonner/(?P<jeton>[A-Za-z0-9_-]+)$", views_claim.desabonner),
     re_path(r"^titre/(?P<slug>[a-z0-9-]+)$", views.track),
     re_path(r"^widget/(?P<code>[a-z]{2})$", views_widget.widget),
     path("integrer", views_widget.embed),
