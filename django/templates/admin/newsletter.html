@@ -43,8 +43,8 @@
     <b>{{ c.titre }}</b>
     {% if c.sous %}<span class="nl-sous">{{ c.sous }}</span>{% endif %}
     {% if c.code != 'mascotte' %}
-      {% if c.photos %}<span class="nl-photos nl-photos--ok">📷 {{ c.photos }} vraie(s) photo(s)</span>
-      {% else %}<span class="nl-photos nl-photos--non">⚠ Pochette seulement : ajoutez une photo dans le Studio</span>{% endif %}
+      {% if c.photos %}<span class="nl-photos nl-photos--ok">📷 {{ c.photos }} photo(s) dans la banque</span>
+      {% else %}<span class="nl-photos nl-photos--non">⚠ Aucune photo dans la banque : pas de fond d'écran (ajoutez-en dans le Studio)</span>{% endif %}
     {% endif %}
     {% if c.remarques %}<span class="nl-rem">{{ c.remarques }}</span>{% endif %}
   </figcaption>
@@ -54,7 +54,7 @@
 <section class="a-carte">
   <div class="nl-titre"><h2>Fonds d'écran offerts{% if semaine %} · {{ semaine }}{% endif %}</h2>
     <span class="a-pastille">{{ cadeaux|length }} envoyé(s)</span></div>
-  <p class="muted nl-expl">Chaque abonné reçoit le N°1 de son pays (si on a de vraies photos de l'artiste, sinon le N°1 régional), le Top 5 et la mascotte.</p>
+  <p class="muted nl-expl">Chaque abonné reçoit le N°1 de son pays (seulement si l'artiste a des photos dans la banque du Studio, sinon le N°1 régional), le Top 5 et la mascotte.</p>
   {% if cadeaux %}
   <div class="nl-cadeaux">{% for c in cadeaux %}{{ carte(c) }}{% endfor %}</div>
   {% else %}

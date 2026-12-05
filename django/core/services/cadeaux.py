@@ -124,9 +124,8 @@ def nom(d: dict, code: str, en: bool) -> tuple:
 
 def vraies_photos(artist_id, maxi: int = 6) -> list:
     """Adresses des vraies photos d'un artiste (06/12/2026, demande du fondateur : « priorise les artistes dont on a
-    les photos dans la base ») : d'abord la banque validée du Studio, puis sa galerie (photo_candidates) sans les
-    pochettes d'album (texte, refusées par l'IA). Chaque entrée : liste d'adresses de secours, la première qui répond gagne."""
-    import json
+    les photos dans la base ») : la banque validée du Studio, seulement. Chaque entrée : liste d'adresses de secours,
+    la première qui répond gagne."""
     if not artist_id:
         return []
     out, vues = [], set()
@@ -140,24 +139,9 @@ def vraies_photos(artist_id, maxi: int = 6) -> list:
             out.append([b + r["fichier"] for b in bases]); vues.add(r["fichier"])
     except Exception as exc:  # noqa: BLE001 — banque indisponible : la galerie suffit
         log_write("newsletter", "warning", f"banque de photos indisponible ({type(exc).__name__})")
-    try:
-        galerie = json.loads(db.value("SELECT photo_candidates FROM artists WHERE id = ?", [artist_id]) or "[]")
-    except (ValueError, TypeError):
-        galerie = []
-    for c in galerie if isinstance(galerie, list) else []:
-        u = str((c or {}).get("url") or "")
-        if not u.startswith("http") or any(f in u for f in vues if f) or _pochette(u):
-            continue
-        out.append([u])
-        if len(out) >= maxi:
-            break
+    # 06/12/2026, le fondateur : « si je n'ai pas ajouté une photo dans la base d'un artiste, on ne crée pas son fond
+    # d'écran » : seule la banque validée du Studio compte (plus la galerie ni la photo principale)
     return out
-
-
-def _pochette(url: str) -> bool:
-    """Pochette d'album (Apple « Music… », Deezer « cover », Spotify d'un album) plutôt qu'une photo de l'artiste."""
-    u = url.lower()
-    return ("mzstatic.com" in u and "/music" in u) or "/cover/" in u or "/images/cover" in u
 
 
 def a_des_photos(artist_id) -> bool:
@@ -174,12 +158,9 @@ def _sujet(d: dict, code: str) -> dict:
 
 
 def photos(x: dict, maxi: int = 3) -> list:
-    """Images candidates (PIL), téléchargées une fois : d'abord les vraies photos de l'artiste (banque validée du Studio,
-    puis sa galerie sans les pochettes), enfin sa photo principale (parfois une pochette d'album avec du texte, que l'IA refuse)."""
+    """Images candidates (PIL), téléchargées une fois : les photos de la banque validée du Studio, seulement."""
     from core.services.social import couverture2026 as C
     candidats = vraies_photos(x.get("artist_id"), maxi)
-    if x.get("image") and not any(x["image"] in c for c in candidats):
-        candidats.append([x["image"]])
     out = []
     for adresses in candidats:
         for u in adresses:
@@ -198,7 +179,7 @@ def _fabriques_photo(d: dict, code: str, en: bool, maxi: int = 6) -> list:
     etiquette = nom(d, code, en)[0]
     x = _sujet(d, code)
     out = []
-    for k, im in enumerate(photos(x) or [None]):
+    for k, im in enumerate(photos(x)):          # pas de photo dans la banque : pas de fond d'écran
         ordre = ["entiere", "voile", "verre"] if im is not None and im.width / im.height > .9 else ["voile", "verre", "entiere"]
         for v in ordre[:2]:
             if code == TOP5:

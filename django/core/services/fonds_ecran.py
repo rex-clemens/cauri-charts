@@ -116,67 +116,54 @@ def _signature(c: Image.Image) -> None:
     C._logo(c, MARGE, BAS - 88, 88)
 
 
-def numero_un(x: dict, etiquette: str, variante: str = "voile") -> bytes:
-    """Le N°1 : x = title, artiste, image ; etiquette = « N°1 · Togo »."""
-    c = _fond(x.get("image"), variante)
+def _cadre_titre(c: Image.Image, titre: str, sous: str, variante: str) -> None:
+    """06/12/2026, demande du fondateur : « plus de texte, juste un titre bien encadré » pour ne pas gêner la vue.
+    Un seul cadre en bas : le titre (2 lignes au plus), le nom de l'artiste en petit dessous, rien d'autre que le logo."""
     d = ImageDraw.Draw(c)
-    ft = C.police("Montserrat.ttf", 104, "ExtraBold")
-    fa = C.police("Montserrat.ttf", 46, "Bold")
-    titre = _lignes(d, C.propre(C._phrase(x["title"])).lower(), ft, W - 2 * MARGE, 3)
-    artiste = _court(d, C.propre(x["artiste"]), fa, W - 2 * MARGE - 40)
-    inter = 118
-    y_art = BAS - 88 - 60 - 64                  # bande violette de l'artiste, au-dessus du logo
-    y_titre = y_art - 24 - inter * len(titre)
-    y_pas = y_titre - 62 - 34
-    verre = variante == "verre"
-    if verre:
-        _voile_haut(c)
-        _carte_verre(c, MARGE - 30, y_pas - 40, W - MARGE + 30, y_art + 64 + 40)
+    ft = C.police("Montserrat.ttf", 88, "ExtraBold")
+    fs = C.police("Montserrat.ttf", 40, "SemiBold")
+    larg = W - 2 * MARGE - 80
+    lignes = _lignes(d, titre, ft, larg, 2)
+    sous = _court(d, sous, fs, larg) if sous else ""
+    inter = 100
+    h = 56 + inter * len(lignes) + (64 if sous else 0) + 44
+    y1 = BAS - 88 - 56                      # au-dessus du logo et des boutons de l'écran verrouillé
+    y0 = y1 - h
+    x0, x1 = MARGE - 10, W - MARGE + 10
+    _voile_haut(c)
+    if variante == "verre":
+        _carte_verre(c, x0, y0, x1, y1)
+        encre, encre2 = NUIT, (85, 78, 115)
     else:
-        C._voile(c, y_pas - 40, BAS, False, plafond=235)
+        C._voile(c, y0 - 140, BAS, False, plafond=200)
+        zone = c.crop((x0, y0, x1, y1)).filter(ImageFilter.GaussianBlur(30))
+        zone = Image.blend(zone, Image.new("RGB", zone.size, NUIT), .55)
+        masque = Image.new("L", zone.size, 0)
+        ImageDraw.Draw(masque).rounded_rectangle((0, 0, zone.width - 1, zone.height - 1), radius=40, fill=255)
+        c.paste(zone, (x0, y0), masque)
+        encre, encre2 = BLANC, PALE
     d = ImageDraw.Draw(c)
-    _pastille(d, etiquette, MARGE, y_pas, VIOLET if verre else CIEL, BLANC if verre else NUIT)
-    y = y_titre
-    for ligne in titre:
-        d.text((MARGE, y), ligne, font=ft, fill=NUIT if verre else BLANC)
+    d.rounded_rectangle((x0, y0, x1, y1), radius=40, outline=VIOLET, width=6)
+    y = y0 + 52
+    for ligne in lignes:
+        d.text((x0 + 50, y), ligne, font=ft, fill=encre)
         y += inter
-    la = d.textlength(artiste, font=fa)
-    d.rectangle((MARGE - 8, y_art + 2, MARGE + la + 12, y_art + 64), fill=VIOLET)
-    d.text((MARGE + 2, y_art + 6), artiste, font=fa, fill=BLANC)
+    if sous:
+        d.text((x0 + 52, y + 10), sous, font=fs, fill=encre2)
     _signature(c)
+
+
+def numero_un(x: dict, etiquette: str, variante: str = "voile") -> bytes:
+    """Le N°1 : x = title, artiste, image. L'étiquette (« N°1 · Togo ») reste dans la lettre, plus sur l'image."""
+    c = _fond(x.get("image"), variante)
+    _cadre_titre(c, C.propre(C._phrase(x["title"])), C.propre(x["artiste"]), variante)
     return _jpeg(c)
 
 
 def top5(top: list, etiquette: str, variante: str = "voile") -> bytes:
-    """Le Top 5 régional sur la photo du N°1 : top = position, title, artiste, image ; etiquette = « Top 5 · … »."""
+    """Le Top 5 : la photo et un seul titre encadré (la liste des 5 titres est dans la lettre)."""
     c = _fond(top[0].get("image") if top else None, variante)
-    lignes = top[:5]
-    pas = 138
-    y_fin = BAS - 88 - 50
-    y0 = y_fin - pas * len(lignes)
-    y_pas = y0 - 62 - 40
-    verre = variante == "verre"
-    if verre:
-        _voile_haut(c)
-        _carte_verre(c, MARGE - 30, y_pas - 40, W - MARGE + 30, y_fin + 20)
-    else:
-        C._voile(c, y_pas - 40, BAS, False, plafond=240)
-    d = ImageDraw.Draw(c)
-    _pastille(d, etiquette, MARGE, y_pas, VIOLET if verre else CIEL, BLANC if verre else NUIT)
-    fn = C.police("Jost.ttf", 72, "Black")
-    ft = C.police("Montserrat.ttf", 46, "ExtraBold")
-    fa = C.police("Montserrat.ttf", 32, "Medium")
-    x_txt = MARGE + 84
-    y = y0
-    for r in lignes:
-        premier = r["position"] == 1
-        d.text((MARGE, y + 4), str(r["position"]), font=fn, fill=VIOLET if (premier or verre) else CIEL)
-        d.text((x_txt, y + 8), _court(d, C.propre(C._phrase(r["title"])).lower(), ft, W - MARGE - x_txt), font=ft,
-               fill=NUIT if verre else BLANC)
-        d.text((x_txt, y + 66), _court(d, C.propre(r["artiste"]), fa, W - MARGE - x_txt), font=fa,
-               fill=(85, 78, 115) if verre else PALE)
-        y += pas
-    _signature(c)
+    _cadre_titre(c, etiquette, "", variante)
     return _jpeg(c)
 
 
