@@ -16,13 +16,13 @@
     </span>
     <span class="entry__main">
         {% if is_artist %}
-        <a class="entry__title" href="{{ path('artiste/' ~ e.artist_slug) }}">{% if e.artist_country %}{{ flag(e.artist_country, 12) }} {% endif %}{{ e.artist_name }}</a>
+        <a class="entry__title" href="{{ path('artiste/' ~ e.artist_slug) }}">{% if e.artist_country %}{{ flag(e.artist_country, 12) }} {% endif %}{{ e.artist_name }}{{ verifie(e.artist_slug, 14) }}</a>
         <span class="entry__artist">{{ t('chart.icon_line', {'n': e.titles, 'title': e.top_title}) }}</span>
         {% else %}
         <a class="entry__title" href="{{ path('titre/' ~ e.track_slug) }}">{{ e.title }}</a>
         <span class="entry__artist">
             {% if e.artist_country %}<span class="entry__country" title="{{ country_name(e.artist_country) }}">{{ flag(e.artist_country, 12) }}</span>{% endif %}
-            <a href="{{ path('artiste/' ~ e.artist_slug) }}">{{ e.artist_name }}</a>{% if e.featuring %} <span class="feat">feat. {{ e.featuring }}</span>{% endif %}
+            <a href="{{ path('artiste/' ~ e.artist_slug) }}">{{ e.artist_name }}</a>{{ verifie(e.artist_slug, 13) }}{% if e.featuring %} <span class="feat">feat. {{ e.featuring }}</span>{% endif %}
         </span>
         {% set spa = spotify_auditeurs(e.artist_slug) %}{% if spa %}<span class="sp-aud" title="{{ tr("Auditeurs mensuels de l’artiste sur Spotify (information, hors calcul du classement)") }}">{{ fmt_court(spa) }} {{ tr("auditeurs Spotify") }}</span>{% endif %}
         {% endif %}

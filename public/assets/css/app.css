@@ -1686,3 +1686,10 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
   background: radial-gradient(120% 90% at 85% 0%, rgba(139, 82, 255, .55), transparent 60%), radial-gradient(90% 80% at 0% 100%, rgba(47, 168, 255, .35), transparent 60%), #16132b; }
 .acc-news__img.sans-image::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 14px); }
 .sans-image__txt { position: relative; z-index: 1; font-family: var(--serif); font-size: 1.5rem; color: #fff; letter-spacing: .02em; }
+
+/* Artistes vérifiés (05/12/2026) : badge violet à côté du nom */
+.verifie { display: inline-flex; vertical-align: middle; margin-left: .3em; color: #8b52ff; line-height: 0; flex: none; }
+.verifie svg { display: block; filter: drop-shadow(0 1px 2px rgba(139, 82, 255, .35)); }
+.profile__title .verifie { margin-left: .25em; position: relative; top: -.08em; }
+.verifie-note { display: flex; align-items: center; gap: .35em; margin: .2rem 0 .6rem; font-size: .9rem; font-weight: 600; color: #8b52ff; }
+.verifie-note .verifie { margin-left: 0; }

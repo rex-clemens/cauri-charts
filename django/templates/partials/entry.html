@@ -20,11 +20,11 @@
         {% endif %}
     </span>
     <span class="entry__main">
-        <a class="entry__title" href="{{ href }}">{{ name }}</a>
+        <a class="entry__title" href="{{ href }}">{{ name }}{% if is_artist %}{{ verifie(e.artist_slug, 14) }}{% endif %}</a>
         {% if not is_artist %}
         <span class="entry__artist">
             {% if showCountry and e.artist_country %}<span class="entry__country" title="{{ country_name(e.artist_country) }}">{{ flag(e.artist_country, 12) }}</span>{% endif %}
-            <a href="{{ path('artiste/' ~ e.artist_slug) }}">{{ e.artist_name }}</a>{% if e.featuring %} <span class="feat">feat. {{ e.featuring }}</span>{% endif %}
+            <a href="{{ path('artiste/' ~ e.artist_slug) }}">{{ e.artist_name }}</a>{{ verifie(e.artist_slug, 13) }}{% if e.featuring %} <span class="feat">feat. {{ e.featuring }}</span>{% endif %}
         </span>
         {% else %}
         <span class="entry__artist">{{ t('chart.tracks_count', {'n': e.sources_count}) }}</span>

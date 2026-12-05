@@ -20,7 +20,7 @@
                     {% endif %}
                     <span class="hot-artist__flag">{{ flag(a.country_code, 14) }}</span>
                 </span>
-                <span class="hot-artist__name">{{ a.name }}</span>
+                <span class="hot-artist__name">{{ a.name }}{{ verifie(a.slug, 13) }}</span>
                 <span class="hot-artist__meta">
                     {% if a.best %}
                         {{ t('home.hot_best', {'n': a.best|int, 'source': sources.get(a.best_source, '')}) }}
