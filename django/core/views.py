@@ -1127,7 +1127,10 @@ def media(request, file_path: str):
     # Images restées dans l'ancien Blob (illisible depuis le 05/12/2026) : le logo plutôt qu'une image cassée,
     # gardé 5 min seulement pour que la vraie image reprenne sa place dès qu'elle est rapatriée
     if safe.split("/")[0] in ("social", "news") and safe.lower().rsplit(".", 1)[-1] in ("jpg", "jpeg", "png", "webp"):
-        resp = FileResponse(open(storage.REPO / "public" / "assets" / "img" / "og-default.png", "rb"), content_type="image/png")
+        # statut 404 (les navigateurs affichent quand même le logo) : avec un 200, les vérifications « l'image est-elle
+        # en ligne ? » (copie TikTok, vidéo -tg…) croyaient le fichier présent ; TikTok a reçu le logo (post 929, 05/12/2026)
+        resp = FileResponse(open(storage.REPO / "public" / "assets" / "img" / "og-default.png", "rb"), content_type="image/png",
+                            status=404)
         resp["Cache-Control"] = "public, max-age=300"
         return resp
     raise Http404
