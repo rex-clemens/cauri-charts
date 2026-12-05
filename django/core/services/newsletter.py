@@ -141,6 +141,14 @@ def offres() -> list:
     return [o for o in liste if isinstance(o, dict) and o.get("titre") and (not o.get("fin") or o["fin"] >= jour)]
 
 
+def magazine_de(semaine: str) -> dict | None:
+    """Le numéro du magazine de cette semaine (N°49 pour 2026-W49, fiche de core/data/magazines), s'il est fabriqué."""
+    from core import documents
+    num = int(semaine.split("-W")[-1])
+    m = next((m for m in documents._magazines() if m["slug"].endswith(f"-n{num}")), None)
+    return {"slug": m["slug"], "titre": m["titre"], "sous_titre": m.get("sous_titre", "")} if m else None
+
+
 def envoyer(limite: int = 500, forcer: bool = False, seulement: str = "", preparer: bool = True) -> list:
     """Lettre de la semaine à chaque abonné confirmé qui ne l'a pas encore reçue aujourd'hui, avec SES fonds d'écran
     dans le message et en pièces jointes (cadeaux.py : ciblés par pays, notés par l'IA, au moins 7,5).
@@ -161,7 +169,7 @@ def envoyer(limite: int = 500, forcer: bool = False, seulement: str = "", prepar
     if preparer and abonnes:
         tous = db.all("SELECT langue, pays FROM newsletter WHERE statut = 'actif'") or abonnes
         compte = cadeaux.preparer(d, tous)
-    promos, envoyes = offres(), 0
+    promos, envoyes, mag = offres(), 0, magazine_de(d["semaine"])
     num = d["semaine"].split("-W")[-1].lstrip("0")
     for a in abonnes:
         en = a["langue"] == "en"
@@ -171,7 +179,7 @@ def envoyer(limite: int = 500, forcer: bool = False, seulement: str = "", prepar
         for k, f in enumerate(fonds):
             f["cid"] = f"fond{k + 1}-{f['code']}"
         sujet, texte, html = lettre_html.hebdo(d, en, f"{prefixe}/cadeaux/{a['jeton']}", stop, promos,
-                                               [{"cid": f["cid"], "titre": f["titre"], "sous": f["sous"]} for f in fonds])
+                                               [{"cid": f["cid"], "titre": f["titre"], "sous": f["sous"]} for f in fonds], mag)
         pied = ("Unsubscribe" if en else "Se désinscrire") + " : " + stop
         images = [(f["cid"], fonds_ecran.miniature(f["jpeg"])) for f in fonds]
         pieces = [(f"cauri-charts-{f['code']}-semaine-{num}.jpg" if not en else f"cauri-charts-{f['code']}-week-{num}.jpg", f["jpeg"])

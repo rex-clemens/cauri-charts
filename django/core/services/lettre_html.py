@@ -114,7 +114,8 @@ def confirmation(lien: str, en: bool) -> tuple[str, str, str]:
     return sujet, texte, coquille(contenu, intro, en)
 
 
-def hebdo(d: dict, en: bool, lien_cadeaux: str, stop: str, offres: list | None = None, fonds: list | None = None) -> tuple[str, str, str]:
+def hebdo(d: dict, en: bool, lien_cadeaux: str, stop: str, offres: list | None = None, fonds: list | None = None,
+          magazine: dict | None = None) -> tuple[str, str, str]:
     """(sujet, texte, html) de la lettre du vendredi. d = newsletter.semaine_publiee(). fonds = [{cid, titre, sous}] :
     les fonds d'écran de l'abonné, montrés dans la lettre (images jointes au message, « cid: ») et joints en entier."""
     b = base()
@@ -189,6 +190,18 @@ style="display:block;border:0;width:96px;height:auto"></td>
 <h2 style="margin:0 0 8px;font-family:Georgia,serif;font-size:22px;color:{ENCRE}">{_e(cad_titre)}</h2>
 <p style="margin:0;font-size:14px;line-height:21px;color:{ENCRE}">{_e(cad_texte)}</p></td></tr>
 {images}<tr><td colspan="2" align="center" style="padding:12px 22px 22px">{bouton}</td></tr></table></td></tr>""")
+    # Le magazine de la semaine (05/12/2026) : couverture et lien vers sa page (le PDF de ~20 Mo est trop lourd pour un e-mail)
+    if magazine:
+        lien_mag = f"{b}{'/en' if en else ''}/documents/{magazine['slug']}"
+        rows.append(f"""<tr><td class="p" style="padding:30px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+style="background:{NUIT};border-radius:18px"><tr>
+<td class="col" width="46%" valign="middle" style="padding:18px"><a href="{_e(lien_mag)}"><img src="{_e(b)}/documents/apercus/{_e(magazine['slug'])}/page-01.jpg"
+width="230" alt="{_e(magazine['titre'])}" style="display:block;width:100%;max-width:230px;height:auto;border-radius:10px;border:0"></a></td>
+<td class="col" valign="middle" style="padding:18px 22px 22px 6px;font-family:{POLICE}">
+<p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#B9A2FF">{"The magazine" if en else "Le magazine"}</p>
+<h2 style="margin:0 0 8px;font-family:Georgia,serif;font-size:22px;line-height:28px;color:#ffffff">{_e(magazine['titre'])}</h2>
+<p style="margin:0 0 16px;font-size:14px;line-height:21px;color:#DCD6F5">{_e(magazine.get('sous_titre') or '')}</p>
+{_bouton(lien_mag, "Read the magazine" if en else "Lire le magazine")}</td></tr></table></td></tr>""")
     for o in offres or []:
         rows.append(f"""<tr><td class="p" style="padding:16px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
 style="border:2px solid {LIGNE};border-radius:16px"><tr><td style="padding:18px 20px;font-family:{POLICE}">
@@ -203,6 +216,7 @@ style="border:2px solid {LIGNE};border-radius:16px"><tr><td style="padding:18px 
                        *[f"{x['name_en'] if en else x['name_fr']} : {x['title']} — {x['artiste']}" for x in n1], "",
                        f"{cad_titre} : {lien_cadeaux}",
                        *[f"- {f['titre']} ({f['sous']})" + (" : attached" if en else " : en pièce jointe") for f in fonds or []],
+                       *([f"{magazine['titre']} : {b}{'/en' if en else ''}/documents/{magazine['slug']}"] if magazine else []),
                        "", lien])
     return sujet, texte, coquille(contenu, apercu, en, stop)
 
