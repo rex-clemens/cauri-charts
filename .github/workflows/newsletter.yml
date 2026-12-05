@@ -1,0 +1,46 @@
+name: Newsletter (cadeaux et envoi)
+# 05/12/2026 : lancée à la main. La lettre du vendredi part déjà seule après la publication (publish-chart.yml) ;
+# celle-ci sert à préparer les cadeaux de la semaine, envoyer un essai à l'équipe (MAIL_ADMIN), ou envoyer aux abonnés
+# quand la publication automatique n'a pas pu le faire. Réglages SMTP : ceux du dépôt (o2switch).
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "preparer = fabriquer et faire noter les cadeaux ; essai = une lettre à l'équipe ; envoyer = aux abonnés"
+        required: true
+        type: choice
+        options: [preparer, essai, envoyer]
+        default: preparer
+jobs:
+  newsletter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      APP_URL: ${{ secrets.APP_URL }}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_TIMEZONE: Africa/Lome
+      TZ: Africa/Lome
+      BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      MAIL_FROM: ${{ secrets.MAIL_FROM }}
+      MAIL_ADMIN: ${{ secrets.MAIL_ADMIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt numpy "opencv-python-headless==4.10.0.84"
+      - name: Newsletter
+        working-directory: django
+        run: |
+          case "${{ inputs.action }}" in
+            preparer) python manage.py newsletter_envoi --preparer ;;
+            essai)    python manage.py newsletter_envoi --essai="$MAIL_ADMIN" ;;
+            envoyer)  python manage.py newsletter_envoi ;;
+          esac
