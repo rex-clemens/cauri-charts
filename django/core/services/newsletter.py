@@ -22,7 +22,8 @@ def table() -> None:
               source VARCHAR(40) NULL, ip_hash VARCHAR(64) NULL, cree_le TIMESTAMPTZ DEFAULT NOW(), confirme_le TIMESTAMPTZ NULL,
               desinscrit_le TIMESTAMPTZ NULL, derniere_lettre DATE NULL)""")
     db.run("ALTER TABLE newsletter ADD COLUMN IF NOT EXISTS lien_desinscription_le TIMESTAMPTZ NULL")   # 05/12/2026
-    db.run("ALTER TABLE newsletter ADD COLUMN IF NOT EXISTS pays VARCHAR(2) NULL")   # pays tiré de l'IP (jamais l'IP)
+    db.run("ALTER TABLE newsletter ADD COLUMN IF NOT EXISTS pays VARCHAR(2) NULL")
+    db.run("ALTER TABLE newsletter ADD COLUMN IF NOT EXISTS dernier_magazine VARCHAR(60) NULL")   # un numéro, une seule fois   # pays tiré de l'IP (jamais l'IP)
 
 
 def _base() -> str:
@@ -190,6 +191,32 @@ def envoyer(limite: int = 500, forcer: bool = False, seulement: str = "", prepar
             envoyes += 1
         time.sleep(1)   # le SMTP de l'hébergeur limite le débit
     return compte + [f"Newsletter : {envoyes} lettre(s) envoyée(s) sur {len(abonnes)} abonné(s)"]
+
+
+def envoyer_magazine(semaine: str, seulement: str = "") -> list:
+    """Annonce du numéro du magazine de cette semaine à chaque abonné confirmé, une seule fois par numéro."""
+    table()
+    from core.services import lettre_html
+    m = magazine_de(semaine)
+    if not m:
+        return [f"Magazine : pas de numéro pour {semaine}"]
+    if seulement:
+        abonnes = [{"id": None, "email": seulement.strip().lower(), "langue": "fr", "jeton": "essai"}]
+    else:
+        abonnes = db.all("""SELECT id, email, langue, jeton FROM newsletter WHERE statut = 'actif'
+                            AND (dernier_magazine IS NULL OR dernier_magazine <> ?) ORDER BY id""", [m["slug"]])
+    envoyes = 0
+    for a in abonnes:
+        en = a["langue"] == "en"
+        stop = f"{_base()}{'/en' if en else ''}/newsletter/desinscription/{a['jeton']}"
+        sujet, texte, html = lettre_html.magazine(m, en, stop)
+        pied = ("Unsubscribe" if en else "Se désinscrire") + " : " + stop
+        if mail.send_html(a["email"], sujet, f"{texte}\n\n{pied}", html, desinscription=stop):
+            if a.get("id"):
+                db.run("UPDATE newsletter SET dernier_magazine = ? WHERE id = ?", [m["slug"], a["id"]])
+            envoyes += 1
+        time.sleep(1)
+    return [f"Magazine {m['titre']} : {envoyes} e-mail(s) envoyé(s) sur {len(abonnes)}"]
 
 
 def chiffres() -> dict:

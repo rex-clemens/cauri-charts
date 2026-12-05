@@ -30,7 +30,7 @@
                    data-ok="{{ tr("C’est presque fini : confirmez votre inscription dans l’e-mail que nous venons de vous envoyer.") }}"
                    data-deja="{{ tr("Cette adresse est déjà inscrite. Merci !") }}"
                    data-err="{{ tr("Adresse invalide ou trop d’essais : vérifiez et réessayez.") }}"></p>
-                <small>{{ tr("En vous inscrivant, vous acceptez de recevoir notre newsletter.") }} <a href="{{ path('confidentialite') }}">{{ tr("Confidentialité") }}</a> · <a href="{{ path('newsletter/se-desabonner') }}">{{ tr("Se désabonner") }}</a></small>
+                <small>{{ tr("En vous inscrivant, vous acceptez de recevoir notre newsletter.") }} <a href="{{ path('confidentialite') }}">{{ tr("Confidentialité") }}</a> · <a href="{{ path('newsletter') }}">{{ tr("Les cadeaux des abonnés") }}</a> · <a href="{{ path('newsletter/se-desabonner') }}">{{ tr("Se désabonner") }}</a></small>
             </form>
         </div>
 
@@ -61,6 +61,7 @@
                     <li><a href="{{ path('cauri-monde') }}">{{ tr("Cauri Monde") }}</a></li>
                     <li><a href="{{ path('presse') }}">{{ tr("Espace presse") }}</a></li>
                     <li><a href="{{ path('bibliotheque') }}">{{ tr("Bibliothèque") }}</a></li>
+                    <li><a href="{{ path('magazines') }}">{{ tr("Le magazine") }}</a></li>
                     <li><a href="{{ path('documents') }}">{{ tr("Documents à télécharger") }}</a></li>
                 </ul>
             </nav>

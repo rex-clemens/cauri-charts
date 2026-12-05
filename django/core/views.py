@@ -735,6 +735,32 @@ def bibliotheque(request):
     })
 
 
+def magazines(request):
+    """La salle des magazines (05/12/2026) : le dernier numéro en grand, à feuilleter, puis tous les numéros, style luxe."""
+    use_locale(request)
+    import re as _re
+    from core import documents as D
+    nums = []
+    for d in D.tous():
+        if d["categorie"] != "Magazines":
+            continue
+        m = _re.search(r"-n(\d+)$", d["slug"])
+        une = (d.get("legendes") or [""])[0].split(":", 1)[-1].strip() if d.get("legendes") else ""
+        nums.append({**d, "numero": int(m.group(1)) if m else 0, "une": une})
+    nums.sort(key=lambda d: d["numero"], reverse=True)
+    if not nums:
+        raise Http404
+    return render(request, "magazines", {
+        "dernier": nums[0], "numeros": nums,
+        "meta": {"title": "Le Cauri Charts Magazine · tous les numéros · " + brand(),
+                 "description": "Le Cauri Charts Magazine, chaque vendredi : le Top 20 Afrique de l'Ouest, les classements de chaque "
+                                "pays avec les N°1 en photo et les classements par genre. Tous les numéros à lire en ligne et en PDF.",
+                 "image": nums[0]["images"][0],
+                 "jsonld": [{"@type": "CollectionPage", "name": "Cauri Charts Magazine", "url": url("magazines"),
+                             "hasPart": [{"@id": d["url"] + "#document"} for d in nums]}]},
+    })
+
+
 def document_page(request, slug: str):
     """Un document : aperçu de chaque page, texte, téléchargement du PDF."""
     use_locale(request)
@@ -951,7 +977,7 @@ def sitemap(request):
     urls += [url("presse")] + [url(f) for r in press.published() for _l, f in r["files"] if f.endswith(".pdf")]
     urls += [url(p) for p in ("actualites", "actu-artistes", "partenaires", "integrer", "mentions-legales", "confidentialite", "cookies")]
     from core import documents
-    urls.append(url("documents"))
+    urls += [url("documents"), url("magazines")]
     for d in documents.tous():
         urls += [d["url"], d["pdf"]]
         images[d["url"]] = [(i, f"{d['titre']} · page {k + 1} · Cauri Charts") for k, i in enumerate(d["images"])]

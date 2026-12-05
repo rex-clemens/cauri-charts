@@ -1,0 +1,82 @@
+{#- La salle des magazines (05/12/2026) : style luxe, fond nuit et dorures. Le dernier numéro en grand (couverture en
+    relief, reflet doré), ses pages à feuilleter, puis tous les numéros. Styles : public/assets/css/magazines.css. -#}
+<link rel="stylesheet" href="{{ asset('css/magazines.css') }}">
+{% set m = dernier %}
+<div class="mg">
+<section class="mg-hero">
+    <div class="mg-w mg-hero-in">
+        <div class="mg-texte">
+            <nav class="mg-fil"><a href="{{ path('/') }}">Cauri Charts</a> › {{ tr("Magazines") }}</nav>
+            <span class="mg-chip">{{ tr("Le magazine officiel · chaque vendredi") }}</span>
+            <h1 class="mg-titre">Cauri Charts <em>Magazine</em></h1>
+            <p class="mg-num"><span>N°</span>{{ m.numero }}</p>
+            <p class="mg-sous">{{ m.sous_titre }}</p>
+            {% if m.une %}<p class="mg-une">{{ tr("À la une") }} <b>{{ m.une }}</b></p>{% endif %}
+            <div class="mg-btns">
+                <a class="mg-b or" href="{{ m.url }}">{{ tr("Lire le numéro") }}</a>
+                <a class="mg-b fil" href="{{ m.pdf }}" download>{{ tr("Télécharger le PDF") }}</a>
+            </div>
+            <ul class="mg-chiffres">
+                <li><b>{{ m.pages }}</b>{{ tr("pages") }}</li>
+                <li><b>20</b>{{ tr("titres au Top Afrique de l’Ouest") }}</li>
+                <li><b>{{ tr("Gratuit") }}</b>{{ tr("en ligne et en PDF") }}</li>
+            </ul>
+        </div>
+        <a class="mg-scene" href="{{ m.url }}" aria-label="{{ m.titre }}">
+            <span class="mg-pile mg-pile--2"><img src="{{ m.images[2] if m.images|length > 2 else m.images[0] }}" alt="" width="1600" height="1131"></span>
+            <span class="mg-pile mg-pile--1"><img src="{{ m.images[1] if m.images|length > 1 else m.images[0] }}" alt="" width="1600" height="1131"></span>
+            <span class="mg-couv"><img src="{{ m.images[0] }}" alt="{{ m.titre }}, {{ tr('couverture') }}" width="1600" height="1131" fetchpriority="high"><i class="mg-reflet"></i></span>
+            <span class="mg-sceau">{{ tr("Nouveau") }}<b>N°{{ m.numero }}</b></span>
+        </a>
+    </div>
+</section>
+
+<section class="mg-w mg-bloc">
+    <div class="mg-tete">
+        <span class="mg-filet"></span>
+        <h2>{{ tr("Feuilletez le N°") }}{{ m.numero }}</h2>
+        <p>{{ tr("Toutes les pages, du Top 20 Afrique de l’Ouest aux classements par genre. Touchez une page pour la lire.") }}</p>
+    </div>
+    <div class="mg-bande" tabindex="0" aria-label="{{ tr('Pages du numéro') }}">
+        {% for img in m.images %}
+        <a class="mg-page" href="{{ m.url }}">
+            <img src="{{ img }}" alt="{{ (m.legendes[loop.index0] if m.legendes and m.legendes|length > loop.index0 else m.titre ~ ' · page ' ~ loop.index) }}" loading="lazy" width="1600" height="1131">
+            <span><b>{{ '%02d' % loop.index }}</b>{{ m.legendes[loop.index0] if m.legendes and m.legendes|length > loop.index0 else '' }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="mg-w mg-bloc">
+    <div class="mg-tete">
+        <span class="mg-filet"></span>
+        <h2>{{ tr("Tous les numéros") }}</h2>
+        <p>{{ tr("Chaque semaine depuis le N°46 : les classements officiels de toute l’Afrique de l’Ouest, archivés et gratuits.") }}</p>
+    </div>
+    <div class="mg-grille">
+        {% for d in numeros %}
+        <a class="mg-carte{{ ' mg-carte--dernier' if loop.first else '' }}" href="{{ d.url }}">
+            <span class="mg-carte-img"><img src="{{ d.images[0] }}" alt="{{ d.titre }}" loading="lazy" width="1600" height="1131"><i class="mg-reflet"></i></span>
+            <span class="mg-carte-num">N°{{ d.numero }}</span>
+            <span class="mg-carte-txt">
+                <small>{{ d.date_fr }} · {{ d.pages }} {{ tr("pages") }}</small>
+                {% if d.une %}<b>{{ d.une }}</b>{% else %}<b>{{ d.titre }}</b>{% endif %}
+                <em>{{ tr("Lire") }} →</em>
+            </span>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="mg-w mg-bloc">
+    <div class="mg-abo">
+        <div>
+            <span class="mg-chip">{{ tr("Newsletter") }}</span>
+            <h2>{{ tr("Chaque numéro dans votre boîte mail") }}</h2>
+            <p>{{ tr("Le magazine, le Top 5 de votre région et des fonds d’écran offerts, chaque vendredi. Gratuit, désinscription en un clic.") }}</p>
+        </div>
+        <a class="mg-b or" href="{{ path('newsletter') }}">{{ tr("Je m’abonne") }}</a>
+    </div>
+    <p class="mg-autres"><a href="{{ path('documents') }}">{{ tr("Voir aussi les guides pour comprendre nos classements") }} →</a></p>
+</section>
+</div>

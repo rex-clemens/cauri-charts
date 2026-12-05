@@ -56,6 +56,7 @@
             <a href="{{ chart_path('WA', 'prime-wa') }}" {{ Markup('aria-current="page"') if current.startswith('/classements') }}>{{ t('nav.charts') }}</a>
             {% if config('show.public') %}<a href="{{ path('show') }}" {{ Markup('aria-current="page"') if current == '/show' }}>{{ t('nav.show') }}</a>{% endif %}
             <a href="{{ path('actu-artistes') }}" {{ Markup('aria-current="page"') if current == '/actu-artistes' }}>{{ tr("Actu") }}</a>
+            <a href="{{ path('magazines') }}" {{ Markup('aria-current="page"') if current == '/magazines' }}>{{ tr("Magazine") }}</a>
             <a href="{{ path('methodologie') }}" {{ Markup('aria-current="page"') if current == '/methodologie' }}>{{ t('nav.methodology') }}</a>
             <a href="{{ path('a-propos') }}" {{ Markup('aria-current="page"') if current == '/a-propos' }}>{{ t('nav.about') }}</a>
         </nav>

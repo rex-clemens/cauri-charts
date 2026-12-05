@@ -9,8 +9,12 @@ on:
         description: "preparer = fabriquer et faire noter les cadeaux ; essai = une lettre à l'équipe ; envoyer = aux abonnés"
         required: true
         type: choice
-        options: [preparer, essai, envoyer]
+        options: [preparer, essai, envoyer, magazine]
         default: preparer
+      semaine:
+        description: "Pour « magazine » : la semaine du numéro (ex. 2026-W49)"
+        required: false
+        type: string
 jobs:
   newsletter:
     runs-on: ubuntu-latest
@@ -43,4 +47,5 @@ jobs:
             preparer) python manage.py newsletter_envoi --preparer ;;
             essai)    python manage.py newsletter_envoi --essai="$MAIL_ADMIN" ;;
             envoyer)  python manage.py newsletter_envoi ;;
+            magazine) python manage.py newsletter_envoi --magazine="${{ inputs.semaine }}" ;;
           esac

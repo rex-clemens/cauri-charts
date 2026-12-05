@@ -221,6 +221,28 @@ style="border:2px solid {LIGNE};border-radius:16px"><tr><td style="padding:18px 
     return sujet, texte, coquille(contenu, apercu, en, stop)
 
 
+def magazine(m: dict, en: bool, stop: str) -> tuple[str, str, str]:
+    """(sujet, texte, html) de l'annonce d'un numéro du magazine. m = slug, titre, sous_titre, pages."""
+    b = base()
+    lien = f"{b}{'/en' if en else ''}/documents/{m['slug']}"
+    sujet = f"{m['titre']} is out · Cauri Charts" if en else f"{m['titre']} est sorti · Cauri Charts"
+    intro = ("All the official charts of the week in one magazine: the West Africa Top 20, every country's chart and "
+             "the genre charts. Free to read and download." if en else
+             "Tous les classements officiels de la semaine dans un magazine : le Top 20 Afrique de l’Ouest, le classement "
+             "de chaque pays et les classements par genre. Gratuit, à lire et à télécharger.")
+    contenu = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td class="p" style="padding:30px 32px 0">
+<p style="margin:0 0 6px;font-family:{POLICE};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{VIOLET}">{"The magazine" if en else "Le magazine"}</p>
+<h1 class="h1" style="margin:0 0 8px;font-family:Georgia,serif;font-size:32px;line-height:38px;color:{ENCRE}">{_e(m['titre'])}</h1>
+<p style="margin:0 0 20px;font-family:{POLICE};font-size:15px;line-height:23px;color:{GRIS}">{_e(m.get('sous_titre') or '')}</p>
+<a href="{_e(lien)}"><img src="{_e(b)}/documents/apercus/{_e(m['slug'])}/page-01.jpg" width="536" alt="{_e(m['titre'])}"
+style="display:block;width:100%;max-width:536px;height:auto;border-radius:14px;border:0"></a></td></tr>
+<tr><td class="p" style="padding:20px 32px 0;font-family:{POLICE};font-size:16px;line-height:25px;color:{ENCRE}">{_e(intro)}</td></tr>
+<tr><td class="p" style="padding:24px 32px 30px" align="center">{_bouton(lien, "Read the magazine" if en else "Lire le magazine")}</td></tr></table>"""
+    texte = "\n\n".join([sujet, m.get("sous_titre") or "", intro, lien])
+    return sujet, texte, coquille(contenu, intro, en, stop)
+
+
 def desinscription(lien: str, en: bool) -> tuple[str, str, str]:
     """(sujet, texte, html) de l'e-mail envoyé depuis la page « Se désabonner »."""
     if en:

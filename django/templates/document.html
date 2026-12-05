@@ -84,7 +84,7 @@
                 {% for a in autres %}
                 <a class="dc-it" href="{{ a.url }}"><img src="{{ a.images[0] }}" alt="{{ a.titre }}" loading="lazy"><span><b>{{ a.titre }}</b><small>{{ a.categorie }} · {{ a.pages }} pages</small></span></a>
                 {% endfor %}
-                <a class="dc-it" href="{{ path('documents') }}"><span class="dc-bientot">N°47</span><span><b>{{ tr("Magazine N°47") }}</b><small>{{ tr("Vendredi 20 novembre, 19 h GMT") }}</small></span></a>
+                <a class="dc-it" href="{{ path('magazines') }}"><span class="dc-bientot">N°</span><span><b>{{ tr("Tous les magazines") }}</b><small>{{ tr("Un nouveau numéro chaque vendredi") }}</small></span></a>
             </div>
         </aside>
     </div>

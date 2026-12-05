@@ -16,8 +16,12 @@ class Command(BaseCommand):
         parser.add_argument("--refaire", action="store_true")
         parser.add_argument("--essai", default="")
         parser.add_argument("--forcer", action="store_true")
+        parser.add_argument("--magazine", default="", help="semaine (ex. 2026-W49) : annonce du numéro du magazine")
 
     def handle(self, *args, **o):
+        if o["magazine"]:
+            run("newsletter", lambda: [out(l) for l in newsletter.envoyer_magazine(o["magazine"], o["essai"])])
+            return
         if o["preparer"]:
             from core import db
             from core.services import cadeaux
