@@ -102,7 +102,12 @@
 (function () {
   function lire(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function ecrire(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  if (document.querySelector('[data-nl-abonne]')) { ecrire('cc_nl', 'abonne'); return; }
+  if (document.querySelector('[data-nl-abonne]')) ecrire('cc_nl', 'abonne');
+  if (lire('cc_nl') === 'abonne') {                 // abonné : le bas de page le dit au lieu de proposer l'inscription
+    var pied = document.querySelector('[data-newsletter]');
+    if (pied) pied.classList.add('est-abonne');
+    return;
+  }
   var dlg = document.querySelector('[data-nl-pop]');
   if (!dlg || typeof dlg.showModal !== 'function' || lire('cc_nl')) return;
   if (Date.now() - (parseInt(lire('cc_nl_ferme'), 10) || 0) < 7 * 864e5) return;

@@ -1568,3 +1568,47 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 .nl-desabo__champ { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
 .nl-desabo__champ input[type=email] { flex: 1 1 240px; min-width: 0; padding: 12px 14px; font: inherit; border: 1px solid var(--ink); border-radius: var(--radius); }
 .nl-desabo__msg { flex: 1 1 100%; min-height: 1.2em; font-weight: 700; }
+
+/* Pages de la newsletter en carte (05/12/2026) : confirmation, désabonnement */
+.nl-page { padding: 40px 0 56px; }
+.nl-page__carte { max-width: 860px; margin: 0 auto; border-radius: 28px; overflow: hidden; background: #fff;
+    box-shadow: 0 40px 80px -40px rgba(27,17,80,.55); border: 1px solid #ECE9F5; }
+.nl-page__haut { display: flex; align-items: flex-end; gap: 20px; padding: 40px 40px 0; color: #fff;
+    background: radial-gradient(circle at 88% 15%, #8B52FF 0, #5B2BD6 38%, #1B1150 100%); }
+.nl-page__titre { flex: 1; padding-bottom: 36px; }
+.nl-page__sur { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: .78rem; font-weight: 700;
+    letter-spacing: .16em; text-transform: uppercase; color: #D9C8FF; }
+.nl-page__badge { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #22C55E; color: #fff;
+    font-size: 1rem; letter-spacing: 0; box-shadow: 0 0 0 6px rgba(34,197,94,.25); }
+.nl-page h1 { margin: 0 0 12px; color: #fff; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; }
+.nl-page__texte { margin: 0; max-width: 46ch; color: #E8E0FF; font-size: 1.08rem; line-height: 1.55; }
+.nl-page__mascotte { width: 170px; height: auto; flex: 0 0 auto; filter: drop-shadow(0 18px 22px rgba(0,0,0,.35)); }
+.nl-page__corps { padding: 30px 40px 36px; }
+.nl-page__atouts { list-style: none; margin: 0 0 26px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.nl-page__atouts li { padding: 18px; border-radius: 18px; background: #F4F2FA; }
+.nl-page__atouts b { display: block; margin-bottom: 6px; color: #5B2BD6; }
+.nl-page__atouts span { font-size: .92rem; color: var(--ink-2); line-height: 1.45; }
+.nl-page__actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.nl-page__btn { display: inline-flex; align-items: center; justify-content: center; padding: 14px 26px; border: 0; border-radius: 999px;
+    font: inherit; font-weight: 800; color: #fff; text-decoration: none; cursor: pointer;
+    background: linear-gradient(135deg, #A57BFF, #7A3CF5); box-shadow: 0 14px 26px -12px rgba(122,60,245,.85); }
+.nl-page__btn:hover { filter: brightness(1.06); color: #fff; }
+.nl-page__btn--second { background: #fff; color: #1B1150; border: 2px solid #DCD3F5; box-shadow: none; }
+.nl-page__btn--second:hover { background: #F4F2FA; color: #1B1150; }
+.nl-page .nl-desabo { margin-top: 0; }
+.nl-page .nl-desabo__champ input[type=email] { border: 2px solid #DCD3F5; border-radius: 999px; padding: 14px 18px; }
+@media (max-width: 680px) {
+    .nl-page { padding: 20px 0 36px; }
+    .nl-page__haut { padding: 26px 22px 0; gap: 8px; }
+    .nl-page__titre { padding-bottom: 24px; }
+    .nl-page__mascotte { width: 90px; }
+    .nl-page__corps { padding: 22px; }
+    .nl-page__atouts { grid-template-columns: 1fr; }
+    .nl-page__btn { flex: 1 1 100%; }
+}
+.pied__lettre-abonne { display: none; }
+.pied__lettre.est-abonne .pied__lettre-champ, .pied__lettre.est-abonne .pied__lettre-msg { display: none; }
+.pied__lettre.est-abonne .pied__lettre-abonne { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 14px 18px;
+    border-radius: 14px; background: rgba(255,255,255,.1); font-weight: 700; }
+.pied__lettre.est-abonne .pied__lettre-abonne::before { content: "✓"; width: 26px; height: 26px; flex: 0 0 auto; border-radius: 50%;
+    display: grid; place-items: center; background: #22C55E; color: #fff; }

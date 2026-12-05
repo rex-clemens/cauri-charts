@@ -1,27 +1,47 @@
-{#- Pages de la newsletter : confirmation, désinscription (06/11/2026) ; cadeaux, confirmation de la désinscription et
-    page « Se désabonner » avec envoi du lien (05/12/2026) -#}
-<article class="prose">
-    <p class="eyebrow">{{ tr("Newsletter") }}</p>
-    <h1>{{ titre }}</h1>
-    <p class="lead">{{ texte }}</p>
-    {% if confirmer_desabo %}
-    <form method="post" action="{{ confirmer_desabo }}" class="nl-desabo">
-        <button type="submit" class="button">{{ tr("Oui, me désabonner") }}</button>
-        <a class="button button--ghost" href="{{ path('/') }}">{{ tr("Non, je reste abonné") }}</a>
-    </form>
-    {% elif formulaire %}
-    <form class="nl-desabo" data-nl-desabo novalidate>
-        <label for="nld-email">{{ tr("Votre adresse e-mail") }}</label>
-        <div class="nl-desabo__champ">
-            <input id="nld-email" type="email" name="email" required autocomplete="email" placeholder="{{ tr('Votre adresse e-mail') }}">
-            <input type="text" name="site" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
-            <button type="submit" class="button">{{ tr("Recevoir le lien de désinscription") }}</button>
+{#- Pages de la newsletter (06/11/2026), refaites en carte le 05/12/2026 : en-tête violet avec la mascotte (pose selon
+    l'état : ok = inscription confirmée, question = désabonnement à confirmer ou formulaire, fin = désinscrit, info = autre). -#}
+{%- set pose = {"ok": "presente", "question": "question", "fin": "appel"}.get(etat, "appel") -%}
+<section class="nl-page wrap">
+    <div class="nl-page__carte nl-page__carte--{{ etat }}">
+        <div class="nl-page__haut">
+            <div class="nl-page__titre">
+                <p class="nl-page__sur">{% if etat == "ok" %}<span class="nl-page__badge" aria-hidden="true">✓</span>{% endif %}{{ tr("Newsletter Cauri Charts") }}</p>
+                <h1>{{ titre }}</h1>
+                <p class="nl-page__texte">{{ texte }}</p>
+            </div>
+            <img class="nl-page__mascotte" src="{{ asset('img/mascotte/' ~ pose ~ '.webp') }}" alt="" width="228" height="520">
         </div>
-        <p class="nl-desabo__msg" role="status" aria-live="polite"
-           data-ok="{{ tr('Si cette adresse est abonnée, un e-mail avec le lien de désinscription vient de lui être envoyé.') }}"
-           data-err="{{ tr('Adresse invalide : vérifiez et réessayez.') }}"></p>
-    </form>
-    {% else %}
-    <p>{% if cadeaux %}<a class="button" href="{{ cadeaux }}">{{ tr("Voir mes cadeaux") }}</a> {% endif %}<a class="button{{ ' button--ghost' if cadeaux else '' }}" href="{{ path('/') }}">{{ tr("Voir les classements") }}</a></p>
-    {% endif %}
-</article>
+        <div class="nl-page__corps">
+            {% if etat == "ok" %}
+            <ul class="nl-page__atouts">
+                <li><b>{{ tr("Chaque vendredi") }}</b><span>{{ tr("Le N°1 officiel de chaque pays et le Top 5 Afrique de l’Ouest, dès leur publication.") }}</span></li>
+                <li><b>{{ tr("Vos fonds d’écran") }}</b><span>{{ tr("Les classements de la semaine en fonds d’écran pour votre téléphone.") }}</span></li>
+                <li><b>{{ tr("Des offres") }}</b><span>{{ tr("Des avantages réservés aux abonnés, annoncés dans la lettre.") }}</span></li>
+            </ul>
+            {% endif %}
+            {% if confirmer_desabo %}
+            <form method="post" action="{{ confirmer_desabo }}" class="nl-page__actions">
+                <button type="submit" class="nl-page__btn">{{ tr("Oui, me désabonner") }}</button>
+                <a class="nl-page__btn nl-page__btn--second" href="{{ path('/') }}">{{ tr("Non, je reste abonné") }}</a>
+            </form>
+            {% elif formulaire %}
+            <form class="nl-desabo" data-nl-desabo novalidate>
+                <label for="nld-email">{{ tr("Votre adresse e-mail") }}</label>
+                <div class="nl-desabo__champ">
+                    <input id="nld-email" type="email" name="email" required autocomplete="email" placeholder="{{ tr('Votre adresse e-mail') }}">
+                    <input type="text" name="site" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
+                    <button type="submit" class="nl-page__btn">{{ tr("Recevoir le lien de désinscription") }}</button>
+                </div>
+                <p class="nl-desabo__msg" role="status" aria-live="polite"
+                   data-ok="{{ tr('Si cette adresse est abonnée, un e-mail avec le lien de désinscription vient de lui être envoyé.') }}"
+                   data-err="{{ tr('Adresse invalide : vérifiez et réessayez.') }}"></p>
+            </form>
+            {% else %}
+            <div class="nl-page__actions">
+                {% if cadeaux %}<a class="nl-page__btn" href="{{ cadeaux }}">{{ tr("Voir mes cadeaux") }}</a>{% endif %}
+                <a class="nl-page__btn{{ ' nl-page__btn--second' if cadeaux else '' }}" href="{{ path('/') }}">{{ tr("Voir les classements") }}</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>

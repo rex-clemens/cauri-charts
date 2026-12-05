@@ -32,10 +32,10 @@ def inscrire(request):
 
 
 def _page(request, titre: str, texte: str, cadeaux: str = "", abonne: bool = False, confirmer_desabo: str = "",
-          formulaire: bool = False) -> HttpResponse:
+          formulaire: bool = False, etat: str = "info") -> HttpResponse:
     use_locale(request)
     resp = render(request, "newsletter", {"titre": titre, "texte": texte, "robots": "noindex", "cadeaux": cadeaux, "nl_abonne": abonne,
-                                          "confirmer_desabo": confirmer_desabo, "formulaire": formulaire,
+                                          "confirmer_desabo": confirmer_desabo, "formulaire": formulaire, "etat": etat,
                                           "meta": {"title": titre + " · Cauri Charts"}})
     resp["Cache-Control"] = "no-store"
     return resp
@@ -48,7 +48,7 @@ def confirmer(request, jeton: str):
         return _page(request, tr("Lien expiré"), tr("Ce lien n’est plus valable. Inscrivez-vous à nouveau depuis le bas de n’importe quelle page."))
     return _page(request, tr("Inscription confirmée"),
                  tr("Merci ! Vous recevrez chaque vendredi les N°1 officiels de l’Afrique de l’Ouest. Vos premiers cadeaux vous attendent déjà."),
-                 _prefixe() + "/cadeaux/" + jeton, abonne=True)
+                 _prefixe() + "/cadeaux/" + jeton, abonne=True, etat="ok")
 
 
 @csrf_exempt   # désinscription en un clic : la messagerie envoie un POST sans jeton CSRF (List-Unsubscribe-Post)
@@ -62,9 +62,9 @@ def desinscrire(request, jeton: str):
             return _page(request, tr("Vous n’êtes plus abonné"), tr("Cette adresse ne reçoit pas la newsletter, ou le lien n’est plus valable."))
         return _page(request, tr("Se désabonner de la newsletter ?"),
                      tr("Vous ne recevrez plus les classements du vendredi ni les cadeaux réservés aux abonnés."),
-                     confirmer_desabo=f"{_prefixe()}/newsletter/desinscription/{jeton}")
+                     confirmer_desabo=f"{_prefixe()}/newsletter/desinscription/{jeton}", etat="question")
     newsletter.desinscrire(jeton)
-    return _page(request, tr("Désinscription enregistrée"), tr("Vous ne recevrez plus la newsletter. Vous pouvez vous réinscrire à tout moment."))
+    return _page(request, tr("Désinscription enregistrée"), tr("Vous ne recevrez plus la newsletter. Vous pouvez vous réinscrire à tout moment."), etat="fin")
 
 
 def _prefixe() -> str:
@@ -133,7 +133,7 @@ def se_desabonner(request):
     """Page « Se désabonner » du bas de page : l'adresse reçoit un lien de désinscription."""
     return _page(request, tr("Se désabonner de la newsletter"),
                  tr("Indiquez votre adresse e-mail : nous vous envoyons un lien pour confirmer la désinscription. Vous pouvez aussi utiliser le lien « Se désabonner » en bas de chaque lettre."),
-                 formulaire=True)
+                 formulaire=True, etat="question")
 
 
 @csrf_exempt
