@@ -205,6 +205,7 @@ def home(request):
         "hotArtists": repos.hot_artists(None if regional else int(country["id"])),
         "homeNews": _une(repos.news_latest(8, None if regional else int(country["id"]))),
         "artistNews": _artist_news(), "magazines": _magazines_accueil(), "verifies": __import__("core.verifies", fromlist=["liste"]).liste(12),
+        "decouvertes": __import__("core.decouvertes", fromlist=["liste"]).liste(8),
         "partners": repos.partners_active(),
         "meta": {
             # 14/11/2026 : l'accueil dit en clair ce qu'on est (« classement musical »), les mots que tapent les gens qui nous cherchent

@@ -4,7 +4,7 @@
     python manage.py verifier_artistes --appliquer     → leur donne le badge (offert par Cauri Charts)
     python manage.py verifier_artistes --top 30        → combien d'artistes (classement des artistes, 20 par défaut)
     python manage.py verifier_artistes --ajouter didi-b --retirer x   → à la main, par slug
-    python manage.py verifier_artistes --essai didi-b  → les 2 semaines offertes (fiche revendiquée et preuves vérifiées)
+    python manage.py verifier_artistes --essai didi-b  → badge gratuit et sans limite (code CAURI-… vu sur un compte officiel)
     python manage.py verifier_artistes --liste         → les artistes déjà vérifiés
 
 « Les meilleurs » = le haut du classement des artistes du site (mode « icon », toute l'Afrique de l'Ouest), avec une
@@ -37,10 +37,11 @@ class Command(BaseCommand):
         for slug in o["retirer"]:
             n = db.run("UPDATE artists SET verifie_le = NULL, verifie_par = NULL, verifie_jusquau = NULL WHERE slug = ?", [slug])
             self.stdout.write(f"retiré : {slug} ({n})")
-        for slug in o["essai"]:   # « 2 semaines de badge vérifié offertes » (accueil et fiches, 05/12/2026)
-            n = db.run("""UPDATE artists SET verifie_le = NOW(), verifie_par = 'essai', verifie_jusquau = NOW() + INTERVAL '14 days'
-                          WHERE slug = ? AND (verifie_le IS NULL OR verifie_par = 'essai')""", [slug])
-            self.stdout.write(f"essai de 2 semaines : {slug} ({n})")
+        for slug in o["essai"]:   # 05/12/2026 : le badge est gratuit et sans limite (plus d'essai de 2 semaines)
+            n = db.run("""UPDATE artists SET verifie_le = COALESCE(verifie_le, NOW()), verifie_par = 'artiste', verifie_jusquau = NULL
+                          WHERE slug = ?""", [slug])
+            verifies.vider_cache()
+            self.stdout.write(f"badge vérifié (revendication confirmée) : {slug} ({n})")
         for slug in o["ajouter"]:
             n = db.run("UPDATE artists SET verifie_le = NOW(), verifie_par = 'cauri' WHERE slug = ? AND verifie_le IS NULL", [slug])
             self.stdout.write(f"ajouté : {slug} ({n})")
@@ -103,7 +104,6 @@ def applique_top20(choisis: list) -> int:
         return 0
     n = db.run(f"""UPDATE artists SET verifie_le = COALESCE(CASE WHEN verifie_par = 'top20' THEN verifie_le END, NOW()),
                    verifie_par = 'top20', verifie_jusquau = NOW() + INTERVAL '8 days'
-                   WHERE id IN ({','.join(['?'] * len(ids))}) AND (verifie_le IS NULL OR verifie_par = 'top20'
-                         OR (verifie_par = 'essai' AND verifie_jusquau < NOW()))""", ids)
+                   WHERE id IN ({','.join(['?'] * len(ids))}) AND (verifie_le IS NULL OR verifie_par = 'top20')""", ids)
     verifies.vider_cache()
     return n

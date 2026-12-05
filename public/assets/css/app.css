@@ -1715,3 +1715,21 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 .verif-encart__badge { color: #8b52ff; flex: none; line-height: 0; }
 .verif-encart .button { flex: none; }
 @media (max-width: 640px) { .verif-encart { flex-wrap: wrap; } }
+
+/* Découvertes · sélection de la rédaction (05/12/2026) : cartes carrées, à part des classements */
+.decouv-sur { margin: 0 0 .2rem; font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8b52ff; }
+.decouv-rail { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; }
+.decouv-carte { display: flex; flex-direction: column; gap: .35rem; text-decoration: none; color: inherit; }
+.decouv-carte img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #eee; transition: transform .2s; }
+.decouv-carte:hover img { transform: translateY(-3px); }
+.decouv-carte__nom { font-weight: 700; line-height: 1.2; }
+.decouv-carte__tag { align-self: flex-start; font-size: .72rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; background: #f1eaff; color: #5b2bbf; }
+.decouv-criteres { margin-top: 1rem; font-size: .9rem; color: #555; }
+.decouv-criteres summary { cursor: pointer; font-weight: 700; color: #5b2bbf; }
+.decouv-criteres ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+@media (max-width: 600px) { .decouv-rail { grid-template-columns: repeat(2, 1fr); } }
+
+/* Bandeau d'annonce en haut du site (05/12/2026) */
+.bandeau-annonce { margin: 0; padding: .5rem 1rem; text-align: center; font-size: .88rem; line-height: 1.35; background: linear-gradient(90deg, #4b1fb0, #8b52ff); color: #fff; }
+.bandeau-annonce a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.bandeau-annonce__neuf { display: inline-block; margin-right: .35rem; padding: .05rem .45rem; border-radius: 999px; background: #fff; color: #4b1fb0; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }

@@ -214,15 +214,45 @@
         </ul>
         <aside class="verif-appel">
             <p class="verif-appel__sur">{{ tr("Tu es artiste ?") }}</p>
-            <p class="verif-appel__titre">{{ tr("2 semaines de badge vérifié offertes") }}</p>
+            <p class="verif-appel__titre">{{ tr("Le badge vérifié est gratuit") }}</p>
             <ul>
                 <li>{{ tr("Améliore ta visibilité : la coche violette à côté de ton nom, partout sur le site") }}</li>
                 <li>{{ tr("Découvre tes statistiques, pays par pays et plateforme par plateforme") }}</li>
                 <li>{{ tr("Ta prochaine sortie mise en avant") }}</li>
             </ul>
-            <a class="button" href="{{ path('artistes') }}">{{ tr("Trouve ta fiche et active tes 2 semaines") }}</a>
+            <a class="button" href="{{ path('artistes') }}">{{ tr("Trouve ta fiche et demande ton badge") }}</a>
         </aside>
     </div>
+</section>
+{% endif %}
+{# 5 ter. Découvertes (05/12/2026) : sélection éditoriale, séparée des classements (ni rang ni position), critères publics #}
+{% if decouvertes %}
+<section class="wrap acc-bloc decouv-bloc" aria-labelledby="decouv-titre">
+    <div class="acc-bloc__head">
+        <div>
+            <p class="decouv-sur">{{ tr("Sélection de la rédaction") }}</p>
+            <h2 id="decouv-titre">{{ tr("Découvertes") }}</h2>
+            <p class="acc-bloc__lead">{{ tr("De nouveaux noms qui montent en Afrique de l’Ouest. Cette sélection est indépendante des classements.") }}</p>
+        </div>
+    </div>
+    <ul class="decouv-rail">
+        {% for a in decouvertes %}
+        <li><a class="decouv-carte" href="{{ path('artiste/' ~ a.slug) }}">
+            <img src="{{ a.image_url }}" alt="" loading="lazy" width="160" height="160">
+            <span class="decouv-carte__nom">{{ a.name }} {{ verifie(a.slug, 16) }}</span>
+            <span class="decouv-carte__tag">{{ tr("Nouveau talent") }}</span>
+        </a></li>
+        {% endfor %}
+    </ul>
+    <details class="decouv-criteres">
+        <summary>{{ tr("Nos critères") }}</summary>
+        <ul>
+            <li>{{ tr("Un premier titre repéré par Cauri Charts il y a moins de 6 mois.") }}</li>
+            <li>{{ tr("Une entrée dans un de nos classements publiés ces 5 dernières semaines.") }}</li>
+            <li>{{ tr("Une fiche avec photo. Les fiches vérifiées passent en premier, puis la plus forte progression.") }}</li>
+            <li>{{ tr("Cette place ne s’achète pas, et elle ne change rien aux classements.") }}</li>
+        </ul>
+    </details>
 </section>
 {% endif %}
 <div class="wrap acc-bloc">{{ partial('partials/artist-news', items=artistNews, more=path('actu-artistes'), strip=true) }}</div>

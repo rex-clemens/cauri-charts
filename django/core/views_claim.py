@@ -73,7 +73,7 @@ def claim(request, slug: str):
               f"Bonjour {old['name'][:60]},\n\nMerci, nous avons bien reçu votre demande pour la fiche de {artist['name']}.\n\n"
               "Pour prouver que vous gérez bien l'artiste, publiez ce code sur un de ses comptes officiels "
               f"(bio, story ou publication Instagram, TikTok ou Facebook) :\n\n    {code}\n\n"
-              "Dès que nous l'avons vu, le badge vérifié s'affiche sur la fiche (2 semaines offertes). Vous pourrez retirer "
+              "Dès que nous l'avons vu, le badge vérifié s'affiche sur la fiche, gratuitement. Vous pourrez retirer "
               "le code ensuite. Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.")
     flash(request, "success", f"Demande envoyée. Votre code de vérification : {code}. Publiez-le sur un compte officiel de "
                               "l'artiste (bio, story ou publication) : dès que nous l'avons vu, le badge vérifié s'affiche. "

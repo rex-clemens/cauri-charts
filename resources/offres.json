@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "sur": "Nouveau pour les artistes",
+    "sur_en": "New for artists",
+    "titre": "Le badge vérifié est désormais gratuit",
+    "titre_en": "The verified badge is now free",
+    "texte": "Artistes, managers, labels : réclamez votre fiche sur Cauri Charts et obtenez la coche violette à côté de votre nom, partout sur le site. C'est gratuit et sans limite de durée.",
+    "texte_en": "Artists, managers, labels: claim your page on Cauri Charts and get the purple check next to your name across the site. It's free, with no time limit.",
+    "lien": "https://cauricharts.com/artistes",
+    "bouton": "Trouver ma fiche",
+    "bouton_en": "Find my page",
+    "fin": "2026-12-31"
+  }
+]

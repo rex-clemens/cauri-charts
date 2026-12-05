@@ -14,7 +14,7 @@ _cache: dict = {"t": 0.0, "slugs": frozenset()}
 def creer_colonnes() -> None:
     db.run("ALTER TABLE artists ADD COLUMN IF NOT EXISTS verifie_le TIMESTAMP NULL")
     db.run("ALTER TABLE artists ADD COLUMN IF NOT EXISTS verifie_par VARCHAR(20) NULL")
-    db.run("ALTER TABLE artists ADD COLUMN IF NOT EXISTS verifie_jusquau TIMESTAMP NULL")   # essai de 2 semaines
+    db.run("ALTER TABLE artists ADD COLUMN IF NOT EXISTS verifie_jusquau TIMESTAMP NULL")   # badge du top 20 (8 jours, prolongé chaque semaine)
 
 
 def slugs() -> frozenset:

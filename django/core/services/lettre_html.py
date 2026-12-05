@@ -202,10 +202,12 @@ width="230" alt="{_e(magazine['titre'])}" style="display:block;width:100%;max-wi
 <h2 style="margin:0 0 8px;font-family:Georgia,serif;font-size:22px;line-height:28px;color:#ffffff">{_e(magazine['titre'])}</h2>
 <p style="margin:0 0 16px;font-size:14px;line-height:21px;color:#DCD6F5">{_e(magazine.get('sous_titre') or '')}</p>
 {_bouton(lien_mag, "Read the magazine" if en else "Lire le magazine")}</td></tr></table></td></tr>""")
-    for o in offres or []:
+    for o in offres or []:   # 05/12/2026 : versions anglaises (titre_en, texte_en, bouton_en) et étiquette (sur, sur_en)
+        if en:
+            o = {**o, **{k: o[k + "_en"] for k in ("titre", "texte", "bouton", "sur") if o.get(k + "_en")}}
         rows.append(f"""<tr><td class="p" style="padding:16px 32px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
 style="border:2px solid {LIGNE};border-radius:16px"><tr><td style="padding:18px 20px;font-family:{POLICE}">
-<p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{OR}">{"Offer" if en else "Offre"}</p>
+<p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{OR}">{_e(o.get("sur") or ("Offer" if en else "Offre"))}</p>
 <h3 style="margin:0 0 6px;font-size:18px;color:{ENCRE}">{_e(o.get("titre"))}</h3>
 <p style="margin:0 0 {12 if o.get("lien") else 0}px;font-size:14px;line-height:21px;color:{GRIS}">{_e(o.get("texte"))}</p>
 {_bouton(o["lien"], o.get("bouton") or ("See the offer" if en else "Voir l’offre")) if o.get("lien") else ""}</td></tr></table></td></tr>""")
@@ -217,6 +219,7 @@ style="border:2px solid {LIGNE};border-radius:16px"><tr><td style="padding:18px 
                        f"{cad_titre} : {lien_cadeaux}",
                        *[f"- {f['titre']} ({f['sous']})" + (" : attached" if en else " : en pièce jointe") for f in fonds or []],
                        *([f"{magazine['titre']} : {b}{'/en' if en else ''}/documents/{magazine['slug']}"] if magazine else []),
+                       *[f"{(o.get('titre_en') if en else None) or o.get('titre')} : {o.get('lien') or ''}" for o in offres or []],
                        "", lien])
     return sujet, texte, coquille(contenu, apercu, en, stop)
 
