@@ -441,7 +441,7 @@ def _rex_jsonld(title: str, description: str, chemin: str):
            "owns": [{"@type": "Brand", "name": n, **({"url": u} if u else {})} for n, u in projets]}
     page = {"@type": "WebPage", "@id": url(chemin), "url": url(chemin), "name": title, "description": description,
             "inLanguage": "en" if locale() == "en" else "fr", "about": {"@id": org["@id"]}, "isPartOf": {"@type": "WebSite", "name": "Rex Clemens", "url": url("rex-clemens")}}
-    return Markup(json.dumps({"@context": "https://schema.org", "@graph": [org, page]}, ensure_ascii=False).replace("</", "<\/"))
+    return Markup(json.dumps({"@context": "https://schema.org", "@graph": [org, page]}, ensure_ascii=False).replace("</", "<\\/"))
 
 
 def _rex(request, template: str, data: dict, chemin: str, title: str, description: str):
