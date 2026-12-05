@@ -96,6 +96,36 @@
   });
 })();
 
+/* Carte newsletter (fenêtre ou page /newsletter, 05/12/2026) : envoi en arrière-plan ; après l'inscription, la carte passe
+   en « est-inscrit » et « Non merci » devient « Continuer sur le site ». */
+window.ccNlBrancher = function (carte) {
+  var f = carte.querySelector('[data-nl-pop-form]'), msg = carte.querySelector('.nl-pop__msg');
+  if (!f || !msg) return;
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var b = f.querySelector('button');
+    b.disabled = true;
+    fetch('/api/newsletter', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: f.email.value, langue: f.langue.value, site: f.site.value, source: f.source ? f.source.value : 'popup'})})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        msg.textContent = d.statut === 'ok' ? msg.dataset.ok : d.statut === 'deja' ? msg.dataset.deja : msg.dataset.err;
+        if (d.statut === 'ok' || d.statut === 'deja') {
+          try { localStorage.setItem('cc_nl', 'abonne'); } catch (e) {}
+          carte.classList.add('est-inscrit');
+          var suite = carte.querySelector('button.nl-pop__non');
+          if (suite && suite.dataset.continuer) { suite.textContent = suite.dataset.continuer; suite.focus(); }
+        }
+      })
+      .catch(function () { msg.textContent = msg.dataset.err; })
+      .then(function () { b.disabled = false; });
+  });
+};
+(function () {
+  var page = document.querySelector('[data-nl-page]');
+  if (page) window.ccNlBrancher(page);
+})();
+
 /* Fenêtre de la newsletter avec la mascotte (05/12/2026) : après 10 s ou à mi-page, une fois par semaine au plus.
    Jamais pour un abonné ou un visiteur connecté (repère data-nl-abonne, gardé dans le navigateur : cc_nl), jamais
    par-dessus la fenêtre des cookies ni une autre fenêtre ouverte. Fermée : revient 7 jours plus tard (cc_nl_ferme). */
@@ -131,26 +161,7 @@
   dlg.addEventListener('cancel', function () { ecrire('cc_nl_ferme', String(Date.now())); });
   dlg.addEventListener('click', function (ev) { if (ev.target === dlg) fermer(); });
   Array.prototype.forEach.call(dlg.querySelectorAll('[data-nl-fermer]'), function (b) { b.addEventListener('click', fermer); });
-  var f = dlg.querySelector('[data-nl-pop-form]'), msg = dlg.querySelector('.nl-pop__msg');
-  f.addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var b = f.querySelector('button');
-    b.disabled = true;
-    fetch('/api/newsletter', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({email: f.email.value, langue: f.langue.value, site: f.site.value, source: 'popup'})})
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        msg.textContent = d.statut === 'ok' ? msg.dataset.ok : d.statut === 'deja' ? msg.dataset.deja : msg.dataset.err;
-        if (d.statut === 'ok' || d.statut === 'deja') {
-          ecrire('cc_nl', 'abonne');
-          dlg.classList.add('est-inscrit');
-          var suite = dlg.querySelector('.nl-pop__non');   // « Non merci » devient « Continuer sur le site »
-          if (suite) { suite.textContent = suite.dataset.continuer; suite.focus(); }
-        }
-      })
-      .catch(function () { msg.textContent = msg.dataset.err; })
-      .then(function () { b.disabled = false; });
-  });
+  window.ccNlBrancher(dlg);
 })();
 
 /* Défilé des pochettes de l'accueil (06/11/2026) : la carte au centre en grand, le lecteur affiche le titre ; avance seul

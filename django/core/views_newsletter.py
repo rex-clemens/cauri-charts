@@ -24,7 +24,7 @@ def inscrire(request):
     if c.get("site"):   # champ caché rempli : robot
         return JsonResponse({"ok": True})
     ip = _ip(request)
-    source = c.get("source") if c.get("source") in ("pied-de-page", "popup") else "pied-de-page"
+    source = c.get("source") if c.get("source") in ("pied-de-page", "popup", "page") else "pied-de-page"
     r = newsletter.inscrire(str(c.get("email") or ""), str(c.get("langue") or "fr"), source, ip)
     resp = JsonResponse({"statut": r}, status=200 if r in ("ok", "deja") else 400)
     resp["Cache-Control"] = "no-store"
@@ -112,6 +112,16 @@ def fond(request, jeton: str, code: str):
     resp["Cache-Control"] = "private, max-age=86400"
     resp["X-Robots-Tag"] = "noindex"
     return resp
+
+
+def abonnement(request):
+    """Page d'abonnement à partager (https://www.cauricharts.com/newsletter), même carte que la fenêtre surgissante."""
+    use_locale(request)
+    from core.helpers import url
+    titre = tr("La newsletter Cauri Charts : les N°1 officiels et vos cadeaux, chaque vendredi")
+    return render(request, "newsletter-abonnement", {"meta": {
+        "title": titre, "description": tr("Gratuit : le N°1 officiel de votre pays, des fonds d’écran offerts chaque semaine, le magazine et des offres réservées aux abonnés."),
+        "image": url("assets/img/mascotte/noel-partage.jpg")}})
 
 
 def se_desabonner(request):

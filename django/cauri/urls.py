@@ -148,6 +148,7 @@ urlpatterns = [
     path("espace/<slug:slug>", views_espace.page),   # espace partenaire protégé par mot de passe (09/11/2026)   # espace privé des partenaires média (09/11/2026)
     path("api/newsletter", views_newsletter.inscrire),
     path("api/newsletter/desabonnement", views_newsletter.demander_desinscription),
+    path("newsletter", views_newsletter.abonnement),   # page d'abonnement à partager (05/12/2026)
     path("newsletter/se-desabonner", views_newsletter.se_desabonner),
     path("newsletter/confirmer/<str:jeton>", views_newsletter.confirmer),
     path("newsletter/desinscription/<str:jeton>", views_newsletter.desinscrire),

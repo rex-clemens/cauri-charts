@@ -1,0 +1,54 @@
+{#- Contenu de la carte newsletter (05/12/2026) : fenêtre surgissante (page=False) ou page d'abonnement à partager
+    /newsletter (page=True), même présentation. Édition de Noël du 27/11 au 06/01 (saison.noel). -#}
+{% macro carte(page=False) -%}
+{%- set fete = noel() -%}
+{%- set pre = 'nlpage' if page else 'nlp' -%}
+    <div class="nl-pop__mascotte" aria-hidden="true">
+        {% if fete %}
+        <img class="nl-pop__scene" src="{{ asset('img/mascotte/noel-cadeau.webp') }}" alt="" width="540" height="797" loading="lazy">
+        <span class="nl-pop__neige"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="nl-pop__ruban">{{ tr("Édition de Noël") }}</span>
+        <p class="nl-pop__bulle">{{ tr("Cette année, vos N°1 arrivent emballés comme des cadeaux. Chaque vendredi !") }}</p>
+        {% else %}
+        <img src="{{ asset('img/mascotte/appel.webp') }}" alt="" width="228" height="520" loading="lazy">
+        <p class="nl-pop__bulle">{{ tr("Psst ! Chaque vendredi, je vous apporte les N°1… et des cadeaux.") }}</p>
+        {% endif %}
+    </div>
+    <div class="nl-pop__corps">
+        {% if not page %}<button type="button" class="nl-pop__fermer" data-nl-fermer aria-label="{{ tr('Fermer') }}">×</button>{% endif %}
+        <p class="nl-pop__sur">{{ tr("Newsletter gratuite · chaque vendredi") }}</p>
+        <h2 id="{{ pre }}-titre">{% if fete %}{{ tr("Offrez-vous les N°1") }} <em>{{ tr("de Noël") }}</em>{% else %}{{ tr("Ne ratez plus aucun N°1") }}{% endif %}</h2>
+        <p id="{{ pre }}-texte">{{ tr("Abonnez-vous et recevez les classements officiels dès leur publication, avec des cadeaux réservés aux abonnés.") }}</p>
+        <ul class="nl-pop__liste">
+            <li>{{ tr("Le N°1 officiel de votre pays") }}</li>
+            <li>{{ tr("Des fonds d’écran offerts chaque semaine") }}</li>
+            <li>{{ tr("La mascotte en fond d’écran, une nouvelle scène par semaine") }}</li>
+            <li>{{ tr("Le magazine et des offres réservées aux abonnés") }}</li>
+        </ul>
+        <form class="nl-pop__form" data-nl-pop-form novalidate>
+            <label class="visually-hidden" for="{{ pre }}-email">{{ tr("Votre adresse e-mail") }}</label>
+            <input id="{{ pre }}-email" type="email" name="email" required autocomplete="email" placeholder="{{ tr('Votre adresse e-mail') }}">
+            <input type="text" name="site" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
+            <input type="hidden" name="langue" value="{{ locale() }}">
+            <input type="hidden" name="source" value="{{ 'page' if page else 'popup' }}">
+            <button type="submit">{{ tr("Je déballe mes cadeaux") if fete else tr("Je m’abonne gratuitement") }}</button>
+        </form>
+        <p class="nl-pop__msg" role="status" aria-live="polite"
+           data-ok="{{ tr('C’est presque fini : confirmez votre inscription dans l’e-mail que nous venons de vous envoyer.') }}"
+           data-deja="{{ tr('Cette adresse est déjà inscrite. Merci !') }}"
+           data-err="{{ tr('Adresse invalide ou trop d’essais : vérifiez et réessayez.') }}"></p>
+        <div class="nl-pop__pied">
+            <div class="nl-pop__infos">
+                <p class="nl-pop__legal">{{ tr("Gratuit, sans publicité, désinscription en un clic.") }}</p>
+                <p class="nl-pop__liens">
+                    <a href="{{ path('confidentialite') }}">{{ tr("Confidentialité") }}</a>
+                    <a href="{{ path('cookies') }}">{{ tr("Cookies") }}</a>
+                    <a href="{{ path('conditions') }}">{{ tr("Conditions") }}</a>
+                    <a href="{{ path('newsletter/se-desabonner') }}">{{ tr("Se désabonner") }}</a>
+                </p>
+            </div>
+            {% if page %}<a class="nl-pop__non" href="{{ path('/') }}">{{ tr("Voir les classements") }}</a>
+            {% else %}<button type="button" class="nl-pop__non" data-nl-fermer data-continuer="{{ tr('Continuer sur le site') }}">{{ tr("Non merci") }}</button>{% endif %}
+        </div>
+    </div>
+{%- endmacro %}

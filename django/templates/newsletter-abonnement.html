@@ -1,0 +1,6 @@
+{#- Page d'abonnement à partager (05/12/2026) : https://www.cauricharts.com/newsletter, même carte que la fenêtre. -#}
+{% from "partials/nl-carte.html" import carte %}
+<section class="nl-abo wrap">
+    <div class="nl-pop nl-pop--page{{ ' nl-pop--noel' if noel() else '' }}" data-nl-page>
+{{ carte(True) }}    </div>
+</section>
