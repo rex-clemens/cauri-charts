@@ -64,6 +64,7 @@ class FakeResponse:
 
 
 def test_blob_reessaie_une_panne_passagere(monkeypatch):
+    monkeypatch.setattr(storage, "RETRAIT_BLOB", False)
     answers = iter([FakeResponse(503), FakeResponse(503), FakeResponse(200)])
     waits = []
     monkeypatch.setattr(storage.requests, "put", lambda *a, **k: next(answers))
@@ -73,6 +74,7 @@ def test_blob_reessaie_une_panne_passagere(monkeypatch):
 
 
 def test_blob_abandonne_apres_trois_essais_et_ne_reessaie_pas_un_refus(monkeypatch):
+    monkeypatch.setattr(storage, "RETRAIT_BLOB", False)
     monkeypatch.setattr(storage, "_sleep", lambda s: None)
     monkeypatch.setattr(storage.requests, "put", lambda *a, **k: FakeResponse(503))
     with pytest.raises(requests.HTTPError):
@@ -210,3 +212,15 @@ def test_visuel_9_16_recompose_depuis_le_carre():
     Image.new("RGB", (1080, 1350), (200, 30, 30)).save(square, "JPEG")
     story = Image.open(io.BytesIO(catchup.story_from_square(square.getvalue(), (1080, 1920))))
     assert story.size == (1080, 1920)
+
+
+def test_blob_ferme_depose_dans_la_base_et_donne_l_adresse_du_site(monkeypatch):
+    """05/12/2026 : Blob fermé : le fichier part dans medias_attente et l'adresse publique est celle du site (www)."""
+    vus = []
+    monkeypatch.setattr(storage, "RETRAIT_BLOB", True)
+    monkeypatch.setattr(storage, "attente_depose", lambda c, d, t: vus.append((c, d, t)) or f"{storage.site_url()}/{c}")
+    monkeypatch.setattr(storage.requests, "put", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Vercel appelé")))
+    url = storage._blob_put("media/social/a.jpg", b"x", "image/jpeg")
+    assert vus == [("media/social/a.jpg", b"x", "image/jpeg")]
+    assert url.startswith("https://www.") and url.endswith("/media/social/a.jpg")
+    assert storage.blob_public_url() == storage.site_url()

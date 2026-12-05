@@ -1110,9 +1110,22 @@ def media(request, file_path: str):
     local = storage.MEDIA / safe
     if local.is_file():
         return FileResponse(open(local, "rb"))
-    base = storage.blob_public_url()
+    # 05/12/2026 : fichier déposé dans la base par GitHub Actions ou le PC (Blob fermé) : servi, puis rangé sur le disque
+    lu = storage.attente_lit("media/" + safe)
+    if lu:
+        storage.attente_range("media/" + safe, lu[0])
+        resp = HttpResponse(lu[0], content_type=lu[1])
+        resp["Cache-Control"] = "public, max-age=86400"
+        return resp
+    base = "" if storage.RETRAIT_BLOB else storage.blob_public_url()
     if base:
         return redirect(f"{base}/media/{safe}", 302)
+    # Images restées dans l'ancien Blob (illisible depuis le 05/12/2026) : le logo plutôt qu'une image cassée,
+    # gardé 5 min seulement pour que la vraie image reprenne sa place dès qu'elle est rapatriée
+    if safe.split("/")[0] in ("social", "news") and safe.lower().rsplit(".", 1)[-1] in ("jpg", "jpeg", "png", "webp"):
+        resp = FileResponse(open(storage.REPO / "public" / "assets" / "img" / "og-default.png", "rb"), content_type="image/png")
+        resp["Cache-Control"] = "public, max-age=300"
+        return resp
     raise Http404
 
 

@@ -57,6 +57,11 @@ def monde(request):
     if q not in ("matin", "soir", "flash"):
         return _reply("q = matin, soir ou flash", 400)
     if q == "flash":
+        try:   # 05/12/2026 : range sur le disque les médias déposés dans la base par GitHub Actions et le PC (Blob fermé)
+            from core import storage
+            storage.attente_vider(100)
+        except Exception:  # noqa: BLE001
+            pass
         try:   # le vendredi soir, le classement part tout seul même si GitHub oublie sa tâche planifiée
             _publication_vendredi()
         except Exception:  # noqa: BLE001 — le guet de Cauri Monde continue quoi qu'il arrive
