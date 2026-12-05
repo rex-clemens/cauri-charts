@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 import requests
 
 PRODUIT = "cauri-charts"
-API = os.environ.get("SYDRA_API_URL", "https://sydra-api-1030986719272.europe-west3.run.app")
+API = os.environ.get("SYDRA_API_URL", "https://api.clementagbalenyokokou.fr")
 log = logging.getLogger(__name__)
 
 

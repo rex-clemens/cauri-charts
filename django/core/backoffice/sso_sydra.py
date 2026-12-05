@@ -21,7 +21,7 @@ from core import audit, db
 from core.backoffice import auth
 
 PRODUIT = "cauri-charts"
-API = os.environ.get("SYDRA_API_URL", "https://sydra-api-1030986719272.europe-west3.run.app")
+API = os.environ.get("SYDRA_API_URL", "https://api.clementagbalenyokokou.fr")
 
 
 def creer_table() -> None:
