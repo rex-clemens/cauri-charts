@@ -85,23 +85,26 @@ def contenu(prenom: str, artiste: dict, code: str, manque: list[str] | None = No
     photo = artiste.get("image_url") or ""
     photo_html = (f'<img src="{_e(photo)}" width="76" height="76" alt="" style="display:block;width:76px;height:76px;border-radius:38px;'
                   f'object-fit:cover;border:3px solid {VIOLET}">' if str(photo).startswith("http") else
-                  f'<div style="width:76px;height:76px;border-radius:38px;background:{VIOLET};color:#fff;font:700 28px/76px Georgia,serif;'
+                  f'<div style="width:76px;height:76px;border-radius:38px;background:{VIOLET};color:#fff;font-family:Georgia,serif;font-size:28px;font-weight:700;line-height:76px;'
                   f'text-align:center">{_e(nom[:1])}</div>')
     carte_statut = T("Artiste vérifié · Cauri Charts") if verifie else T("Votre badge vous attend")
     carte = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;background:#F6F1FF;border:1px solid #E4DCF7;border-radius:18px">
 <tr><td style="padding:16px 18px;width:84px" valign="middle">{photo_html}</td>
 <td style="padding:16px 18px 16px 4px" valign="middle">
-<div style="font:700 24px/1.2 Georgia,'Times New Roman',serif;color:{NUIT}">{_e(nom)}&nbsp;<img src="{BADGE}" width="24" height="24" alt="vérifié" style="vertical-align:-3px;width:24px;height:24px;border:0"></div>
-<div style="margin-top:4px;font:600 13px/1.4 Helvetica,Arial,sans-serif;color:{VIOLET}">{carte_statut}</div></td></tr></table>"""
+<div style="font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:700;line-height:1.2;color:{NUIT}">{_e(nom)}&nbsp;<img src="{BADGE}" width="24" height="24" alt="vérifié" style="vertical-align:-3px;width:24px;height:24px;border:0"></div>
+<div style="margin-top:4px;font-family:Helvetica,Arial,sans-serif;font-size:13px;font-weight:600;line-height:1.4;color:{VIOLET}">{carte_statut}</div></td></tr></table>"""
     manque_html = ""
     if manque:
         lignes = "".join(f'<li style="margin:0 0 6px">{_e(m)}</li>' for m in manque)
         manque_html = (f'<p style="margin:0 0 8px;font-weight:700">{T("Pour terminer, il nous manque :")}</p>'
                        f'<ul style="margin:0 0 20px;padding-left:20px;line-height:1.55">{lignes}</ul>')
     etapes_html = "".join(
-        f'<tr><td valign="top" style="padding:0 12px 12px 0;width:30px"><div style="width:28px;height:28px;border-radius:14px;background:{VIOLET};'
-        f'color:#fff;font:700 14px/28px Helvetica,Arial,sans-serif;text-align:center">{i}</div></td>'
-        f'<td style="padding:3px 0 12px;line-height:1.5"><strong>{_e(a)}</strong> {_e(b)}</td></tr>'
+        f'<tr><td valign="top" width="40" style="width:40px;padding:0 12px 14px 0">'
+        f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="28" height="28" align="center" valign="middle" '
+        f'bgcolor="{VIOLET}" style="width:28px;height:28px;min-width:28px;border-radius:14px;background-color:{VIOLET};color:#ffffff;'
+        f'font-family:Helvetica,Arial,sans-serif;font-size:14px;font-weight:700;line-height:28px;mso-line-height-rule:exactly;'
+        f'text-align:center;vertical-align:middle;padding:0">{i}</td></tr></table></td>'
+        f'<td valign="top" style="padding:4px 0 14px;line-height:1.5"><strong>{_e(a)}</strong> {_e(b)}</td></tr>'
         for i, (a, b) in enumerate(etapes, 1))
     html = f"""<!doctype html><html lang="{langue}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#F4F6FB">
@@ -117,11 +120,11 @@ def contenu(prenom: str, artiste: dict, code: str, manque: list[str] | None = No
 <p style="margin:0 0 20px;line-height:1.6">{_e(statut)}</p>
 {manque_html}
 <div style="margin:0 0 22px;padding:18px;border:2px dashed {VIOLET};border-radius:16px;text-align:center;background:#FBF9FF">
-<div style="font:700 12px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:{GRIS}">{T("Votre code de vérification")}</div>
-<div style="margin-top:6px;font:700 32px/1.2 'Courier New',monospace;letter-spacing:.08em;color:{NUIT}">{_e(code)}</div></div>
+<div style="font-family:Helvetica,Arial,sans-serif;font-size:12px;font-weight:700;line-height:1.4;letter-spacing:.14em;text-transform:uppercase;color:{GRIS}">{T("Votre code de vérification")}</div>
+<div style="margin-top:6px;font-family:'Courier New',monospace;font-size:32px;font-weight:700;line-height:1.2;letter-spacing:.08em;color:{NUIT}">{_e(code)}</div></div>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 10px">{etapes_html}</table>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 22px"><tr><td style="border-radius:999px;background:{VIOLET}">
-<a href="{lien}" style="display:inline-block;padding:14px 26px;font:700 15px Helvetica,Arial,sans-serif;color:#fff;text-decoration:none;border-radius:999px">{T("Compléter ma fiche →")}</a></td></tr></table>
+<a href="{lien}" style="display:inline-block;padding:14px 26px;font-family:Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;color:#fff;text-decoration:none;border-radius:999px">{T("Compléter ma fiche →")}</a></td></tr></table>
 <p style="margin:0 0 6px;line-height:1.6;color:{GRIS}">{T("Vous pouvez aussi répondre directement à cet e-mail. Voir la fiche :")} <a href="{fiche}" style="color:{VIOLET}">{fiche.replace('https://www.', '')}</a></p>
 <p style="margin:16px 0 18px;line-height:1.6">{T("À très vite,")}<br><strong>{T("L'équipe Cauri Charts")}</strong></p>
 </div></div>
