@@ -303,7 +303,7 @@ def preparer(d: dict, abonnes: list, refaire: bool = False, journal=None) -> lis
     deja = {(r["code"], r["langue"]): r["note"] for r in
             db.all("SELECT code, langue, note FROM cadeaux_semaine WHERE semaine = ?", [d["semaine"]])}
     for code, langue in besoins(d, abonnes):
-        if not refaire and valide(deja.get((code, langue))):
+        if not refaire and (code, langue) in deja:   # déjà fait cette semaine (validé ou non) : --refaire pour retenter
             continue
         if code == MASCOTTE:
             fabriques = [(f"ia-{k}", (lambda k=k: _mascotte_fond(d["semaine"], k))) for k in range(ESSAIS_MASCOTTE)]
