@@ -8,7 +8,7 @@
 {%- if revendiquer %}{% do d.update({'revendiquer': 1}) %}{% endif -%}
 {{ path('artistes', d) }}
 {%- endmacro -%}
-<section class="wrap page-liste artistes">
+<section class="wrap page-liste artistes{{ ' artistes--reclamer' if revendiquer }}">
     {% if revendiquer %}
     {# 05/12/2026 : « Réclamer ma fiche » (bandeau du site) — la mascotte, l'annonce, puis la recherche ; chaque carte mène au formulaire #}
     <div class="rev-accueil">
@@ -17,6 +17,11 @@
             <p class="rev-hero__sur">{{ tr("Nouveau pour les artistes") }}</p>
             <h1>{{ tr("Le badge vérifié est désormais gratuit") }}</h1>
             <p>{{ tr("Cherchez votre nom ci-dessous, ouvrez votre fiche et suivez les 3 étapes. La coche violette apparaît ensuite à côté de votre nom sur tout le site.") }}</p>
+            <ol class="rev-accueil__etapes">
+                <li><b>1</b> {{ tr("Trouvez votre fiche") }}</li>
+                <li><b>2</b> {{ tr("Publiez votre code") }}</li>
+                <li><b>3</b> {{ tr("Le badge s’affiche") }}</li>
+            </ol>
         </div>
     </div>
     {% endif %}
@@ -31,7 +36,7 @@
         {% endfor %}
     </nav>
 
-    <form class="artistes__outils" method="get" action="{{ path('artistes') }}" role="search">
+    <form class="artistes__outils{{ ' artistes__outils--grand' if revendiquer }}" method="get" action="{{ path('artistes') }}" role="search">
         {% if pays %}<input type="hidden" name="pays" value="{{ pays }}">{% endif %}
         {% if revendiquer %}<input type="hidden" name="revendiquer" value="1">{% endif %}
         <label class="visually-hidden" for="art-q">{{ tr("Chercher un artiste") }}</label>

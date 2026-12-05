@@ -18,7 +18,7 @@
         </ul>
     </header>
 
-    <div class="apropos__corps">
+    <div class="apropos__corps methode">
         <nav class="apropos__sommaire" aria-label="{{ tr("Sommaire") }}">
             <p>{{ tr("Sommaire") }}</p>
             <ol>
@@ -211,12 +211,19 @@
                     <table class="data-table">
                         <thead><tr><th scope="col">{{ t('track.week') }}</th><th scope="col">{{ t('methodology.track') }}</th><th scope="col">{{ t('methodology.reason') }}</th></tr></thead>
                         <tbody>
-                        {% for x in exclusions %}
+                        {% for x in exclusions[:5] %}
                             <tr><td>{{ fmt_date(x.week_start) }} · {{ x.country_code }}</td><td><a href="{{ path('titre/' ~ x.slug) }}">{{ x.title }}</a> · {{ x.artist_name }}</td><td>{{ x.reason }}</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>
                 </div>
+                {% if exclusions|length > 5 %}
+                <details class="methode__plus"><summary>{{ tr("Voir les") }} {{ exclusions|length - 5 }} {{ tr("autres titres exclus") }}</summary>
+                <div class="methode__tableau"><table class="data-table"><tbody>
+                    {% for x in exclusions[5:] %}<tr><td>{{ fmt_date(x.week_start) }} · {{ x.country_code }}</td><td><a href="{{ path('titre/' ~ x.slug) }}">{{ x.title }}</a> · {{ x.artist_name }}</td><td>{{ x.reason }}</td></tr>{% endfor %}
+                </tbody></table></div>
+                </details>
+                {% endif %}
                 {% else %}
                 <p class="empty">{{ t('methodology.no_exclusions') }}</p>
                 {% endif %}
@@ -258,19 +265,28 @@
                     <table class="data-table">
                         <thead><tr><th scope="col">{{ tr("Version") }}</th><th scope="col">{{ tr("En vigueur le") }}</th><th scope="col">{{ tr("Ce qui change") }}</th></tr></thead>
                         <tbody>
-                        {% for v in versions %}
+                        {% for v in versions[:2] %}
                             <tr><td><strong>v{{ v.version }}</strong></td><td>{{ fmt_date(v.effective_from[:10]) }}</td><td>{{ v.note or '' }}</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>
                 </div>
+                {% if versions|length > 2 %}
+                <details class="methode__plus"><summary>{{ tr("Voir les") }} {{ versions|length - 2 }} {{ tr("versions précédentes") }}</summary>
+                <div class="methode__tableau"><table class="data-table"><tbody>
+                    {% for v in versions[2:] %}<tr><td><strong>v{{ v.version }}</strong></td><td>{{ fmt_date(v.effective_from[:10]) }}</td><td>{{ v.note or '' }}</td></tr>{% endfor %}
+                </tbody></table></div>
+                </details>
+                {% endif %}
                 {% if corrections %}
                 <h3 class="methode__h3">{{ t('methodology.corrections_title') }}</h3>
-                <ul class="apropos__liste">
-                    {% for c in corrections %}
-                        <li>{{ c.chart_name }} {{ c.country_code }} {{ c.period_key }}, {{ fmt_date(c.corrected_at[:10]) }} : {{ c.correction_note }}</li>
-                    {% endfor %}
-                </ul>
+                {%- macro correction(c) %}<li>{{ c.chart_name }} {{ c.country_code }} {{ c.period_key }}, {{ fmt_date(c.corrected_at[:10]) }} : {{ c.correction_note }}</li>{% endmacro %}
+                <ul class="apropos__liste">{% for c in corrections[:5] %}{{ correction(c) }}{% endfor %}</ul>
+                {% if corrections|length > 5 %}
+                <details class="methode__plus"><summary>{{ tr("Voir les") }} {{ corrections|length - 5 }} {{ tr("autres corrections") }}</summary>
+                    <ul class="apropos__liste">{% for c in corrections[5:] %}{{ correction(c) }}{% endfor %}</ul>
+                </details>
+                {% endif %}
                 {% endif %}
             </section>
 

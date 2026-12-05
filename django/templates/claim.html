@@ -16,6 +16,7 @@
         </div>
     </section>
 
+    <div class="rev-corps">
     <form method="post" action="{{ path('artiste/' ~ artist.slug ~ '/revendiquer') }}" class="form rev-form" enctype="multipart/form-data" novalidate>
         {{ csrf_field() }}
         <div class="hp" aria-hidden="true"><label>{{ tr("Site web") }} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -62,4 +63,21 @@
             <p class="fineprint">{{ tr("Vos coordonnées servent à traiter cette demande et, seulement si vous cochez la case ci-dessus, à vous envoyer nos offres (") }}<a href="{{ path('confidentialite') }}">{{ tr("confidentialité") }}</a>). {{ tr("Les positions et les chiffres ne se modifient jamais à la demande : ils viennent des plateformes et de la") }} <a href="{{ path('methodologie') }}">{{ tr("méthodologie publique") }}</a>.</p>
         </div>
     </form>
+    <aside class="rev-panneau" aria-label="{{ tr("Ce que vous obtenez") }}">
+        <p class="rev-panneau__sur">{{ tr("Aperçu de votre fiche") }}</p>
+        <div class="rev-apercu">
+            {% if artist.image_url %}<img src="{{ artist.image_url }}" alt="" width="72" height="72">{% else %}<span class="cover__initials">{{ initials(artist.name) }}</span>{% endif %}
+            <div><b>{{ artist.name }} <span class="verifie verifie--apercu" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12.00 1.70 L14.20 3.79 L17.15 3.08 L18.01 5.99 L20.92 6.85 L20.21 9.80 L22.30 12.00 L20.21 14.20 L20.92 17.15 L18.01 18.01 L17.15 20.92 L14.20 20.21 L12.00 22.30 L9.80 20.21 L6.85 20.92 L5.99 18.01 L3.08 17.15 L3.79 14.20 L1.70 12.00 L3.79 9.80 L3.08 6.85 L5.99 5.99 L6.85 3.08 L9.80 3.79Z"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M7.2 12.4l3.2 3.2 6.4-6.6"/></svg></span></b>
+            <small>{{ tr("Artiste vérifié par Cauri Charts") }}</small></div>
+        </div>
+        <h2>{{ tr("Ce que vous obtenez") }}</h2>
+        <ul class="rev-avantages">
+            <li><span>✓</span><div><strong>{{ tr("La coche violette") }}</strong> {{ tr("à côté de votre nom, sur tout le site.") }}</div></li>
+            <li><span>✓</span><div><strong>{{ tr("Vos statistiques") }}</strong> {{ tr("pays par pays et plateforme par plateforme.") }}</div></li>
+            <li><span>✓</span><div><strong>{{ tr("Une fiche à jour") }}</strong> {{ tr("photo, biographie, pays et liens officiels corrigés.") }}</div></li>
+            <li><span>✓</span><div><strong>{{ tr("Votre prochaine sortie") }}</strong> {{ tr("mise en avant.") }}</div></li>
+        </ul>
+        <p class="rev-panneau__gratuit">{{ tr("Gratuit, sans limite de durée.") }}</p>
+    </aside>
+    </div>
 </div>

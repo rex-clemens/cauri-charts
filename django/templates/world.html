@@ -1,57 +1,74 @@
-{#- Les artistes d’Afrique de l’Ouest les plus écoutés sur Spotify : nos relevés de la semaine (auditeurs mensuels, hausse,
-    1re ville d’écoute), complétés par Kworb pour le top mondial ; filtre par pays. -#}
-<div class="wrap world-page">
-    <p class="eyebrow">{{ tr("Classements") }}</p>
-    <h1>{{ tr("Les plus écoutés sur Spotify") }}</h1>
-    <p class="lead">{{ tr("Les artistes d’Afrique de l’Ouest qui comptent le plus d’auditeurs chaque mois sur Spotify, et ceux qui en gagnent
-        le plus cette semaine. Chiffres publics de Spotify, relevés chaque semaine : aucun chiffre n’est estimé.") }}</p>
+{#- Les artistes d’Afrique de l’Ouest les plus écoutés sur Spotify (refonte du 05/12/2026) : bandeau avec la mascotte,
+    hausses de la semaine en cartes photo, podium du Top 3, puis le classement en lignes lisibles ; filtre par pays. -#}
+{%- macro variation(v) -%}
+{%- if v %}<span class="mo-var {{ 'mo-var--up' if v > 0 else 'mo-var--down' }}">{{ '▲ +' if v > 0 else '▼ ' }}{{ fmt_number(v) }}</span>{% endif -%}
+{%- endmacro -%}
+<div class="mo">
+    <header class="mo-hero">
+        <div class="mo-hero__texte">
+            <p class="mo-hero__sur"><span class="mo-pastille"></span>{{ tr("Classements") }} · Spotify</p>
+            <h1>{{ tr("Les plus écoutés sur Spotify") }}</h1>
+            <p>{{ tr("Les artistes d’Afrique de l’Ouest qui comptent le plus d’auditeurs chaque mois sur Spotify, et ceux qui en gagnent
+                le plus cette semaine. Chiffres publics de Spotify, relevés chaque semaine : aucun chiffre n’est estimé.") }}</p>
+        </div>
+        <img class="mo-hero__mascotte" src="{{ asset('img/mascotte/presente.webp') }}" alt="" width="400" height="800">
+    </header>
 
     {% if pays %}
-    <nav class="chips" aria-label="{{ tr("Pays") }}">
-        <a class="chip" href="{{ path('les-plus-ecoutes-dans-le-monde') }}" {{ Markup('aria-current="page"') if not paysChoisi }}>{{ tr("Tous") }}</a>
+    <nav class="mo-pays" aria-label="{{ tr("Pays") }}">
+        <a href="{{ path('les-plus-ecoutes-dans-le-monde') }}" {{ Markup('aria-current="page"') if not paysChoisi }}>{{ tr("Tous") }}</a>
         {% for c in pays %}
-        <a class="chip" href="{{ path('les-plus-ecoutes-dans-le-monde', {'pays': c}) }}" {{ Markup('aria-current="page"') if c == paysChoisi }}>{{ flag(c, 14) }} {{ country_name(c) }}</a>
+        <a href="{{ path('les-plus-ecoutes-dans-le-monde', {'pays': c}) }}" {{ Markup('aria-current="page"') if c == paysChoisi }}>{{ flag(c, 14) }} {{ country_name(c) }}</a>
         {% endfor %}
     </nav>
     {% endif %}
 
     {% if hausses %}
-    <section class="spotify-hausses" aria-labelledby="hausses-titre">
-        <img class="spotify-hausses__mascotte" src="{{ asset('img/mascotte/presente.webp') }}" alt="" width="400" height="800" loading="lazy">
-        <h2 id="hausses-titre" class="section-title">{{ tr("Les plus fortes hausses de la semaine") }}</h2>
-        <ol class="spotify-hausses__liste">
+    <section class="mo-bloc" aria-labelledby="hausses-titre">
+        <h2 id="hausses-titre">{{ tr("Les plus fortes hausses de la semaine") }}</h2>
+        <ol class="mo-hausses">
             {% for a in hausses %}
-            <li><a href="{{ path('artiste/' ~ a.slug) }}">{{ flag(a.country, 14) if a.country }}{{ a.name }}{{ verifie(a.slug, 13) }}</a>
-                <strong>+{{ fmt_number(a.evolution) }}</strong> <small>{{ tr("auditeurs") }}</small></li>
+            <li><a href="{{ path('artiste/' ~ a.slug) }}">
+                <span class="mo-hausses__photo">{% if a.image_url %}<img src="{{ a.image_url }}" alt="" loading="lazy" width="200" height="200">{% else %}<span class="cover__initials">{{ initials(a.name) }}</span>{% endif %}<b>{{ loop.index }}</b></span>
+                <span class="mo-hausses__nom">{{ a.name }}{{ verifie(a.slug, 14) }}</span>
+                <span class="mo-hausses__pays">{{ flag(a.country, 12) if a.country }} {{ country_name(a.country) if a.country }}</span>
+                <span class="mo-var mo-var--up">▲ +{{ fmt_number(a.evolution) }}</span>
+            </a></li>
             {% endfor %}
         </ol>
     </section>
     {% endif %}
 
     {% if rows %}
-    <section class="hot-artists" aria-label="{{ tr("Classement des auditeurs mensuels") }}">
-        <ul class="hot-artists__grid">
-            {% for a in rows %}
-            <li>
-                <a class="hot-artist" href="{{ path('artiste/' ~ a.slug) }}">
-                    <span class="hot-artist__photo">
-                        {% if a.image_url %}<img src="{{ a.image_url }}" alt="" loading="lazy" width="160" height="160">
-                        {% else %}<span class="cover__initials">{{ initials(a.name) }}</span>{% endif %}
-                        {% if a.country %}<span class="hot-artist__flag">{{ flag(a.country, 14) }}</span>{% endif %}
-                    </span>
-                    <span class="hot-artist__name">N°{{ loop.index }} · {{ a.name }}{{ verifie(a.slug, 15) }}</span>
-                    <span class="hot-artist__meta">{{ fmt_number(a.auditeurs) }} auditeurs par mois
-                        {% if a.evolution %}<br><span class="{{ 'hausse' if a.evolution > 0 else 'baisse' }}">{{ '+' if a.evolution > 0 }}{{ fmt_number(a.evolution) }} en une semaine</span>{% endif %}
-                        {% if a.ville %}<br>1re ville : {{ a.ville.ville }}{% endif %}
-                        {% if a.rang %}<br>rang mondial : {{ a.rang }}{% endif %}</span>
-                </a>
-            </li>
+    <section class="mo-bloc" aria-labelledby="classement-titre">
+        <h2 id="classement-titre">{{ tr("Classement des auditeurs mensuels") }}</h2>
+        <ol class="mo-podium">
+            {% for a in rows[:3] %}
+            <li class="mo-podium__place mo-podium__place--{{ loop.index }}"><a href="{{ path('artiste/' ~ a.slug) }}">
+                <span class="mo-podium__photo">{% if a.image_url %}<img src="{{ a.image_url }}" alt="" width="320" height="320">{% else %}<span class="cover__initials">{{ initials(a.name) }}</span>{% endif %}<b>N°{{ loop.index }}</b></span>
+                <span class="mo-podium__nom">{{ a.name }}{{ verifie(a.slug, 18) }}</span>
+                <span class="mo-podium__pays">{{ flag(a.country, 13) if a.country }} {{ country_name(a.country) if a.country }}</span>
+                <span class="mo-podium__chiffre"><strong>{{ fmt_court(a.auditeurs) }}</strong> {{ tr("auditeurs par mois") }}</span>
+                {{ variation(a.evolution) }}
+            </a></li>
             {% endfor %}
-        </ul>
+        </ol>
+        <ol class="mo-liste" start="4">
+            {% for a in rows[3:] %}
+            <li><a href="{{ path('artiste/' ~ a.slug) }}">
+                <span class="mo-liste__rang">{{ loop.index + 3 }}</span>
+                <span class="mo-liste__photo">{% if a.image_url %}<img src="{{ a.image_url }}" alt="" loading="lazy" width="96" height="96">{% else %}<span class="cover__initials">{{ initials(a.name) }}</span>{% endif %}</span>
+                <span class="mo-liste__qui"><b>{{ a.name }}{{ verifie(a.slug, 14) }}</b>
+                    <small>{{ flag(a.country, 12) if a.country }} {{ country_name(a.country) if a.country }}{% if a.ville %} · {{ tr("1re ville") }} : {{ a.ville.ville }}{% endif %}{% if a.rang %} · {{ tr("rang mondial") }} {{ a.rang }}{% endif %}</small></span>
+                <span class="mo-liste__chiffre"><strong>{{ fmt_court(a.auditeurs) }}</strong><small>{{ tr("auditeurs") }}</small></span>
+                <span class="mo-liste__var">{{ variation(a.evolution) }}</span>
+            </a></li>
+            {% endfor %}
+        </ol>
     </section>
     {% else %}
     <p class="empty">{{ tr("Pas encore de relevé Spotify pour ce pays.") }}</p>
     {% endif %}
-    <p class="news-page__note">Source : Spotify, auditeurs mensuels (28 derniers jours), chiffres publics relevés chaque semaine pour les
+    <p class="mo-source">Source : Spotify, auditeurs mensuels (28 derniers jours), chiffres publics relevés chaque semaine pour les
         artistes qui font l’actualité, et par Kworb pour le top mondial. Seuls les artistes suivis par {{ brand() }} sont listés.</p>
 </div>
