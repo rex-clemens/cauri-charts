@@ -172,3 +172,21 @@ style="border:2px solid {LIGNE};border-radius:16px"><tr><td style="padding:18px 
                        *[f"{x['name_en'] if en else x['name_fr']} : {x['title']} — {x['artiste']}" for x in n1], "",
                        f"{cad_titre} : {lien_cadeaux}", "", lien])
     return sujet, texte, coquille(contenu, apercu, en, stop)
+
+
+def desinscription(lien: str, en: bool) -> tuple[str, str, str]:
+    """(sujet, texte, html) de l'e-mail envoyé depuis la page « Se désabonner »."""
+    if en:
+        sujet, titre = "Unsubscribe from the Cauri Charts newsletter", "Unsubscribe"
+        intro = "You asked to stop receiving the Cauri Charts newsletter. Click the button below to confirm."
+        bouton, ignore = "Unsubscribe", "If you did not ask for this, ignore this email: you will stay subscribed."
+    else:
+        sujet, titre = "Se désabonner de la newsletter Cauri Charts", "Se désabonner"
+        intro = "Vous avez demandé à ne plus recevoir la newsletter Cauri Charts. Cliquez sur le bouton ci-dessous pour confirmer."
+        bouton, ignore = "Me désabonner", "Si vous n’avez rien demandé, ignorez ce message : vous restez abonné."
+    contenu = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:34px 32px 30px">
+<h1 style="margin:0 0 12px;font-family:Georgia,serif;font-size:28px;line-height:34px;color:{ENCRE}">{_e(titre)}</h1>
+<p style="margin:0 0 24px;font-family:{POLICE};font-size:16px;line-height:25px;color:{ENCRE}">{_e(intro)}</p>
+{_bouton(lien, bouton, NUIT)}
+<p style="margin:22px 0 0;font-family:{POLICE};font-size:13px;line-height:20px;color:{GRIS}">{_e(ignore)}</p></td></tr></table>"""
+    return sujet, f"{titre}\n\n{intro}\n\n{bouton} : {lien}\n\n{ignore}", coquille(contenu, intro, en)

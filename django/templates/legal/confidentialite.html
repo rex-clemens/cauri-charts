@@ -39,9 +39,9 @@
         </tr>
         <tr>
             <td>{{ tr("Newsletter (bas de page ou fenêtre de la mascotte)") }}</td>
-            <td>{{ tr("E-mail, langue, endroit de l'inscription, dates d'inscription, de confirmation et de dernier envoi, empreinte chiffrée de l'adresse IP") }}</td>
+            <td>{{ tr("E-mail, langue, endroit de l'inscription, dates d'inscription, de confirmation, de dernier envoi et de dernière demande de désinscription, empreinte chiffrée de l'adresse IP") }}</td>
             <td>{{ tr("Envoyer chaque vendredi les classements, les fonds d'écran offerts et les offres réservées aux abonnés (votre consentement, confirmé par un clic dans un e-mail) ; limiter les abus (intérêt légitime)") }}</td>
-            <td>{{ tr("Jusqu'à votre désinscription (un clic en bas de chaque lettre). Adresse effacée") }} {{ r.newsletter|int }} {{ tr("mois après la désinscription, ou après l'inscription si elle n'a jamais été confirmée.") }}</td>
+            <td>{{ tr("Jusqu'à votre désinscription (lien en bas de chaque lettre, ou page « Se désabonner » en bas du site). Adresse effacée") }} {{ r.newsletter|int }} {{ tr("mois après la désinscription, ou après l'inscription si elle n'a jamais été confirmée.") }}</td>
         </tr>
         <tr>
             <td>{{ tr("Fiches artistes et titres") }}</td>
@@ -66,8 +66,8 @@
 <table class="data-table">
     <thead><tr><th>{{ tr("Prestataire") }}</th><th>{{ tr("Rôle") }}</th><th>{{ tr("Lieu") }}</th></tr></thead>
     <tbody>
-        <tr><td>{{ tr("Vercel Inc.") }}</td><td>{{ tr("Hébergement du site et des fichiers envoyés (captures, images)") }}</td><td>{{ tr("Union européenne (Francfort, Paris) ; société établie aux États-Unis") }}</td></tr>
-        <tr><td>{{ tr("Neon Inc.") }}</td><td>{{ tr("Base de données") }}</td><td>{{ tr("Union européenne (Francfort)") }}</td></tr>
+        <tr><td>{{ tr("Hetzner Online GmbH") }}</td><td>{{ tr("Hébergement du site, de la base de données et des fichiers envoyés (captures, images)") }}</td><td>{{ tr("Union européenne (Helsinki, Finlande) ; société établie en Allemagne") }}</td></tr>
+        <tr><td>{{ tr("Vercel Inc.") }}</td><td>{{ tr("Stockage d'une partie des images publiques (visuels des publications), en cours de transfert vers notre serveur") }}</td><td>{{ tr("Union européenne (Paris) ; société établie aux États-Unis") }}</td></tr>
         <tr><td>{{ tr("GitHub Inc.") }}</td><td>{{ tr("Tâches automatiques quotidiennes (calcul des classements, relevés)") }}</td><td>{{ tr("États-Unis") }}</td></tr>
         <tr><td>{{ tr("Google (Gemini) et Groq") }}</td><td>{{ tr("Rédaction assistée des posts et classement des artistes par pays : ces services ne reçoivent que des données publiques (classements, noms d'artistes), jamais de données personnelles") }}</td><td>{{ tr("États-Unis") }}</td></tr>
     </tbody>
@@ -81,7 +81,7 @@
 <p>{{ tr("Lorsqu'un artiste est mentionné ou invité en collaboration sur une publication, nous utilisons seulement le nom public de son compte, tel qu'il apparaît sur la plateforme.") }}</p>
 
 <h2>{{ tr("Où sont stockées les données") }}</h2>
-<p>{{ tr("Les données sont stockées dans l'Union européenne : base de données à Francfort (Allemagne), fichiers envoyés à Paris (France), chez les prestataires indiqués ci-dessus et dans les") }} <a href="{{ path('mentions-legales') }}">{{ tr("mentions légales") }}</a>.</p>
+<p>{{ tr("Les données sont stockées dans l'Union européenne : site, base de données et fichiers envoyés à Helsinki (Finlande), chez les prestataires indiqués ci-dessus et dans les") }} <a href="{{ path('mentions-legales') }}">{{ tr("mentions légales") }}</a>.</p>
 <p>{{ tr("Vercel et GitHub sont des sociétés établies aux États-Unis et peuvent accéder aux données pour assurer leur service. Ces transferts hors de l'Union européenne sont encadrés par les garanties prévues dans leurs accords de traitement des données (clauses contractuelles types de la Commission européenne).") }}</p>
 
 <h2>{{ tr("Vos droits") }}</h2>

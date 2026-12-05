@@ -49,3 +49,14 @@ def test_e_mail_de_confirmation():
     sujet, texte, html = L.confirmation("https://x.test/newsletter/confirmer/J", False)
     assert "https://x.test/newsletter/confirmer/J" in html and "https://x.test/newsletter/confirmer/J" in texte
     assert sujet.startswith("Confirmez")
+
+
+def test_e_mail_de_desinscription():
+    sujet, texte, html = L.desinscription("https://x.test/newsletter/desinscription/J", True)
+    assert "https://x.test/newsletter/desinscription/J" in html and "https://x.test/newsletter/desinscription/J" in texte
+    assert sujet.startswith("Unsubscribe")
+
+
+def test_demande_de_desinscription_adresse_invalide():
+    from core.services import newsletter as N
+    assert N.demander_desinscription("pas-une-adresse") == "invalide"   # refusé avant toute lecture de la base

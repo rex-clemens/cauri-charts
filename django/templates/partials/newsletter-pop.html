@@ -28,8 +28,17 @@
            data-ok="{{ tr('C’est presque fini : confirmez votre inscription dans l’e-mail que nous venons de vous envoyer.') }}"
            data-deja="{{ tr('Cette adresse est déjà inscrite. Merci !') }}"
            data-err="{{ tr('Adresse invalide ou trop d’essais : vérifiez et réessayez.') }}"></p>
-        <p class="nl-pop__legal">{{ tr("Gratuit, sans publicité, désinscription en un clic.") }}
-            <a href="{{ path('confidentialite') }}">{{ tr("Confidentialité") }}</a> · <a href="{{ path('cookies') }}">{{ tr("Cookies") }}</a> · <a href="{{ path('conditions') }}">{{ tr("Conditions") }}</a></p>
-        <button type="button" class="nl-pop__non" data-nl-fermer>{{ tr("Non merci") }}</button>
+        <div class="nl-pop__pied">
+            <div class="nl-pop__infos">
+                <p class="nl-pop__legal">{{ tr("Gratuit, sans publicité, désinscription en un clic.") }}</p>
+                <p class="nl-pop__liens">
+                    <a href="{{ path('confidentialite') }}">{{ tr("Confidentialité") }}</a>
+                    <a href="{{ path('cookies') }}">{{ tr("Cookies") }}</a>
+                    <a href="{{ path('conditions') }}">{{ tr("Conditions") }}</a>
+                    <a href="{{ path('newsletter/se-desabonner') }}">{{ tr("Se désabonner") }}</a>
+                </p>
+            </div>
+            <button type="button" class="nl-pop__non" data-nl-fermer data-continuer="{{ tr('Continuer sur le site') }}">{{ tr("Non merci") }}</button>
+        </div>
     </div>
 </dialog>

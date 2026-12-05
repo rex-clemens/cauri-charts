@@ -5,7 +5,7 @@
 <p>{{ tr("Contact :") }} <a href="{{ path('contact') }}">{{ tr("formulaire de contact") }}</a>{{ ' ou ' ~ config('app.contact_email') if config('app.contact_email') }}.</p>
 
 <h2>{{ tr("Hébergement") }}</h2>
-<p>Le site est hébergé par {{ legal('host_name') }}, {{ legal('host_address') }} ({{ legal('host_contact') }}). Les pages sont servies depuis l'Union européenne (Francfort) et le réseau mondial de Vercel. La base de données est hébergée par Neon Inc. dans l'Union européenne (Francfort, Allemagne).</p>
+<p>Le site est hébergé par {{ legal('host_name') }}, {{ legal('host_address') }} ({{ legal('host_contact') }}). Le serveur du site et sa base de données sont situés dans l'Union européenne, au centre de données Hetzner d'Helsinki (Finlande).</p>
 
 <h2>Lien avec le label {{ config('app.group_label.name') }}</h2>
 <p>{{ brand() }} est un média distinct du label {{ config('app.group_label.name') }}, au sein du même groupe. Les artistes du label portent un badge visible et suivent exactement les mêmes règles de calcul. Le détail figure sur la page <a href="{{ path('methodologie') }}#independance">{{ tr("Méthodologie") }}</a>.</p>

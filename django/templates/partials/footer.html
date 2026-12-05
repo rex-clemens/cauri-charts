@@ -29,7 +29,7 @@
                    data-ok="{{ tr("C’est presque fini : confirmez votre inscription dans l’e-mail que nous venons de vous envoyer.") }}"
                    data-deja="{{ tr("Cette adresse est déjà inscrite. Merci !") }}"
                    data-err="{{ tr("Adresse invalide ou trop d’essais : vérifiez et réessayez.") }}"></p>
-                <small>{{ tr("En vous inscrivant, vous acceptez de recevoir notre newsletter.") }} <a href="{{ path('confidentialite') }}">{{ tr("Confidentialité") }}</a></small>
+                <small>{{ tr("En vous inscrivant, vous acceptez de recevoir notre newsletter.") }} <a href="{{ path('confidentialite') }}">{{ tr("Confidentialité") }}</a> · <a href="{{ path('newsletter/se-desabonner') }}">{{ tr("Se désabonner") }}</a></small>
             </form>
         </div>
 

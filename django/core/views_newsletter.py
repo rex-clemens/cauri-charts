@@ -31,9 +31,11 @@ def inscrire(request):
     return resp
 
 
-def _page(request, titre: str, texte: str, cadeaux: str = "", abonne: bool = False) -> HttpResponse:
+def _page(request, titre: str, texte: str, cadeaux: str = "", abonne: bool = False, confirmer_desabo: str = "",
+          formulaire: bool = False) -> HttpResponse:
     use_locale(request)
     resp = render(request, "newsletter", {"titre": titre, "texte": texte, "robots": "noindex", "cadeaux": cadeaux, "nl_abonne": abonne,
+                                          "confirmer_desabo": confirmer_desabo, "formulaire": formulaire,
                                           "meta": {"title": titre + " · Cauri Charts"}})
     resp["Cache-Control"] = "no-store"
     return resp
@@ -51,7 +53,16 @@ def confirmer(request, jeton: str):
 
 @csrf_exempt   # désinscription en un clic : la messagerie envoie un POST sans jeton CSRF (List-Unsubscribe-Post)
 def desinscrire(request, jeton: str):
+    """GET (lien d'un e-mail) : page de confirmation, car les messageries ouvrent les liens pour les vérifier et
+    désinscriraient les gens à leur insu. POST (bouton de la page, ou désinscription en un clic de la messagerie) : fait."""
     use_locale(request)
+    if request.method != "POST":
+        ligne = newsletter.abonne(jeton)
+        if not ligne:
+            return _page(request, tr("Vous n’êtes plus abonné"), tr("Cette adresse ne reçoit pas la newsletter, ou le lien n’est plus valable."))
+        return _page(request, tr("Se désabonner de la newsletter ?"),
+                     tr("Vous ne recevrez plus les classements du vendredi ni les cadeaux réservés aux abonnés."),
+                     confirmer_desabo=f"{_prefixe()}/newsletter/desinscription/{jeton}")
     newsletter.desinscrire(jeton)
     return _page(request, tr("Désinscription enregistrée"), tr("Vous ne recevrez plus la newsletter. Vous pouvez vous réinscrire à tout moment."))
 
@@ -76,7 +87,7 @@ def cadeaux(request, jeton: str):
             fonds.append({"titre": (x["name_en"] if locale() == "en" else x["name_fr"]), "sous": f"{x['title']} — {x['artiste']}",
                           "url": f"{base}/{x['code'].lower()}.jpg"})
     resp = render(request, "cadeaux", {"fonds": fonds, "semaine": d["semaine"] if d else None, "offres": newsletter.offres(),
-                                       "robots": "noindex", "nl_abonne": True,
+                                       "robots": "noindex", "nl_abonne": True, "desabo": f"{_prefixe()}/newsletter/desinscription/{jeton}",
                                        "meta": {"title": tr("Vos cadeaux") + " · Cauri Charts"}})
     resp["Cache-Control"] = "no-store"
     resp["X-Robots-Tag"] = "noindex"
@@ -115,4 +126,26 @@ def fond(request, jeton: str, code: str):
     resp["Content-Disposition"] = f'attachment; filename="cauri-charts-{code}-{d["semaine"].lower()}.jpg"'
     resp["Cache-Control"] = "private, max-age=86400"
     resp["X-Robots-Tag"] = "noindex"
+    return resp
+
+
+def se_desabonner(request):
+    """Page « Se désabonner » du bas de page : l'adresse reçoit un lien de désinscription."""
+    return _page(request, tr("Se désabonner de la newsletter"),
+                 tr("Indiquez votre adresse e-mail : nous vous envoyons un lien pour confirmer la désinscription. Vous pouvez aussi utiliser le lien « Se désabonner » en bas de chaque lettre."),
+                 formulaire=True)
+
+
+@csrf_exempt
+def demander_desinscription(request):
+    """POST {email, site} : envoie le lien de désinscription (réponse identique, inscrit ou non)."""
+    if request.method != "POST":
+        return JsonResponse({"erreur": "méthode"}, status=405)
+    try:
+        c = json.loads(request.body or b"{}")
+    except ValueError:
+        c = {}
+    r = "ok" if c.get("site") else newsletter.demander_desinscription(str(c.get("email") or ""))
+    resp = JsonResponse({"statut": r}, status=200 if r == "ok" else 400)
+    resp["Cache-Control"] = "no-store"
     return resp

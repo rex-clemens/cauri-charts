@@ -1,7 +1,27 @@
-{#- Pages de la newsletter : confirmation et désinscription (06/11/2026) ; lien vers les cadeaux après confirmation (05/12/2026) -#}
+{#- Pages de la newsletter : confirmation, désinscription (06/11/2026) ; cadeaux, confirmation de la désinscription et
+    page « Se désabonner » avec envoi du lien (05/12/2026) -#}
 <article class="prose">
     <p class="eyebrow">{{ tr("Newsletter") }}</p>
     <h1>{{ titre }}</h1>
     <p class="lead">{{ texte }}</p>
+    {% if confirmer_desabo %}
+    <form method="post" action="{{ confirmer_desabo }}" class="nl-desabo">
+        <button type="submit" class="button">{{ tr("Oui, me désabonner") }}</button>
+        <a class="button button--ghost" href="{{ path('/') }}">{{ tr("Non, je reste abonné") }}</a>
+    </form>
+    {% elif formulaire %}
+    <form class="nl-desabo" data-nl-desabo novalidate>
+        <label for="nld-email">{{ tr("Votre adresse e-mail") }}</label>
+        <div class="nl-desabo__champ">
+            <input id="nld-email" type="email" name="email" required autocomplete="email" placeholder="{{ tr('Votre adresse e-mail') }}">
+            <input type="text" name="site" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
+            <button type="submit" class="button">{{ tr("Recevoir le lien de désinscription") }}</button>
+        </div>
+        <p class="nl-desabo__msg" role="status" aria-live="polite"
+           data-ok="{{ tr('Si cette adresse est abonnée, un e-mail avec le lien de désinscription vient de lui être envoyé.') }}"
+           data-err="{{ tr('Adresse invalide : vérifiez et réessayez.') }}"></p>
+    </form>
+    {% else %}
     <p>{% if cadeaux %}<a class="button" href="{{ cadeaux }}">{{ tr("Voir mes cadeaux") }}</a> {% endif %}<a class="button{{ ' button--ghost' if cadeaux else '' }}" href="{{ path('/') }}">{{ tr("Voir les classements") }}</a></p>
+    {% endif %}
 </article>

@@ -136,7 +136,12 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         msg.textContent = d.statut === 'ok' ? msg.dataset.ok : d.statut === 'deja' ? msg.dataset.deja : msg.dataset.err;
-        if (d.statut === 'ok' || d.statut === 'deja') { ecrire('cc_nl', 'abonne'); dlg.classList.add('est-inscrit'); }
+        if (d.statut === 'ok' || d.statut === 'deja') {
+          ecrire('cc_nl', 'abonne');
+          dlg.classList.add('est-inscrit');
+          var suite = dlg.querySelector('.nl-pop__non');   // « Non merci » devient « Continuer sur le site »
+          if (suite) { suite.textContent = suite.dataset.continuer; suite.focus(); }
+        }
       })
       .catch(function () { msg.textContent = msg.dataset.err; })
       .then(function () { b.disabled = false; });
@@ -208,3 +213,20 @@
 
 /* Listes : un menu de tri envoie le formulaire dès qu'on le change (07/11/2026) */
 document.querySelectorAll('select[data-auto-submit]').forEach(function (s) { s.addEventListener('change', function () { s.form.submit(); }); });
+
+/* Page « Se désabonner » (05/12/2026) : envoie le lien de désinscription à l'adresse saisie */
+(function () {
+  var f = document.querySelector('[data-nl-desabo]');
+  if (!f) return;
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = f.querySelector('.nl-desabo__msg'), b = f.querySelector('button');
+    b.disabled = true;
+    fetch('/api/newsletter/desabonnement', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email: f.email.value, site: f.site.value})})
+      .then(function (r) { return r.json(); })
+      .then(function (d) { msg.textContent = d.statut === 'ok' ? msg.dataset.ok : msg.dataset.err; })
+      .catch(function () { msg.textContent = msg.dataset.err; })
+      .then(function () { b.disabled = false; });
+  });
+})();

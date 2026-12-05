@@ -21,6 +21,7 @@ def table() -> None:
               langue VARCHAR(2) NOT NULL DEFAULT 'fr', statut VARCHAR(12) NOT NULL DEFAULT 'attente', jeton VARCHAR(64) NOT NULL,
               source VARCHAR(40) NULL, ip_hash VARCHAR(64) NULL, cree_le TIMESTAMPTZ DEFAULT NOW(), confirme_le TIMESTAMPTZ NULL,
               desinscrit_le TIMESTAMPTZ NULL, derniere_lettre DATE NULL)""")
+    db.run("ALTER TABLE newsletter ADD COLUMN IF NOT EXISTS lien_desinscription_le TIMESTAMPTZ NULL")   # 05/12/2026
 
 
 def _base() -> str:
@@ -68,6 +69,25 @@ def desinscrire(jeton: str) -> dict | None:
     if ligne and ligne["statut"] != "desinscrit":
         db.run("UPDATE newsletter SET statut = 'desinscrit', desinscrit_le = NOW() WHERE id = ?", [ligne["id"]])
     return ligne
+
+
+def demander_desinscription(email: str) -> str:
+    """Envoie le lien de désinscription à une adresse abonnée (page « Se désabonner »). Réponse identique que l'adresse
+    soit inscrite ou non (personne ne peut savoir qui est abonné) ; un envoi par heure au plus pour une même adresse."""
+    email = (email or "").strip().lower()
+    if not EMAIL.match(email):
+        return "invalide"
+    table()
+    ligne = db.one("""SELECT id, langue, jeton FROM newsletter WHERE email = ? AND statut IN ('actif', 'attente')
+                      AND (lien_desinscription_le IS NULL OR lien_desinscription_le < NOW() - INTERVAL '1 hour')""", [email])
+    if ligne:
+        from core.services import lettre_html
+        en = ligne["langue"] == "en"
+        lien = f"{_base()}{'/en' if en else ''}/newsletter/desinscription/{ligne['jeton']}"
+        sujet, texte, html = lettre_html.desinscription(lien, en)
+        if mail.send_html(email, sujet, texte, html):
+            db.run("UPDATE newsletter SET lien_desinscription_le = NOW() WHERE id = ?", [ligne["id"]])
+    return "ok"
 
 
 def semaine_publiee() -> dict | None:
