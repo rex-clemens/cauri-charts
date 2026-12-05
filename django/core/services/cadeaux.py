@@ -187,6 +187,8 @@ def _gemini_image(parts: list) -> bytes | None:
                           json={"contents": [{"parts": parts}],
                                 "generationConfig": {"responseModalities": ["IMAGE"], "imageConfig": {"aspectRatio": "9:16"}}})
         r.raise_for_status()
+        from core.services import ia_budget
+        ia_budget.gemini_usage(r.json())
         morceaux = r.json()["candidates"][0]["content"]["parts"]
         return base64.b64decode(next(p["inlineData"]["data"] for p in morceaux if (p.get("inlineData") or {}).get("data")))
     except Exception as exc:  # noqa: BLE001 — l'IA d'image est un bonus : jamais d'échec de la lettre pour elle
@@ -245,6 +247,8 @@ def noter(jpeg: bytes, mascotte: bool = False) -> tuple:
                 derniere = f"HTTP {r.status_code}"
                 continue
             r.raise_for_status()
+            from core.services import ia_budget
+            ia_budget.gemini_usage(r.json())   # compté comme les autres appels Gemini
             texte = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
             avis = json.loads(texte[texte.index("{"):texte.rindex("}") + 1])
             note = max(0.0, min(10.0, float(avis["note"])))
