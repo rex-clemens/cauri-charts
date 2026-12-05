@@ -7,6 +7,7 @@ from django.http import Http404
 
 from core import db, repos
 from core.helpers import brand
+from core.i18n import locale
 from core.views import EMAIL_RE, flash, ip_hash, now_utc, redirect, render, req_str, use_locale
 
 ROLES = {"artiste": "L’artiste", "management": "Son management", "label": "Son label ou distributeur", "autre": "Autre (préciser)"}
@@ -69,12 +70,15 @@ def claim(request, slug: str):
         offres.inscrit(old["email"], old["name"], int(artist["id"]), "revendication", h)
     from core import mail
     mail.notify_admin(f"Revendication : {artist['name']}", f"De : {old['name']} <{old['email']}>\n\n{body}", old["email"])
-    mail.send(old["email"], f"{brand()} : votre code de vérification {code}",
-              f"Bonjour {old['name'][:60]},\n\nMerci, nous avons bien reçu votre demande pour la fiche de {artist['name']}.\n\n"
-              "Pour prouver que vous gérez bien l'artiste, publiez ce code sur un de ses comptes officiels "
-              f"(bio, story ou publication Instagram, TikTok ou Facebook) :\n\n    {code}\n\n"
-              "Dès que nous l'avons vu, le badge vérifié s'affiche sur la fiche, gratuitement. Vous pourrez retirer "
-              "le code ensuite. Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.")
+    # 06/12/2026 : e-mail mis en page (bandeau de la mascotte, carte de l'artiste avec photo, nom et badge, code en grand)
+    from core import verifies
+    from core.services import mail_revendication
+    objet, texte, html = mail_revendication.contenu(
+        old["name"].split()[0][:40] if old["name"].strip() else "", artist, code,
+        verifie=artist["slug"] in verifies.slugs(), langue="en" if locale() == "en" else "fr",
+        intro=(f"Thank you, we have received your request for {artist['name']}'s profile." if locale() == "en" else
+               f"Merci, nous avons bien reçu votre demande pour la fiche de {artist['name']}."))
+    mail.send_html(old["email"], f"{objet} ({code})", texte, html, reply_to="contact@cauricharts.com")
     flash(request, "success", f"Demande envoyée. Votre code de vérification : {code}. Publiez-le sur un compte officiel de "
                               "l'artiste (bio, story ou publication) : dès que nous l'avons vu, le badge vérifié s'affiche. "
                               "Le code vous est aussi envoyé par e-mail.")

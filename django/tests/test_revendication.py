@@ -13,7 +13,7 @@ def _poste(monkeypatch, donnees):
     monkeypatch.setattr(db, "value", lambda *a, **k: 0)
     monkeypatch.setattr(db, "insert", lambda *a, **k: 1)
     monkeypatch.setattr(offres, "inscrit", lambda *a, **k: appels["inscrit"].append(a))
-    monkeypatch.setattr(mail, "send", lambda *a, **k: appels["send"].append(a))
+    monkeypatch.setattr(mail, "send_html", lambda *a, **k: appels["send"].append(a))
     monkeypatch.setattr(mail, "notify_admin", lambda *a, **k: appels["admin"].append(a))
     base = {"name": "Équipe Didi B", "email": "equipe@example.com", "role": "management"}
     r = RequestFactory().post("/artiste/didi-b/revendiquer", {**base, **donnees})
