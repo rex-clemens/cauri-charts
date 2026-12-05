@@ -42,8 +42,8 @@
             {%- set href = n.source_url if external else path('actualites/' ~ n.slug) -%}
             <li class="news-thumb news-card--tone-{{ loop.index0 % 6 }}">
                 <a class="news-thumb__img" href="{{ href }}"{% if external %} target="_blank" rel="noopener noreferrer"{% endif %} tabindex="-1" aria-hidden="true">
-                    {% if n.image_path %}
-                        <img src="/{{ news_image(n.image_path) }}" alt="" width="72" height="54" loading="lazy">
+                    {% set v = news_visuel(n) %}{% if v %}
+                        <img src="{{ v }}" alt="" width="72" height="54" loading="lazy">
                     {% else %}
                         <span>{{ initials(n.source_name or brand()) }}</span>
                     {% endif %}

@@ -39,6 +39,44 @@ def news_image(image_path: str | None) -> str | None:
     return "media/" + image_path if image_path.startswith("social/") else "media/news/" + image_path.split("/")[-1]
 
 
+_ARTISTES_PHOTO = {"t": 0.0, "liste": []}
+
+
+def _photo_artiste_du_titre(titre: str) -> str | None:
+    """Photo du premier artiste nommé dans un titre d'actualité (mot entier), depuis notre base."""
+    import time
+    from core import db
+    if time.time() - _ARTISTES_PHOTO["t"] > 1800:
+        try:
+            rs = db.all("""SELECT name, image_url FROM artists WHERE image_url IS NOT NULL AND image_url <> ''
+                           AND LENGTH(name) >= 4 ORDER BY LENGTH(name) DESC""")
+            _ARTISTES_PHOTO["liste"] = [(re.compile(r"(?<![\w])" + re.escape(r["name"].lower()) + r"(?![\w])"), r["image_url"]) for r in rs]
+        except Exception:  # noqa: BLE001
+            _ARTISTES_PHOTO["liste"] = []
+        _ARTISTES_PHOTO["t"] = time.time()
+    bas = (titre or "").lower()
+    trouves = [(m.start(), -len(m.group(0)), img) for motif, img in _ARTISTES_PHOTO["liste"] for m in [motif.search(bas)] if m]
+    return min(trouves)[2] if trouves else None   # le premier artiste nommé dans le titre (le nom le plus long à égalité)
+
+
+def news_visuel(n: dict) -> str | None:
+    """Image à montrer pour une actualité (05/12/2026) : la sienne si elle est sur le serveur (ou en attente dans la
+    base), sinon la photo de l'artiste cité dans le titre, sinon None (la carte montre un panneau aux couleurs Cauri).
+    Les images des actus sont effacées au bout de 15 jours et celles d'avant le 05/12/2026 sont restées chez Vercel."""
+    from core import storage
+    chemin = news_image(n.get("image_path"))
+    if chemin:
+        if (storage.MEDIA / chemin[len("media/"):]).is_file():
+            return "/" + chemin
+        try:
+            from core import db
+            if db.value("SELECT 1 FROM medias_attente WHERE chemin = ?", [chemin]):
+                return "/" + chemin
+        except Exception:  # noqa: BLE001
+            pass
+    return _photo_artiste_du_titre(n.get("title") or "")
+
+
 def path(p: str = "/", query: dict | None = None) -> str:
     return "/" + p.lstrip("/") + _qs(query)
 

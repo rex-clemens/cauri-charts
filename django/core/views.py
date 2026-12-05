@@ -837,7 +837,9 @@ def news_item(request, slug: str):
         if m and repos.news_by_slug(f"cauri-matin-{m.group(1)}"):
             return redirect(path(f"actualites/cauri-matin-{m.group(1)}"), 301)
         raise Http404
-    image = url(news_image(item["image_path"])) if item.get("image_path") else None
+    from core.helpers import news_visuel
+    v = news_visuel(item)
+    image = (v if v.startswith("http") else url(v.lstrip("/"))) if v else None
     slides = edition_slides(item)
     if slides:
         image = og_image("edition", item["slug"])  # aperçu léger 1200 × 630 avec la une du numéro
@@ -998,7 +1000,9 @@ def sitemap(request):
         dated[u] = n["published_at"]
         imgs = [(sl, f"{n['title']} · page {i + 1}") for i, sl in enumerate(edition_slides(n))]
         if not imgs and n.get("image_path"):
-            imgs = [(url(news_image(n["image_path"])), n["title"])]
+            from core.helpers import news_visuel
+            v = news_visuel(n)
+            imgs = [(v if v.startswith("http") else url(v.lstrip("/")), n["title"])] if v else []
         if imgs:
             images[u] = imgs[:10]
     track_urls = []

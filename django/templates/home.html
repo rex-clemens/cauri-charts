@@ -84,7 +84,7 @@
         {% for n in homeNews[:8] %}
         <li>
             <a class="acc-news" href="{{ news_href(n) }}"{{ news_ext(n) }}>
-                <span class="acc-news__img">{% if n.image_path %}<img src="/{{ news_image(n.image_path) }}" alt="" loading="lazy" width="480" height="270">{% endif %}</span>
+                {% set v = news_visuel(n) %}<span class="acc-news__img{{ '' if v else ' sans-image' }}">{% if v %}<img src="{{ v }}" alt="" loading="lazy" width="480" height="270">{% else %}<span class="sans-image__txt">{{ t('news.cat_' ~ n.category) }}</span>{% endif %}</span>
                 <span class="une__meta"><span class="news-card__tag">{{ t('news.cat_' ~ n.category) }}</span> {{ fmt_date(n.published_at[:10], false) }}</span>
                 <span class="acc-news__title">{{ n.title }}</span>
             </a>

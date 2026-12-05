@@ -1679,3 +1679,10 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
     border-radius: 14px; background: rgba(255,255,255,.1); font-weight: 700; }
 .pied__lettre.est-abonne .pied__lettre-abonne::before { content: "✓"; width: 26px; height: 26px; flex: 0 0 auto; border-radius: 50%;
     display: grid; place-items: center; background: #22C55E; color: #fff; }
+
+/* 05/12/2026 : actualité sans image (images des actus gardées 15 jours) : panneau aux couleurs Cauri ; photos d'artiste carrées cadrées sur le visage */
+.acc-news__img img { object-position: center 28%; }
+.acc-news__img.sans-image { display: grid; place-items: center; position: relative;
+  background: radial-gradient(120% 90% at 85% 0%, rgba(139, 82, 255, .55), transparent 60%), radial-gradient(90% 80% at 0% 100%, rgba(47, 168, 255, .35), transparent 60%), #16132b; }
+.acc-news__img.sans-image::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 14px); }
+.sans-image__txt { position: relative; z-index: 1; font-family: var(--serif); font-size: 1.5rem; color: #fff; letter-spacing: .02em; }
