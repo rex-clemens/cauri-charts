@@ -60,6 +60,7 @@ def monde(request):
         try:   # 05/12/2026 : range sur le disque les médias déposés dans la base par GitHub Actions et le PC (Blob fermé)
             from core import storage
             storage.attente_vider(100)
+            storage.menage_disque()   # images des actualités et des posts : 15 jours, puis effacées
         except Exception:  # noqa: BLE001
             pass
         try:   # le vendredi soir, le classement part tout seul même si GitHub oublie sa tâche planifiée

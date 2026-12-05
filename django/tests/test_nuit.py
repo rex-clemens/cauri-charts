@@ -224,3 +224,27 @@ def test_blob_ferme_depose_dans_la_base_et_donne_l_adresse_du_site(monkeypatch):
     assert vus == [("media/social/a.jpg", b"x", "image/jpeg")]
     assert url.startswith("https://www.") and url.endswith("/media/social/a.jpg")
     assert storage.blob_public_url() == storage.site_url()
+
+
+def test_menage_disque_efface_les_images_passageres_de_plus_de_15_jours(monkeypatch, tmp_path):
+    """05/12/2026 : images des actualités et des posts gardées 15 jours ; archives 30 ; posts à venir et artistes jamais."""
+    import os
+    monkeypatch.setattr(storage, "MEDIA", tmp_path)
+    from core import db as _db
+    monkeypatch.setattr(_db, "all",
+                        lambda *a, **k: [{"image_square": "social/a-venir.jpg", "image_story": None, "video": None,
+                                          "carousel": '["a-venir-1.jpg"]'}])
+    now = 1_000_000_000.0
+    def fichier(chemin, jours):
+        f = tmp_path / chemin
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"x")
+        os.utime(f, (now - jours * 86400, now - jours * 86400))
+        return f
+    vieux, recent = fichier("social/vieux.jpg", 16), fichier("news/recent.jpg", 3)
+    episode, a_venir = fichier("social/cauri-raconte-x.mp4", 20), fichier("social/a-venir-1.jpg", 40)
+    artiste, news_vieux = fichier("artists/plans/p.jpg", 400), fichier("news/ancien.jpg", 90)
+    assert storage.menage_disque(now).startswith("2 ")
+    assert not vieux.exists() and not news_vieux.exists()
+    assert recent.exists() and episode.exists() and a_venir.exists() and artiste.exists()
+    assert storage.menage_disque(now + 60) == "déjà fait"

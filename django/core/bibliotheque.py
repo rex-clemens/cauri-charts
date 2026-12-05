@@ -117,6 +117,14 @@ def presents() -> set | None:
     """Noms des fichiers encore dans le stockage (media/social/), gardés 10 min. Jusqu'au 18/11/2026, le ménage de nuit
     effaçait les médias de plus de 7 jours : ces anciens posts n'ont plus d'image et ne sont pas montrés. None : pas de Blob."""
     import time
+    if storage.RETRAIT_BLOB:   # 05/12/2026 : les médias sont sur le disque du serveur (gardés 15 jours)
+        dossier = storage.MEDIA / "social"
+        if not dossier.is_dir():
+            return None
+        if _PRESENTS["noms"] is None or time.time() - _PRESENTS["t"] > 600:
+            _PRESENTS["noms"] = {f.name for f in dossier.iterdir()}
+            _PRESENTS["t"] = time.time()
+        return _PRESENTS["noms"]
     if not storage.blob_token():
         return None
     if _PRESENTS["noms"] is None or time.time() - _PRESENTS["t"] > 600:

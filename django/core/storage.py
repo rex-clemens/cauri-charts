@@ -4,6 +4,7 @@ En local : dossiers du dépôt (storage/uploads hors du dossier public, public/m
 Sur Vercel (disque en lecture seule) : Vercel Blob, activé dès que BLOB_READ_WRITE_TOKEN est défini.
 """
 import os
+import re
 import secrets
 import tempfile
 import time
@@ -93,6 +94,57 @@ def attente_vider(limite: int = 200) -> dict:
             ranges += 1
     jetes = db.run("DELETE FROM medias_attente WHERE chemin NOT LIKE 'media/%' AND cree_le < NOW() - INTERVAL '3 days'")
     return {"ranges": ranges, "jetes": jetes, "reste": int(db.value("SELECT COUNT(*) FROM medias_attente") or 0)}
+
+
+# 05/12/2026 (décision du fondateur) : les actualités passent, on ne garde pas leurs images. Sur le disque du serveur,
+# media/social et media/news sont vidés après JOURS_MEDIAS jours ; épisodes « Cauri raconte » et vidéos du Studio : 30 jours.
+# Photos d'artistes, distinctions, partenaires et magazines ne sont jamais touchés.
+JOURS_MEDIAS = 15
+JOURS_ARCHIVES = 30
+DOSSIERS_PASSAGERS = ("social", "news")
+
+
+def menage_disque(maintenant: float | None = None, toutes_les: int = 6 * 3600) -> str:
+    """Efface les médias passagers trop vieux (au plus une fois toutes les 6 h, appelé par le guet du serveur)."""
+    maintenant = maintenant or time.time()
+    marque = MEDIA / ".menage"
+    try:
+        if marque.is_file() and maintenant - marque.stat().st_mtime < toutes_les:
+            return "déjà fait"
+    except OSError:
+        pass
+    from core import db
+    try:   # visuels des posts pas encore publiés : jamais effacés
+        gardes = set()
+        for r in db.all("SELECT image_square, image_story, video, carousel FROM social_posts WHERE slot_date >= CURRENT_DATE - 1"):
+            gardes |= {Path(str(x)).name for x in (r["image_square"], r["image_story"], r["video"]) if x}
+            gardes |= set(re.findall(r"[\w.-]+\.(?:jpg|png|mp4)", r["carousel"] or ""))
+    except Exception:  # noqa: BLE001
+        gardes = None
+    if gardes is None:
+        return "base injoignable : rien effacé"
+    n, octets = 0, 0
+    for dossier in DOSSIERS_PASSAGERS:
+        racine = MEDIA / dossier
+        if not racine.is_dir():
+            continue
+        for f in racine.rglob("*"):
+            try:
+                if not f.is_file() or f.name in gardes or f.stem.split("-tt")[0] + f.suffix in gardes:
+                    continue
+                garde = JOURS_ARCHIVES if f.name.startswith(("cauri-raconte-", "studio-")) else JOURS_MEDIAS
+                if maintenant - f.stat().st_mtime > garde * 86400:
+                    octets += f.stat().st_size
+                    f.unlink()
+                    n += 1
+            except OSError:
+                continue
+    try:
+        marque.parent.mkdir(parents=True, exist_ok=True)
+        marque.write_text(str(int(maintenant)))
+    except OSError:
+        pass
+    return f"{n} médias passagers effacés ({octets / 1e6:.0f} Mo)"
 
 
 def blob_public_url() -> str:
