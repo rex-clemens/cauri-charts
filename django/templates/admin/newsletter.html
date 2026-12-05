@@ -1,47 +1,85 @@
+{#- Newsletter (refonte du 06/12/2026, « c'est moche ») : prochaine lettre et son aperçu, cadeaux en cartes lisibles
+    (titre, artiste, note de l'IA, vraies photos), refusés repliés, abonnés en liste claire. -#}
 <div class="a-tete">
   <span class="a-sur"><b>@</b>Abonnés</span>
   <h1>Newsletter</h1>
-  <p>Les abonnés à la lettre du vendredi, leurs adresses, et les cadeaux de la semaine notés par l'IA (envoyés seulement à partir de {{ seuil }}/10).</p>
+  <p>La lettre du vendredi : qui la reçoit, ce qu'elle contient, et les fonds d'écran offerts (envoyés seulement à partir de {{ seuil }}/10).</p>
 </div>
 
 <div class="a-kpis">
   <div class="a-kpi"><small>Abonnés</small><strong>{{ actifs }}</strong><span class="a-note">inscription confirmée</span></div>
   <div class="a-kpi"><small>En attente</small><strong>{{ attente }}</strong><span class="a-note">n'ont pas encore cliqué le lien</span></div>
   <div class="a-kpi"><small>Désinscrits</small><strong>{{ desinscrits }}</strong><span class="a-note">effacés au bout d'un mois</span></div>
-  <div class="a-kpi"><small>Pays des abonnés</small><strong>{{ pays|length }}</strong><span class="a-note">{% for p in pays[:3] %}{{ p.nom }} {{ p.n }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
+  <div class="a-kpi"><small>Langues</small><strong>{{ langues|length }}</strong><span class="a-note">{% for l in langues %}{{ l.langue|upper }} {{ l.n }}{% if not loop.last %} · {% endif %}{% endfor %}</span></div>
 </div>
 
-<div class="a-carte">
-  <h2>Cadeaux de la semaine{% if semaine %} · {{ semaine }}{% endif %}</h2>
-  {% if cadeaux %}
-  <p class="muted" style="margin-top:-4px">Chaque abonné reçoit le N°1 de son pays (sinon le N°1 régional), le Top 5 et la mascotte. Une image sous {{ seuil }}/10 n'est pas envoyée.</p>
-  <div style="display:flex;gap:14px;flex-wrap:wrap">
-    {% for c in cadeaux %}
-    <figure style="margin:0;width:150px">
-      <img src="{{ path('admin/newsletter/apercu/' ~ semaine ~ '/' ~ c.code ~ '/' ~ c.langue ~ '.jpg') }}" alt="{{ c.code }}" width="150" height="325" loading="lazy" style="border-radius:12px;display:block;{% if not c.valide %}opacity:.45{% endif %}">
-      <figcaption style="font-size:13px;margin-top:6px"><b>{{ c.code|upper }}</b> · {{ c.langue }} · <b style="color:{{ 'var(--ok, #12805c)' if c.valide else '#c0392b' }}">{{ c.note if c.note is not none else '?' }}/10</b>
-        <br><span class="muted">{{ c.remarques }}</span></figcaption>
-    </figure>
-    {% endfor %}
+<div class="nl-haut">
+  <section class="a-carte nl-prochaine">
+    <p class="nl-sur">Prochaine lettre</p>
+    <h2>Vendredi {{ vendredi.strftime('%d/%m') }}</h2>
+    <ul class="nl-contenu">
+      <li><span class="nl-ok">✓</span><span>Classement de la semaine {{ semaine or '—' }} <span class="muted">· {{ n1|length }} pays</span></span></li>
+      <li><span class="nl-ok">✓</span><span>{{ cadeaux|length }} fond(s) d'écran validé(s) par l'IA{% if refuses %} <span class="muted">· {{ refuses|length }} refusé(s)</span>{% endif %}</span></li>
+      {% for o in offres %}<li><span class="nl-ok">✓</span><span>Annonce : <b>{{ o.titre }}</b> <span class="muted">· jusqu'au {{ o.fin }}</span></span></li>{% endfor %}
+      {% if not offres %}<li><span class="nl-non">–</span> Aucune annonce <span class="muted">(resources/offres.json)</span></li>{% endif %}
+      <li>{% if magazine %}<span class="nl-ok">✓</span> Magazine de la semaine{% else %}<span class="nl-non">–</span> Pas de magazine cette semaine{% endif %}</li>
+      <li><span class="nl-ok">✓</span> Envoyée à {{ actifs }} abonné(s) confirmé(s)</li>
+    </ul>
+    <p class="nl-liens"><a class="button" href="{{ path('admin/newsletter/lettre') }}" target="_blank" rel="noopener">Voir la lettre (FR)</a>
+      <a class="button button--ghost" href="{{ path('admin/newsletter/lettre', {'langue': 'en'}) }}" target="_blank" rel="noopener">EN</a></p>
+  </section>
+  <section class="a-carte nl-apercu">
+    <iframe src="{{ path('admin/newsletter/lettre') }}" title="Aperçu de la lettre" loading="lazy"></iframe>
+  </section>
+</div>
+
+{%- macro carte(c) %}
+<figure class="nl-cadeau{{ ' nl-cadeau--refuse' if not c.valide }}">
+  <div class="nl-cadeau__img">
+    <img src="{{ path('admin/newsletter/apercu/' ~ semaine ~ '/' ~ c.code ~ '/' ~ c.langue ~ '.jpg') }}" alt="" width="180" height="390" loading="lazy">
+    <span class="nl-notes">{% for v in c.versions %}<span class="nl-note {{ 'nl-note--ok' if v.valide else 'nl-note--non' }}">{{ '' if v.langue == 'xx' else v.langue|upper ~ ' ' }}{{ v.note if v.note is not none else '?' }}</span>{% endfor %}</span>
   </div>
+  <figcaption>
+    <b>{{ c.titre }}</b>
+    {% if c.sous %}<span class="nl-sous">{{ c.sous }}</span>{% endif %}
+    {% if c.code != 'mascotte' %}
+      {% if c.photos %}<span class="nl-photos nl-photos--ok">📷 {{ c.photos }} vraie(s) photo(s)</span>
+      {% else %}<span class="nl-photos nl-photos--non">⚠ Pochette seulement : ajoutez une photo dans le Studio</span>{% endif %}
+    {% endif %}
+    {% if c.remarques %}<span class="nl-rem">{{ c.remarques }}</span>{% endif %}
+  </figcaption>
+</figure>
+{%- endmacro %}
+
+<section class="a-carte">
+  <div class="nl-titre"><h2>Fonds d'écran offerts{% if semaine %} · {{ semaine }}{% endif %}</h2>
+    <span class="a-pastille">{{ cadeaux|length }} envoyé(s)</span></div>
+  <p class="muted nl-expl">Chaque abonné reçoit le N°1 de son pays (si on a de vraies photos de l'artiste, sinon le N°1 régional), le Top 5 et la mascotte.</p>
+  {% if cadeaux %}
+  <div class="nl-cadeaux">{% for c in cadeaux %}{{ carte(c) }}{% endfor %}</div>
   {% else %}
   <p class="muted">Pas encore préparés : ils le sont avec la lettre du vendredi (commande newsletter_envoi).</p>
   {% endif %}
-</div>
+  {% if refuses %}
+  <details class="nl-refuses">
+    <summary>{{ refuses|length }} image(s) refusée(s) par l'IA (sous {{ seuil }}/10, pas envoyées)</summary>
+    <div class="nl-cadeaux">{% for c in refuses %}{{ carte(c) }}{% endfor %}</div>
+  </details>
+  {% endif %}
+</section>
 
-<div class="a-carte">
-  <h2>Adresses ({{ abonnes|length }})</h2>
-  {% if emails_actifs %}<p class="muted" style="margin-top:-4px">Abonnés actifs, à copier : <span style="user-select:all">{{ emails_actifs }}</span></p>{% endif %}
-  <div style="overflow-x:auto">
-  <table class="data-table">
-    <thead><tr><th>E-mail</th><th>État</th><th>Pays</th><th>Langue</th><th>Inscrit le</th><th>Confirmé le</th><th>Dernière lettre</th><th>Origine</th></tr></thead>
-    <tbody>
+<section class="a-carte">
+  <div class="nl-titre"><h2>Abonnés</h2><span class="a-pastille">{{ abonnes|length }}</span></div>
+  {% if emails_actifs %}<details class="nl-copier"><summary>Copier les adresses des abonnés actifs</summary><p style="user-select:all">{{ emails_actifs }}</p></details>{% endif %}
+  <div class="nl-abonnes">
     {% for a in abonnes %}
-    <tr><td>{{ a.email }}</td><td>{{ statuts.get(a.statut, a.statut) }}</td><td>{{ a.pays_nom or a.pays or '—' }}</td><td>{{ a.langue }}</td>
-      <td>{{ (a.cree_le|string)[:10] }}</td><td>{{ (a.confirme_le|string)[:10] if a.confirme_le else '—' }}</td>
-      <td>{{ (a.derniere_lettre|string)[:10] if a.derniere_lettre else '—' }}</td><td>{{ a.source or '—' }}</td></tr>
-    {% else %}<tr><td colspan="8" class="muted">Aucun abonné pour l'instant.</td></tr>{% endfor %}
-    </tbody>
-  </table>
+    <div class="nl-abonne">
+      <span class="nl-avatar">{{ a.email[:1]|upper }}</span>
+      <div class="nl-abonne__qui"><b>{{ a.email }}</b>
+        <small>{{ a.pays_nom or a.pays or 'Pays inconnu' }} · {{ a.langue|upper }} · inscrit le {{ (a.cree_le|string)[:10] }}{% if a.source %} · {{ a.source }}{% endif %}</small></div>
+      <span class="nl-etat nl-etat--{{ a.statut }}">{{ statuts.get(a.statut, a.statut) }}</span>
+      <span class="nl-derniere">{% if a.derniere_lettre %}Dernière lettre<br><b>{{ (a.derniere_lettre|string)[:10] }}</b>{% else %}<span class="muted">Jamais reçue</span>{% endif %}</span>
+    </div>
+    {% else %}<p class="muted">Aucun abonné pour l'instant.</p>{% endfor %}
   </div>
-</div>
+</section>

@@ -235,6 +235,7 @@ urlpatterns = [
     path("admin/journal", admin.audit_log),
     path("admin/economie", economie.page),
     path("admin/newsletter", newsletter_admin.page),
+    path("admin/newsletter/lettre", newsletter_admin.lettre),
     re_path(r"^admin/newsletter/apercu/(?P<semaine>\d{4}-W\d{2})/(?P<code>[a-z0-9]{2,10})/(?P<langue>fr|en|xx)\.jpg$", newsletter_admin.apercu),
     path("admin/erreurs", admin.erreurs),
     path("admin/comptes", admin.comptes_a_verifier),

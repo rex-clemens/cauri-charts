@@ -122,3 +122,52 @@ body.admin::after { bottom: -200px; left: 120px; background: #BAE6FD; }
   .admin .button { min-height: 44px; }
 }
 @media print { body.admin::before, body.admin::after, .adm-menu, .adm-aide, .a-sans-impression { display: none !important; } .admin-main { max-width: none; padding: 0; } }
+
+/* Newsletter (refonte du 06/12/2026) */
+.nl-haut { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px; }
+.nl-haut .a-carte { margin: 0 0 20px; }
+.nl-sur { margin: 0; font: 700 11px "Montserrat", sans-serif; letter-spacing: 2px; text-transform: uppercase; color: var(--a-violet); }
+.nl-prochaine h2 { margin: 4px 0 14px; font: 400 34px/1.05 "Anton", Impact, sans-serif; }
+.nl-contenu { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; font-size: 14.5px; }
+.nl-contenu li { display: flex; gap: 10px; align-items: baseline; }
+.nl-ok, .nl-non { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; font-weight: 800; }
+.nl-ok { background: #E3F7EE; color: #12805c; } .nl-non { background: #F1F1F6; color: var(--a-faible); }
+.nl-liens { display: flex; gap: 8px; margin: 0; }
+.nl-apercu { padding: 0; overflow: hidden; }
+.nl-apercu iframe { display: block; width: 100%; height: 460px; border: 0; background: #F4F6FB; }
+.nl-titre { display: flex; align-items: center; gap: 10px; }
+.nl-titre h2 { margin: 0; }
+.nl-expl { margin: 6px 0 16px; }
+.nl-cadeaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.nl-cadeau { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.nl-cadeau__img { position: relative; aspect-ratio: 9 / 19.5; border-radius: 18px; overflow: hidden; background: #1B1150; box-shadow: 0 14px 30px -18px rgba(27,17,80,.7); }
+.nl-cadeau__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nl-note { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 999px; font: 800 12px "DM Sans", sans-serif; color: #fff; }
+.nl-note--ok { background: #12805c; } .nl-note--non { background: #c0392b; }
+.nl-langue { position: absolute; top: 10px; left: 10px; padding: 4px 9px; border-radius: 999px; font: 700 11px "DM Sans", sans-serif; color: #fff; background: rgba(18,18,31,.55); backdrop-filter: blur(4px); }
+.nl-cadeau figcaption { display: grid; gap: 4px; font-size: 13px; line-height: 1.35; }
+.nl-cadeau figcaption b { font-size: 14px; color: var(--a-encre); }
+.nl-sous { color: var(--a-doux); }
+.nl-photos { font-size: 12px; font-weight: 600; }
+.nl-photos--ok { color: #12805c; } .nl-photos--non { color: #b45309; }
+.nl-rem { font-size: 12px; color: var(--a-faible); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nl-cadeau--refuse .nl-cadeau__img img { opacity: .55; filter: grayscale(.4); }
+.nl-refuses { margin-top: 22px; border-top: 1px dashed var(--a-trait); padding-top: 14px; }
+.nl-refuses > summary, .nl-copier > summary { cursor: pointer; font-weight: 700; color: var(--a-violet); margin-bottom: 14px; }
+.nl-copier { margin: 10px 0 6px; font-size: 13px; }
+.nl-abonnes { display: grid; gap: 8px; margin-top: 12px; }
+.nl-abonne { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 110px; align-items: center; gap: 12px; padding: 10px 14px;
+  border-radius: 14px; background: #fff; border: 1px solid var(--a-trait); }
+.nl-avatar { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: #fff; font-weight: 800;
+  background: linear-gradient(135deg, var(--a-ciel), var(--a-violet)); }
+.nl-abonne__qui b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nl-abonne__qui small { color: var(--a-faible); }
+.nl-etat { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.nl-etat--actif { background: #E3F7EE; color: #12805c; } .nl-etat--attente { background: #FFF4DF; color: #b45309; } .nl-etat--desinscrit { background: #F1F1F6; color: var(--a-faible); }
+.nl-derniere { font-size: 12px; color: var(--a-doux); text-align: right; line-height: 1.3; }
+@media (max-width: 960px) { .nl-haut { grid-template-columns: minmax(0, 1fr); } .nl-apercu iframe { height: 380px; } }
+@media (max-width: 640px) { .nl-cadeaux { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .nl-abonne { grid-template-columns: 36px minmax(0, 1fr); } .nl-etat, .nl-derniere { grid-column: 2; justify-self: start; text-align: left; } }
+.nl-notes { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.nl-notes .nl-note { position: static; }
+.nl-cadeaux { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }

@@ -122,31 +122,63 @@ def nom(d: dict, code: str, en: bool) -> tuple:
 
 # ------------------------------------------------------------------------------------------------------- fabrication
 
+def vraies_photos(artist_id, maxi: int = 6) -> list:
+    """Adresses des vraies photos d'un artiste (06/12/2026, demande du fondateur : « priorise les artistes dont on a
+    les photos dans la base ») : d'abord la banque validée du Studio, puis sa galerie (photo_candidates) sans les
+    pochettes d'album (texte, refusées par l'IA). Chaque entrée : liste d'adresses de secours, la première qui répond gagne."""
+    import json
+    if not artist_id:
+        return []
+    out, vues = [], set()
+    try:
+        from core import storage
+        bases = ["https://www.cauricharts.com/media/artists/plans/"]
+        if storage.blob_token():
+            bases.append(storage.blob_public_url().rstrip("/") + "/media/artists/plans/")
+        for r in db.all("""SELECT fichier FROM artist_photos WHERE artist_id = ? AND valide_le IS NOT NULL
+                           ORDER BY score DESC NULLS LAST, id DESC LIMIT ?""", [artist_id, maxi]):
+            out.append([b + r["fichier"] for b in bases]); vues.add(r["fichier"])
+    except Exception as exc:  # noqa: BLE001 — banque indisponible : la galerie suffit
+        log_write("newsletter", "warning", f"banque de photos indisponible ({type(exc).__name__})")
+    try:
+        galerie = json.loads(db.value("SELECT photo_candidates FROM artists WHERE id = ?", [artist_id]) or "[]")
+    except (ValueError, TypeError):
+        galerie = []
+    for c in galerie if isinstance(galerie, list) else []:
+        u = str((c or {}).get("url") or "")
+        if not u.startswith("http") or any(f in u for f in vues if f) or _pochette(u):
+            continue
+        out.append([u])
+        if len(out) >= maxi:
+            break
+    return out
+
+
+def _pochette(url: str) -> bool:
+    """Pochette d'album (Apple « Music… », Deezer « cover », Spotify d'un album) plutôt qu'une photo de l'artiste."""
+    u = url.lower()
+    return ("mzstatic.com" in u and "/music" in u) or "/cover/" in u or "/images/cover" in u
+
+
+def a_des_photos(artist_id) -> bool:
+    return bool(vraies_photos(artist_id, 1))
+
+
 def _sujet(d: dict, code: str) -> dict:
     """La ligne du classement dont la photo fait le fond : le N°1 du pays, ou le N°1 régional (Top 5 et N°1 régional)."""
-    if code in (TOP5, REGION):
+    if code == TOP5:
+        return next((x for x in d["top"] if a_des_photos(x.get("artist_id"))), d["top"][0])
+    if code == REGION:
         return d["top"][0]
     return next(r for r in d["n1"] if r["code"].lower() == code)
 
 
 def photos(x: dict, maxi: int = 3) -> list:
-    """Images candidates (PIL), téléchargées une fois : d'abord la banque de photos validées de l'artiste (portraits
-    nets, sans texte), puis sa photo principale (parfois une pochette d'album avec du texte, que l'IA refuse)."""
+    """Images candidates (PIL), téléchargées une fois : d'abord les vraies photos de l'artiste (banque validée du Studio,
+    puis sa galerie sans les pochettes), enfin sa photo principale (parfois une pochette d'album avec du texte, que l'IA refuse)."""
     from core.services.social import couverture2026 as C
-    candidats = []                       # pour chaque photo : ses adresses possibles, la première qui répond gagne
-    if x.get("artist_id"):
-        try:
-            from core import storage
-            # 05/12/2026 : fichiers sur le serveur (/media) depuis le départ de Vercel ; l'ancien Blob en secours
-            bases = ["https://www.cauricharts.com/media/artists/plans/"]
-            if storage.blob_token():
-                bases.append(storage.blob_public_url().rstrip("/") + "/media/artists/plans/")
-            candidats = [[b + r["fichier"] for b in bases] for r in db.all(
-                """SELECT fichier FROM artist_photos WHERE artist_id = ? AND valide_le IS NOT NULL
-                   ORDER BY score DESC NULLS LAST, id DESC LIMIT ?""", [x["artist_id"], maxi])]
-        except Exception as exc:  # noqa: BLE001 — banque indisponible : la photo principale suffit
-            log_write("newsletter", "warning", f"banque de photos indisponible ({type(exc).__name__})")
-    if x.get("image"):
+    candidats = vraies_photos(x.get("artist_id"), maxi)
+    if x.get("image") and not any(x["image"] in c for c in candidats):
         candidats.append([x["image"]])
     out = []
     for adresses in candidats:
@@ -340,6 +372,9 @@ def pour(d: dict, pays: str | None, en: bool) -> list:
     n'a pas eu la note, le N°1 régional le remplace, sinon le N°1 le mieux noté d'un autre pays."""
     lg = _langue(en)
     out, codes = [], choix(d, pays, en)
+    if (codes and codes[0][0] not in (TOP5, MASCOTTE, REGION) and image(d["semaine"], REGION, lg)
+            and not a_des_photos(_sujet(d, codes[0][0]).get("artist_id"))):
+        codes = [(REGION, lg)] + codes[1:]     # 06/12/2026 : pas de vraie photo du N°1 du pays, le N°1 régional en a
     if codes and codes[0][0] not in (TOP5, MASCOTTE) and not image(d["semaine"], *codes[0]):
         table()
         repli = [r["code"] for r in db.all("""SELECT code FROM cadeaux_semaine WHERE semaine = ? AND langue = ? AND note >= ?
