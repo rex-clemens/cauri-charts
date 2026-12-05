@@ -16,13 +16,13 @@
                 <span class="official__photo">{% if one.image %}<img src="{{ one.image }}" alt="" loading="lazy" width="320" height="320">{% else %}<span class="cover__initials">{{ initials(one.artist_name) }}</span>{% endif %}</span>
                 <span class="official__badge">{{ tr("N°1") }}</span>
                 <span class="official__title">{{ one.title }}</span>
-                <span class="official__artist">{{ one.artist_name }}</span>
+                <span class="official__artist">{{ one.artist_name }}{{ verifie(one.artist_slug, 15) }}</span>
                 {% if one.views %}<span class="official__views">+{{ fmt_number(one.views) }} vues cette semaine</span>{% endif %}
             </a>
             <ol class="official__list" start="2">
                 {% for e in c.rows[1:] %}
                 <li><span class="official__pos">{{ e.position }}</span>
-                    <span class="official__txt"><b>{{ e.title }}</b> <a href="{{ path('artiste/' ~ e.artist_slug) }}">{{ e.artist_name }}</a></span>
+                    <span class="official__txt"><b>{{ e.title }}</b> <a href="{{ path('artiste/' ~ e.artist_slug) }}">{{ e.artist_name }}{{ verifie(e.artist_slug, 13) }}</a></span>
                     {% if e.views %}<span class="official__v">+{{ fmt_number(e.views) }}</span>{% endif %}</li>
                 {% endfor %}
             </ol>

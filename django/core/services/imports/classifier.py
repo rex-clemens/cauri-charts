@@ -46,6 +46,12 @@ class ArtistClassifier:
                              WHERE a.status = 'pending' AND (a.origin_checked_at IS NULL OR a.origin_checked_at < LOCALTIMESTAMP - INTERVAL '30 days')
                              ORDER BY EXISTS (SELECT 1 FROM chart_observations ro JOIN tracks rt ON rt.id = ro.track_id
                                       WHERE rt.artist_id = a.id AND ro.observed_on >= CURRENT_DATE - 14) DESC,
+                                      -- 05/12/2026 : un clip YouTube de moins de 30 jours à plus de 50 000 vues passe ensuite
+                                      -- (670 clips récents restaient hors classement, leur artiste attendant son pays)
+                                      EXISTS (SELECT 1 FROM track_platform_ids yp JOIN tracks yt ON yt.id = yp.track_id
+                                              WHERE yt.artist_id = a.id AND yp.platform = 'youtube' AND yp.published_at > NOW() - INTERVAL '30 days'
+                                                AND (SELECT s.plays FROM snapshots s WHERE s.track_platform_id = yp.id
+                                                     ORDER BY s.captured_on DESC LIMIT 1) >= 50000) DESC,
                                       a.origin_checked_at IS NOT NULL, a.fans DESC NULLS LAST, a.id LIMIT {max(0, int(limit))}""")
         stats = {"checked": 0, "active": 0, "out_of_scope": 0, "pending": 0, "ai_calls": 0}
         ai_left = int(cfg["max_ai_calls"] if ai_budget is None else ai_budget)

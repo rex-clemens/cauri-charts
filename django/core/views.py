@@ -204,7 +204,7 @@ def home(request):
         "periodType": period_type, "highlights": highlights, "aside": aside(country), "numberOnes": repos.number_ones(), "officialTops": repos.official_tops(tous_pays=True) if regional and period_type == "week" else [],
         "hotArtists": repos.hot_artists(None if regional else int(country["id"])),
         "homeNews": _une(repos.news_latest(8, None if regional else int(country["id"]))),
-        "artistNews": _artist_news(), "magazines": _magazines_accueil(), "verifies": __import__("core.verifies", fromlist=["liste"]).liste(12),
+        "artistNews": _artist_news(), "magazines": _magazines_accueil(), "verifies": __import__("core.verifies", fromlist=["liste"]).liste(18),
         "decouvertes": __import__("core.decouvertes", fromlist=["liste"]).liste(8),
         "partners": repos.partners_active(),
         "meta": {

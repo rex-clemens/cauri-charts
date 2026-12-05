@@ -14,7 +14,7 @@
             <p class="eyebrow">{{ t('track.eyebrow', {'country': country_name(track.country_code)}) }}</p>
             <h1 class="profile__title">{{ track.title }}</h1>
             <p class="profile__sub">
-                <a href="{{ path('artiste/' ~ track.artist_slug) }}">{{ track.artist_name }}</a>
+                <a href="{{ path('artiste/' ~ track.artist_slug) }}">{{ track.artist_name }}{{ verifie(track.artist_slug, 16) }}</a>
                 {% if track.featuring %} <span class="feat">feat. {{ track.featuring }}</span>{% endif %}
                 {% if is_group_label(track.label_owner) %}
                     <a class="badge" href="{{ path('methodologie') }}#independance" title="{{ t('badge.title') }}">{{ config('app.group_label.name') }}</a>

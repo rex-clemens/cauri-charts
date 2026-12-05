@@ -1733,3 +1733,78 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 .bandeau-annonce { margin: 0; padding: .5rem 1rem; text-align: center; font-size: .88rem; line-height: 1.35; background: linear-gradient(90deg, #4b1fb0, #8b52ff); color: #fff; }
 .bandeau-annonce a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .bandeau-annonce__neuf { display: inline-block; margin-right: .35rem; padding: .05rem .45rem; border-radius: 999px; background: #fff; color: #4b1fb0; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+
+/* Page « Revendiquer la fiche » (05/12/2026, refonte) : bandeau violet avec la mascotte « Artiste vérifié » */
+.rev { max-width: 1080px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.rev-hero { display: grid; grid-template-columns: 1.25fr .75fr; align-items: center; gap: 1.5rem; padding: 2rem 2rem 0 2.25rem; border-radius: 28px; overflow: hidden;
+  background: radial-gradient(120% 90% at 85% 10%, #8b52ff 0%, #4b1fb0 45%, #1e0b4b 100%); color: #fff; }
+.rev-hero__sur { margin: 0 0 .4rem; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #cdb8ff; }
+.rev-hero h1 { margin: 0 0 .8rem; color: #fff; font-size: clamp(1.9rem, 4vw, 2.9rem); line-height: 1.08; }
+.rev-hero h1 span { color: #f7e7b4; }
+.rev-hero__lead { margin: 0 0 1.3rem; font-size: 1.05rem; line-height: 1.5; color: #e9e1ff; }
+.rev-hero__lead strong { color: #fff; }
+.rev-etapes { list-style: none; margin: 0 0 2rem; padding: 0; display: grid; gap: .7rem; }
+.rev-etapes li { display: flex; gap: .8rem; align-items: flex-start; padding: .75rem .9rem; border-radius: 14px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.14); line-height: 1.4; color: #efe9ff; }
+.rev-etapes li > span { flex: 0 0 auto; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #fff; color: #4b1fb0; font-weight: 800; }
+.rev-etapes strong { color: #fff; }
+.rev-hero__mascotte { align-self: end; }
+.rev-hero__mascotte img { display: block; width: 100%; max-width: 340px; height: auto; max-height: 520px; object-fit: cover; object-position: top; margin: 0 auto; border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.25); }
+.rev-form { margin-top: 1.75rem; display: grid; gap: 1.1rem; }
+.rev-carte { margin: 0; padding: 1.4rem 1.5rem .6rem; border: 1px solid #e7e0f7; border-radius: 20px; background: #fff; box-shadow: 0 6px 24px rgba(75,31,176,.06); min-width: 0; }
+.rev-carte legend { display: flex; align-items: center; gap: .6rem; padding: 0 .4rem; font-weight: 800; font-size: 1.1rem; color: #1e0b4b; }
+.rev-carte__num { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: linear-gradient(135deg, #a06eff, #5b2bbf); color: #fff; font-size: .95rem; }
+.rev-carte__aide { margin: .2rem 0 .8rem; color: #666; font-size: .92rem; }
+.rev-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; }
+.rev-fichier { padding: .6rem; border: 2px dashed #cdb8ff; border-radius: 12px; background: #faf7ff; width: 100%; }
+.rev-option { padding: 1rem 1.2rem; border-radius: 16px; background: #f6f2ff; }
+.rev-envoi { display: grid; gap: .8rem; justify-items: start; }
+.rev-envoi__bouton { font-size: 1.05rem; padding: .9rem 1.8rem; }
+@media (max-width: 860px) {
+  .rev-hero { grid-template-columns: 1fr; padding: 1.5rem 1.25rem 0; }
+  .rev-hero__mascotte img { max-width: 260px; max-height: 340px; }
+  .rev-grille { grid-template-columns: 1fr; }
+}
+.rev .rev-form fieldset.rev-carte { padding: 1.4rem 1.5rem .8rem; border: 1px solid #e7e0f7; border-radius: 20px; background: #fff; }
+.rev .rev-form .rev-envoi__bouton { background: linear-gradient(135deg, #a06eff, #5b2bbf); color: #fff; border: 0; border-radius: 999px; box-shadow: 0 8px 22px rgba(91,43,191,.3); }
+.rev .rev-form .rev-envoi__bouton:hover { filter: brightness(1.08); }
+
+/* Mascotte dans les sections (05/12/2026) : chaque bloc a sa pose (présente, appelle, réfléchit, tient la pancarte) */
+.acc-fin--mascotte .acc-fin__card { position: relative; overflow: hidden; min-height: 230px; padding: 28px 190px 28px 30px; border-radius: 26px; box-shadow: 0 10px 30px rgba(43, 18, 102, .08); }
+.acc-fin--mascotte .acc-fin__card:first-child { background: linear-gradient(140deg, #eef6ff 0%, #ffffff 60%, #e9f2ff 100%); border: 1px solid #cfe3fb; }
+.acc-fin--mascotte .acc-fin__card--violet { background: linear-gradient(140deg, #2b1266 0%, #5b2bbf 70%, #8b52ff 100%); border: 0; color: #fff; }
+.acc-fin--mascotte .acc-fin__card--violet h2, .acc-fin--mascotte .acc-fin__card--violet .link-arrow { color: #fff; }
+.acc-fin--mascotte .acc-fin__card--violet p { color: #e4dbff; }
+.acc-fin--mascotte .acc-fin__card h2 { font-size: 1.6rem; margin-bottom: 10px; }
+.acc-fin--mascotte .acc-fin__card p { font-size: 1rem; line-height: 1.55; }
+.acc-fin__mascotte { position: absolute; right: 10px; bottom: -40px; width: 170px; height: auto; pointer-events: none; filter: drop-shadow(0 12px 20px rgba(0,0,0,.18)); transition: transform .3s; }
+.acc-fin__card:hover .acc-fin__mascotte { transform: translateY(-6px) rotate(-2deg); }
+@media (max-width: 640px) { .acc-fin--mascotte .acc-fin__card { padding-right: 120px; } .acc-fin__mascotte { width: 120px; bottom: -20px; } }
+
+.verif-appel { position: relative; overflow: hidden; }
+.verif-appel__mascotte { display: block; width: 100%; max-height: 260px; object-fit: cover; object-position: top; border-radius: 18px; margin: -4px 0 16px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+
+.spotify-hausses { position: relative; padding: 22px 170px 22px 24px; border: 0; border-radius: 24px; background: linear-gradient(135deg, #f4efff, #eaf5ff); overflow: hidden; }
+.spotify-hausses .section-title { font-size: 1.45rem; }
+.spotify-hausses__liste li { background: rgba(255,255,255,.75); border-radius: 12px; }
+.spotify-hausses__mascotte { position: absolute; right: 8px; bottom: -36px; width: 150px; height: auto; transform: scaleX(-1); pointer-events: none; filter: drop-shadow(0 10px 16px rgba(43,18,102,.2)); }
+@media (max-width: 640px) { .spotify-hausses { padding-right: 24px; } .spotify-hausses__mascotte { display: none; } }
+
+.apropos__une--mascotte { padding-right: clamp(20px, 22vw, 300px); }
+.apropos__mascotte { position: absolute; right: clamp(8px, 3vw, 40px); bottom: -30px; width: clamp(120px, 16vw, 220px); height: auto; pointer-events: none; filter: drop-shadow(0 14px 24px rgba(0,0,0,.3)); }
+@media (max-width: 700px) { .apropos__une--mascotte { padding-right: clamp(20px, 5vw, 56px); padding-bottom: 170px; } .apropos__mascotte { width: 120px; } }
+
+.pied__sources--mascotte { position: relative; padding-right: 130px; overflow: hidden; }
+.pied__sources-mascotte { position: absolute; right: 14px; bottom: -26px; width: 100px; height: auto; pointer-events: none; }
+@media (max-width: 640px) { .pied__sources--mascotte { padding-right: 20px; } .pied__sources-mascotte { display: none; } }
+
+/* « Réclamer ma fiche » sur la liste des artistes, et cartes plus robustes (textes longs) */
+.rev-accueil { display: grid; grid-template-columns: 150px 1fr; gap: 22px; align-items: center; margin: 8px 0 26px; padding: 18px 26px 0 18px; border-radius: 24px; color: #fff;
+  background: radial-gradient(120% 90% at 85% 10%, #8b52ff 0%, #4b1fb0 50%, #1e0b4b 100%); overflow: hidden; }
+.rev-accueil img { width: 150px; height: 210px; object-fit: cover; object-position: top; border-radius: 16px 16px 0 0; align-self: end; }
+.rev-accueil h1 { color: #fff; margin: 0 0 8px; font-size: clamp(1.5rem, 3.4vw, 2.3rem); }
+.rev-accueil p { color: #e9e1ff; margin: 0 0 18px; }
+.artiste-carte .sp-aud { white-space: normal; text-align: center; font-size: .78rem; line-height: 1.3; }
+.artiste-carte__cta { margin-top: 6px; padding: 4px 12px; border-radius: 999px; background: linear-gradient(135deg, #a06eff, #5b2bbf); color: #fff; font-size: .78rem; font-weight: 700; }
+@media (max-width: 560px) { .rev-accueil { grid-template-columns: 90px 1fr; } .rev-accueil img { width: 90px; height: 140px; } }
+.acc-fin__mascotte { top: 14px; bottom: auto; width: 160px; }
+.verif-rail { align-content: start; }

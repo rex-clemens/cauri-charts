@@ -47,7 +47,7 @@
 <a class="skip" href="#contenu">{{ t('nav.skip') }}</a>
 
 {# Bandeau d'annonce (05/12/2026) : le badge vérifié est désormais gratuit #}
-<p class="bandeau-annonce"><span class="bandeau-annonce__neuf">{{ tr("Nouveau") }}</span> {{ tr("Le badge vérifié est désormais gratuit pour les artistes.") }} <a href="{{ path('artistes') }}">{{ tr("Réclamer ma fiche") }} →</a></p>
+<p class="bandeau-annonce"><span class="bandeau-annonce__neuf">{{ tr("Nouveau") }}</span> {{ tr("Le badge vérifié est désormais gratuit pour les artistes.") }} <a href="{{ path('artistes', {'revendiquer': 1}) }}">{{ tr("Réclamer ma fiche") }} →</a></p>
 <header class="site-header">
     <div class="wrap site-header__inner">
         <a class="brand" href="{{ path('/') }}" aria-label="{{ brand() }}">

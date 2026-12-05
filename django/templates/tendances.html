@@ -17,7 +17,7 @@
         {% for x in artistes %}
         <li><a class="page-liste__carte page-liste__carte--img" href="{{ path('artiste/' ~ x.slug) }}">
             {% if x.image %}<img class="rond" src="{{ x.image }}" alt="" width="56" height="56" loading="lazy">{% endif %}
-            <span><span class="page-liste__nom">{{ x.name }}</span>{% if x.pays %}<small>{{ flag(x.pays, 12) }} {{ country_name(x.pays) }}</small>{% endif %}</span>
+            <span><span class="page-liste__nom">{{ x.name }}{{ verifie(x.slug, 14) }}</span>{% if x.pays %}<small>{{ flag(x.pays, 12) }} {{ country_name(x.pays) }}</small>{% endif %}</span>
         </a></li>
         {% endfor %}
     </ul>

@@ -17,8 +17,8 @@
                         {% else %}<span class="cover__initials">{{ initials(e.title or e.artist_name) }}</span>{% endif %}
                         <span class="top-band__rank">{{ loop.index }}</span>
                     </span>
-                    <span class="top-band__name">{{ e.artist_name if is_artist else e.title }}</span>
-                    {% if not is_artist %}<span class="top-band__artist">{% if e.artist_country %}{{ flag(e.artist_country, 12) }} {% endif %}{{ e.artist_name }}</span>{% endif %}
+                    <span class="top-band__name">{{ e.artist_name if is_artist else e.title }}{% if is_artist %}{{ verifie(e.artist_slug, 15) }}{% endif %}</span>
+                    {% if not is_artist %}<span class="top-band__artist">{% if e.artist_country %}{{ flag(e.artist_country, 12) }} {% endif %}{{ e.artist_name }}{{ verifie(e.artist_slug, 13) }}</span>{% endif %}
                 </a>
             </li>
             {% endfor %}

@@ -5,9 +5,21 @@
 {%- set vt = tri if t is none else t -%}{%- if vt and vt != 'populaires' %}{% do d.update({'tri': vt}) %}{% endif -%}
 {%- set vq = q if qq is none else qq -%}{%- if vq %}{% do d.update({'q': vq}) %}{% endif -%}
 {%- if pg and pg > 1 %}{% do d.update({'page': pg}) %}{% endif -%}
+{%- if revendiquer %}{% do d.update({'revendiquer': 1}) %}{% endif -%}
 {{ path('artistes', d) }}
 {%- endmacro -%}
 <section class="wrap page-liste artistes">
+    {% if revendiquer %}
+    {# 05/12/2026 : « Réclamer ma fiche » (bandeau du site) — la mascotte, l'annonce, puis la recherche ; chaque carte mène au formulaire #}
+    <div class="rev-accueil">
+        <img src="{{ asset('img/mascotte/verifie.webp') }}" alt="" width="620" height="1102">
+        <div>
+            <p class="rev-hero__sur">{{ tr("Nouveau pour les artistes") }}</p>
+            <h1>{{ tr("Le badge vérifié est désormais gratuit") }}</h1>
+            <p>{{ tr("Cherchez votre nom ci-dessous, ouvrez votre fiche et suivez les 3 étapes. La coche violette apparaît ensuite à côté de votre nom sur tout le site.") }}</p>
+        </div>
+    </div>
+    {% endif %}
     <p class="eyebrow">{{ tr("Artistes") }}</p>
     <h1>{{ tr("Tous les artistes") }}{% if pays %} · {{ flag(pays|upper, 24) }} {{ country_name(pays|upper) }}{% endif %}</h1>
     <p class="lead">{{ tr("Tous les artistes suivis par Cauri Charts dans les 16 pays d’Afrique de l’Ouest.") }} <strong>{{ fmt_number(total) }}</strong> {{ tr("artistes") }}.</p>
@@ -21,8 +33,9 @@
 
     <form class="artistes__outils" method="get" action="{{ path('artistes') }}" role="search">
         {% if pays %}<input type="hidden" name="pays" value="{{ pays }}">{% endif %}
+        {% if revendiquer %}<input type="hidden" name="revendiquer" value="1">{% endif %}
         <label class="visually-hidden" for="art-q">{{ tr("Chercher un artiste") }}</label>
-        <input id="art-q" type="search" name="q" value="{{ q }}" placeholder="{{ tr("Chercher un artiste") }}">
+        <input id="art-q" type="search" name="q" value="{{ q }}" placeholder="{{ tr("Chercher un artiste") }}"{{ ' autofocus' if revendiquer }}>
         <label class="visually-hidden" for="art-tri">{{ tr("Trier") }}</label>
         <select id="art-tri" name="tri" data-auto-submit>
             {% for v, l in [('populaires', tr('Les plus suivis')), ('spotify', tr('Auditeurs Spotify')), ('youtube', tr('Abonnés YouTube')), ('nom', tr('Nom (A → Z)'))] %}
@@ -34,12 +47,13 @@
     {% if liste %}
     <ul class="artistes__grille">
         {% for a in liste %}
-        <li><a class="artiste-carte" href="{{ path('artiste/' ~ a.slug) }}">
+        <li><a class="artiste-carte" href="{{ path('artiste/' ~ a.slug ~ ('/revendiquer' if revendiquer else '')) }}">
             <span class="artiste-carte__photo">{% if a.image %}<img src="{{ a.image }}" alt="" width="160" height="160" loading="lazy">{% else %}<span class="cover__initials">{{ initials(a.name) }}</span>{% endif %}</span>
-            <span class="artiste-carte__nom">{{ a.name }}</span>
+            <span class="artiste-carte__nom">{{ a.name }} {{ verifie(a.slug, 15) }}</span>
             <span class="artiste-carte__pays">{{ flag(a.pays, 12) }} {{ country_name(a.pays) }}</span>
             {% if a.auditeurs %}<span class="sp-aud">{{ fmt_court(a.auditeurs) }} {{ tr("auditeurs Spotify") }}</span>
             {% elif a.youtube_subscribers %}<span class="artiste-carte__yt">{{ fmt_court(a.youtube_subscribers) }} {{ tr("abonnés YouTube") }}</span>{% endif %}
+            {% if revendiquer %}<span class="artiste-carte__cta">{{ tr("C’est moi →") }}</span>{% endif %}
         </a></li>
         {% endfor %}
     </ul>

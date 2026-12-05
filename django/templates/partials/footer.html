@@ -91,7 +91,8 @@
 
 
         {#- Plateformes suivies (06/11/2026) : celles qui comptent dans le classement, puis celles qui le complètent -#}
-        <div class="pied__sources">
+        <div class="pied__sources pied__sources--mascotte">
+            <img class="pied__sources-mascotte" src="{{ asset('img/mascotte/question.webp') }}" alt="" width="400" height="800" loading="lazy">
             <p class="pied__sources-titre">{{ tr("Nos sources") }}</p>
             <ul>
                 {% for cle, nom, role in [('youtube', 'YouTube', tr('vues des clips officiels')), ('apple-music', 'Apple Music', tr('classements par pays')),

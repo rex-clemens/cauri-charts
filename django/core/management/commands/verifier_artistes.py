@@ -25,6 +25,7 @@ class Command(BaseCommand):
         p.add_argument("--retirer", nargs="*", default=[])
         p.add_argument("--liste", action="store_true")
         p.add_argument("--essai", nargs="*", default=[])
+        p.add_argument("--notoriete", action="store_true", help="les grandes stars (Spotify, YouTube, Deezer), sources sûres")
         p.add_argument("--top20", action="store_true", help="top 20 de chaque pays et de l'Afrique de l'Ouest, sources sûres")
 
     def handle(self, *args, **o):
@@ -35,7 +36,8 @@ class Command(BaseCommand):
                 self.stdout.write(f"{r['name']} ({r['slug']}) · {r['verifie_par']} · {r['verifie_le']}{fin}")
             return
         for slug in o["retirer"]:
-            n = db.run("UPDATE artists SET verifie_le = NULL, verifie_par = NULL, verifie_jusquau = NULL WHERE slug = ?", [slug])
+            # verifie_par = 'retire' : les vérifications automatiques ne le remettent plus (05/12/2026)
+            n = db.run("UPDATE artists SET verifie_le = NULL, verifie_par = 'retire', verifie_jusquau = NULL WHERE slug = ?", [slug])
             self.stdout.write(f"retiré : {slug} ({n})")
         for slug in o["essai"]:   # 05/12/2026 : le badge est gratuit et sans limite (plus d'essai de 2 semaines)
             n = db.run("""UPDATE artists SET verifie_le = COALESCE(verifie_le, NOW()), verifie_par = 'artiste', verifie_jusquau = NULL
@@ -46,6 +48,15 @@ class Command(BaseCommand):
             n = db.run("UPDATE artists SET verifie_le = NOW(), verifie_par = 'cauri' WHERE slug = ? AND verifie_le IS NULL", [slug])
             self.stdout.write(f"ajouté : {slug} ({n})")
         if o["ajouter"] or o["retirer"] or o["essai"]:
+            return
+        if o["notoriete"]:
+            choisis = notoriete_candidats()
+            for a in choisis:
+                self.stdout.write(f"{a['name']} ({a['slug']}) · Spotify {a['auditeurs'] or 0} · YouTube {a['yt'] or 0} · Deezer {a['fans'] or 0}")
+            if not o["appliquer"]:
+                self.stdout.write(f"\n{len(choisis)} artiste(s). Rien n'est changé. Ajouter --appliquer.")
+                return
+            self.stdout.write(f"\n{applique_notoriete(choisis)} badge(s) posé(s).")
             return
         if o["top20"]:
             choisis = top20_sources_sures()
@@ -104,6 +115,35 @@ def applique_top20(choisis: list) -> int:
         return 0
     n = db.run(f"""UPDATE artists SET verifie_le = COALESCE(CASE WHEN verifie_par = 'top20' THEN verifie_le END, NOW()),
                    verifie_par = 'top20', verifie_jusquau = NOW() + INTERVAL '8 days'
-                   WHERE id IN ({','.join(['?'] * len(ids))}) AND (verifie_le IS NULL OR verifie_par = 'top20')""", ids)
+                   WHERE id IN ({','.join(['?'] * len(ids))}) AND (verifie_par IS NULL OR verifie_par = 'top20')""", ids)
+    verifies.vider_cache()
+    return n
+
+
+# Notoriété (05/12/2026, demande du fondateur : « les plus reconnus, avec des millions de streams, doivent être certifiés ») :
+# au moins 1 million d'auditeurs mensuels Spotify, ou 500 000 abonnés YouTube, ou 300 000 fans Deezer ; avec une photo,
+# un pays d'origine sûr (confiance ≥ 0,8), pas un label ni une maison de production. Badge permanent.
+EXCLUS = ("cesaria-evora", "duval-timothy", "andi")   # décédée, ou pas d'Afrique de l'Ouest (choix du fondateur)
+
+
+def notoriete_candidats() -> list:
+    return db.all(f"""
+        SELECT a.id, a.name, a.slug, sp.auditeurs, a.youtube_subscribers AS yt, a.fans
+        FROM artists a LEFT JOIN LATERAL (SELECT s.auditeurs FROM spotify_artistes s WHERE s.artist_id = a.id
+                                          AND s.auditeurs IS NOT NULL ORDER BY s.releve_le DESC LIMIT 1) sp ON TRUE
+        WHERE a.status = 'active' AND a.submission_country_id IS NOT NULL AND a.image_url LIKE 'http%'
+          AND COALESCE(a.origin_confidence, 0) >= 0.8 AND (a.verifie_par IS NULL OR a.verifie_par = 'top20')
+          AND a.name !~* '(label|production|records|entertainment|music group)'
+          AND a.slug NOT IN ({','.join(['?'] * len(EXCLUS))})
+          AND (COALESCE(sp.auditeurs, 0) >= 1000000 OR COALESCE(a.youtube_subscribers, 0) >= 500000 OR COALESCE(a.fans, 0) >= 300000)
+        ORDER BY COALESCE(sp.auditeurs, 0) DESC""", list(EXCLUS))
+
+
+def applique_notoriete(choisis: list) -> int:
+    ids = [int(a["id"]) for a in choisis]
+    if not ids:
+        return 0
+    n = db.run(f"""UPDATE artists SET verifie_le = COALESCE(verifie_le, NOW()), verifie_par = 'notoriete', verifie_jusquau = NULL
+                   WHERE id IN ({','.join(['?'] * len(ids))}) AND (verifie_par IS NULL OR verifie_par = 'top20')""", ids)
     verifies.vider_cache()
     return n

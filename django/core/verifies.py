@@ -53,9 +53,14 @@ def badge(slug, taille: int = 16) -> Markup:
 def liste(n: int = 12) -> list:
     """Les artistes vérifiés pour la vitrine de l'accueil (photo obligatoire), du plus récent au plus ancien."""
     try:
+        # 05/12/2026 : les grandes figures d'abord (« ça tape plus »), puis les plus petits
         return db.all("""SELECT a.name, a.slug, a.image_url, c.code AS country_code FROM artists a
                          JOIN countries c ON c.id = a.submission_country_id
-                         WHERE a.verifie_le IS NOT NULL AND (a.verifie_jusquau IS NULL OR a.verifie_jusquau > NOW()) AND a.image_url LIKE 'http%' ORDER BY a.verifie_le DESC, a.name LIMIT ?""", [n])
+                         LEFT JOIN LATERAL (SELECT s.auditeurs FROM spotify_artistes s WHERE s.artist_id = a.id AND s.auditeurs IS NOT NULL
+                                            ORDER BY s.releve_le DESC LIMIT 1) sp ON TRUE
+                         WHERE a.verifie_le IS NOT NULL AND (a.verifie_jusquau IS NULL OR a.verifie_jusquau > NOW()) AND a.image_url LIKE 'http%'
+                         ORDER BY (COALESCE(sp.auditeurs, 0) + COALESCE(a.youtube_subscribers, 0) * 3 + COALESCE(a.fans, 0)) DESC, a.name
+                         LIMIT ?""", [n])
     except Exception:  # noqa: BLE001
         return []
 

@@ -80,8 +80,9 @@ def artistes(request):
            WHERE a.status = 'active' GROUP BY c.code""")}
     from core.helpers import country_name
     titre = tr("Tous les artistes") + (" · " + country_name(pays.upper()) if pays else "")
-    return render(request, "artistes", {"liste": liste, "total": total, "page": page, "pages": pages, "pays": pays, "q": q,
-                                        "tri": tri, "compte": compte, "robots": "noindex" if q or page > 1 else None,
+    revendiquer = req_str(request, "revendiquer") == "1"
+    return render(request, "artistes", {"revendiquer": revendiquer, "liste": liste, "total": total, "page": page, "pages": pages, "pays": pays, "q": q,
+                                        "tri": tri, "compte": compte, "robots": "noindex" if q or page > 1 or revendiquer else None,
                                         "meta": {"title": titre + " · Cauri Charts",
                                                  "description": tr("Tous les artistes suivis par Cauri Charts dans les 16 pays d’Afrique de l’Ouest.")}})
 

@@ -213,6 +213,7 @@
             {% endfor %}
         </ul>
         <aside class="verif-appel">
+            <img class="verif-appel__mascotte" src="{{ asset('img/mascotte/verifie.webp') }}" alt="" width="620" height="1102" loading="lazy">
             <p class="verif-appel__sur">{{ tr("Tu es artiste ?") }}</p>
             <p class="verif-appel__titre">{{ tr("Le badge vérifié est gratuit") }}</p>
             <ul>
@@ -220,7 +221,7 @@
                 <li>{{ tr("Découvre tes statistiques, pays par pays et plateforme par plateforme") }}</li>
                 <li>{{ tr("Ta prochaine sortie mise en avant") }}</li>
             </ul>
-            <a class="button" href="{{ path('artistes') }}">{{ tr("Trouve ta fiche et demande ton badge") }}</a>
+            <a class="button" href="{{ path('artistes', {'revendiquer': 1}) }}">{{ tr("Trouve ta fiche et demande ton badge") }}</a>
         </aside>
     </div>
 </section>
@@ -258,13 +259,15 @@
 <div class="wrap acc-bloc">{{ partial('partials/artist-news', items=artistNews, more=path('actu-artistes'), strip=true) }}</div>
 
 {# 6. Méthode et partenaires #}
-<section class="wrap acc-fin">
+<section class="wrap acc-fin acc-fin--mascotte">
     <article class="acc-fin__card">
+        <img class="acc-fin__mascotte" src="{{ asset('img/mascotte/presente.webp') }}" alt="" width="400" height="800" loading="lazy">
         <h2>{{ tr("Un classement vérifiable") }}</h2>
         <p>{{ tr("Chaque semaine, nous mesurons la progression des écoutes et des vues du vendredi au jeudi, selon une formule publique. Les chiffres suspects sont examinés avant publication.") }}</p>
         <a class="link-arrow" href="{{ path('methodologie') }}">{{ tr("Lire la méthodologie") }}</a>
     </article>
     <article class="acc-fin__card acc-fin__card--violet">
+        <img class="acc-fin__mascotte" src="{{ asset('img/mascotte/appel.webp') }}" alt="" width="400" height="800" loading="lazy">
         {% if partners %}
         <h2>{{ tr("Nos partenaires") }}</h2>
         <ul class="acc-fin__logos">{% for p in partners[:6] %}<li>{% if p.logo_path %}<img src="/media/partners/{{ rawurlencode(p.logo_path.split('/')[-1]) }}" alt="{{ p.name }}" loading="lazy" height="40">{% else %}{{ p.name }}{% endif %}</li>{% endfor %}</ul>

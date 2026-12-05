@@ -19,7 +19,7 @@
             <a href="{{ lien }}" aria-label="{{ (e.position or e.rank)|int }}. {{ nom }}{{ ' — ' ~ e.artist_name if not is_artist }}">
                 <span class="acc-flow__img">{% if cover %}<img src="{{ cover }}" alt="" width="320" height="320"{{ ' fetchpriority="high"' if (e.position or e.rank)|int == 1 else ' loading="lazy"' }}>{% else %}<span class="cover__initials">{{ initials(nom) }}</span>{% endif %}
                     <span class="acc-flow__num">{{ tr("N°1") if (e.position or e.rank)|int == 1 else (e.position or e.rank)|int }}</span></span>
-                <span class="acc-flow__nom"><b>{{ nom }}</b>{% if not is_artist %}<small>{{ e.artist_name }}</small>{% endif %}</span>
+                <span class="acc-flow__nom"><b>{{ nom }}{% if is_artist %}{{ verifie(e.artist_slug, 15) }}{% endif %}</b>{% if not is_artist %}<small>{{ e.artist_name }}{{ verifie(e.artist_slug, 12) }}</small>{% endif %}</span>
             </a>
         </li>
         {% endfor %}

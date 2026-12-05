@@ -45,7 +45,7 @@
                     <td><span class="complet__titre">
                         {% set img = e.cover_url or e.photo %}
                         <span class="cover" aria-hidden="true">{% if img %}<img src="{{ img }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="cover__initials">{{ initials(e.title) }}</span>{% endif %}</span>
-                        <span><a href="{{ path('titre/' ~ e.slug) }}">{{ e.title }}</a><br><a class="complet__artiste" href="{{ path('artiste/' ~ e.artiste_slug) }}">{{ e.artiste }}</a>
+                        <span><a href="{{ path('titre/' ~ e.slug) }}">{{ e.title }}</a><br><a class="complet__artiste" href="{{ path('artiste/' ~ e.artiste_slug) }}">{{ e.artiste }}{{ verifie(e.artiste_slug, 13) }}</a>
                         {% if e.review_status == 'pending' %} <span class="complet__badge">{{ tr("en vérification") }}</span>{% endif %}</span>
                     </span></td>
                     <td class="num"><strong>{{ fmt_number(e.points|round|int) }}</strong></td>

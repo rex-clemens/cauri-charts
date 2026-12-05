@@ -3,7 +3,7 @@
 {%- set facts = aside.insights.facts -%}
 {%- set next = aside.insights.next -%}
 {%- macro track_link(e) %}<a href="{{ path('titre/' ~ e.track_slug) }}">{{ e.title }}</a>{% endmacro -%}
-{%- macro artist_link(e) %}<a href="{{ path('artiste/' ~ e.artist_slug) }}">{{ e.artist_name }}</a>{% endmacro -%}
+{%- macro artist_link(e) %}<a href="{{ path('artiste/' ~ e.artist_slug) }}">{{ e.artist_name }}{{ verifie(e.artist_slug, 13) }}</a>{% endmacro -%}
 <aside class="page-aside" aria-label="{{ t('aside.label') }}">
     {% if facts %}
     <section class="aside-card aside-card--glass">

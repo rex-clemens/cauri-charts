@@ -17,10 +17,11 @@
 
     {% if hausses %}
     <section class="spotify-hausses" aria-labelledby="hausses-titre">
+        <img class="spotify-hausses__mascotte" src="{{ asset('img/mascotte/presente.webp') }}" alt="" width="400" height="800" loading="lazy">
         <h2 id="hausses-titre" class="section-title">{{ tr("Les plus fortes hausses de la semaine") }}</h2>
         <ol class="spotify-hausses__liste">
             {% for a in hausses %}
-            <li><a href="{{ path('artiste/' ~ a.slug) }}">{{ flag(a.country, 14) if a.country }}{{ a.name }}</a>
+            <li><a href="{{ path('artiste/' ~ a.slug) }}">{{ flag(a.country, 14) if a.country }}{{ a.name }}{{ verifie(a.slug, 13) }}</a>
                 <strong>+{{ fmt_number(a.evolution) }}</strong> <small>{{ tr("auditeurs") }}</small></li>
             {% endfor %}
         </ol>
@@ -38,7 +39,7 @@
                         {% else %}<span class="cover__initials">{{ initials(a.name) }}</span>{% endif %}
                         {% if a.country %}<span class="hot-artist__flag">{{ flag(a.country, 14) }}</span>{% endif %}
                     </span>
-                    <span class="hot-artist__name">N°{{ loop.index }} · {{ a.name }}</span>
+                    <span class="hot-artist__name">N°{{ loop.index }} · {{ a.name }}{{ verifie(a.slug, 15) }}</span>
                     <span class="hot-artist__meta">{{ fmt_number(a.auditeurs) }} auditeurs par mois
                         {% if a.evolution %}<br><span class="{{ 'hausse' if a.evolution > 0 else 'baisse' }}">{{ '+' if a.evolution > 0 }}{{ fmt_number(a.evolution) }} en une semaine</span>{% endif %}
                         {% if a.ville %}<br>1re ville : {{ a.ville.ville }}{% endif %}

@@ -4,7 +4,8 @@
 {%- set sp_score = (formula.normalisation or {}).get('spotify') -%}
 {%- set group = config('app.group_label.name') -%}
 <article class="apropos methode">
-    <header class="apropos__une">
+    <header class="apropos__une apropos__une--mascotte">
+        <img class="apropos__mascotte" src="{{ asset('img/mascotte/question.webp') }}" alt="" width="400" height="800">
         <p class="apropos__sur">{{ t('methodology.eyebrow') }}</p>
         <h1>{{ tr("Comment nous classons la musique ouest-africaine") }}</h1>
         <p class="apropos__lead">{{ tr("Cauri Charts mesure la consommation musicale observable à partir d’un ensemble documenté de sources, puis explique chaque résultat. Voici exactement comment un titre obtient sa place : les sources, le calcul, les règles, les contrôles et nos limites.") }}</p>
