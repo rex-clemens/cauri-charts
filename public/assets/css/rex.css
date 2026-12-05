@@ -268,27 +268,60 @@ a.rx-card:hover, .rx-card--solution:hover { transform: translateY(-4px); border-
 .rx-card__logo .rx-logo-projet { width: 56px; height: 56px; border-radius: 16px; box-shadow: 0 0 0 1px var(--trait); }
 .rx-avenir__logo .rx-logo-projet { width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 0 0 1px var(--trait); }
 
-/* Ouverture avec la photo (05/12/2026) : l'athlète et les appareils à gauche, le texte sur la partie noire à droite */
+/* Ouverture avec la photo des projets (05/12/2026) : le texte sur la partie noire à gauche, les projets à droite */
+.rx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .rx-hero { background: #000; isolation: isolate; }
 .rx-hero__halo { display: none; }
-.rx-hero__photo { position: absolute; inset: 0; z-index: -1; }
-.rx-hero__photo img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: left center; }
+.rx-hero__photo { position: absolute; top: 0; right: 0; bottom: 80px; left: 24%; z-index: -1; }
+.rx-hero__photo img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: right center; }
 .rx-hero__photo::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent 40%, rgba(0, 0, 0, .7) 56%, rgba(0, 0, 0, .85) 100%), linear-gradient(0deg, rgba(0, 0, 0, .9) 0%, transparent 30%); }
-.rx-hero__in { padding-left: 56%; min-height: min(56vw, 620px); }
+  background: linear-gradient(90deg, #000 0%, rgba(0, 0, 0, .55) 22%, transparent 45%), linear-gradient(0deg, #000 0%, transparent 25%); }
+.rx-hero__in { max-width: 1180px; min-height: min(56vw, 620px); }
+.rx-hero__in > * { max-width: 520px; }
 .rx-hero__symbole { width: clamp(90px, 10vw, 140px); margin-bottom: 26px; }
-.rx-hero__title img { width: min(100%, 540px); }
+.rx-hero__title img { width: min(100%, 520px); }
 .rx-hero__in .rx-hero__lead { font-size: clamp(1.05rem, 1.6vw, 1.25rem); }
 .rx-poles { border-top-color: rgba(255, 255, 255, .14); }
+
+/* bandeau image entre deux sections */
+.rx-bandeau { position: relative; margin: 0; background: #000; }
+.rx-bandeau img { width: 100%; height: clamp(260px, 42vw, 560px); max-width: none; object-fit: cover; object-position: center 60%; }
+.rx-bandeau::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, var(--noir-2) 0%, transparent 18%, transparent 70%, var(--noir) 100%); }
+.rx-bandeau figcaption { position: absolute; left: 0; right: 0; bottom: 28px; z-index: 1; display: flex; flex-wrap: wrap; gap: 10px; }
+.rx-bandeau figcaption span { padding: 8px 14px; border-radius: 999px; background: rgba(0, 0, 0, .55); border: 1px solid rgba(125, 211, 252, .35);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font: 700 .74rem/1 var(--titre); letter-spacing: .14em; text-transform: uppercase; }
+.rx-bandeau figcaption span:nth-child(odd) { border-color: var(--trait-vert); }
+
+/* sections posées sur une photo (texte sur la partie sombre à gauche) */
+.rx-section--photo { position: relative; isolation: isolate; overflow: hidden; background: #000; }
+.rx-fond { position: absolute; inset: 0; z-index: -1; }
+.rx-fond img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: right center; }
+.rx-fond::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .7) 40%, rgba(0, 0, 0, .25) 75%), linear-gradient(0deg, rgba(0, 0, 0, .85), transparent 45%); }
+#philosophie .rx-principe { background: rgba(0, 0, 0, .45); padding: 24px 20px; border-radius: 0 0 16px 16px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.rx-fin.rx-section--photo { text-align: left; }
+.rx-fin.rx-section--photo .rx-fin__in { justify-items: start; max-width: 1180px; }
+.rx-fin.rx-section--photo .rx-fin__in > * { max-width: 520px; }
+
 @media (max-width: 1100px) and (min-width: 761px) {
-  .rx-hero__in { padding-left: 50%; }
   .rx-cta .rx-btn { padding: 13px 18px; }
 }
 @media (max-width: 760px) {
   .rx-hero { padding-top: 0; }
   .rx-hero__photo { position: relative; inset: auto; display: block; height: 92vw; }
-  .rx-hero__photo img { object-position: center top; }
+  .rx-hero__photo img { object-position: center; }
   .rx-hero__photo::after { background: linear-gradient(0deg, #000 0%, transparent 45%); }
-  .rx-hero__in { padding-left: 0; min-height: 0; margin-top: -60px; }
+  .rx-hero__in { min-height: 0; margin-top: -60px; }
+  .rx-fond img { object-position: center top; }
+  .rx-fond::after { background: linear-gradient(180deg, rgba(0, 0, 0, .35) 0%, rgba(0, 0, 0, .85) 45%, #000 70%); }
+  .rx-bandeau figcaption { bottom: 14px; }
 }
 
+
+/* Écrans moyens : le texte de l'ouverture reste sur la partie noire */
+@media (min-width: 761px) and (max-width: 1280px) {
+  .rx-hero__photo { left: 36%; }
+  .rx-hero__in > * { max-width: 400px; }
+  .rx .rx-hero__title img { width: 400px; max-width: 100%; }
+}

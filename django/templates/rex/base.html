@@ -10,13 +10,30 @@
 <title>{{ meta.title }}</title>
 <meta name="description" content="{{ meta.description }}">
 <link rel="canonical" href="{{ meta.url }}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Clément Agbalenyo Kokou">
+<link rel="alternate" hreflang="fr" href="{{ url(rx_chemin) }}">
+<link rel="alternate" hreflang="en" href="{{ url('en/' ~ rx_chemin) }}">
+<link rel="alternate" hreflang="x-default" href="{{ url(rx_chemin) }}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Rex Clemens">
+<meta property="og:locale" content="{{ 'en_GB' if locale() == 'en' else 'fr_FR' }}">
+<meta property="og:locale:alternate" content="{{ 'fr_FR' if locale() == 'en' else 'en_GB' }}">
 <meta property="og:title" content="{{ meta.title }}">
 <meta property="og:description" content="{{ meta.description }}">
 <meta property="og:url" content="{{ meta.url }}">
+<meta property="og:image" content="{{ url('assets/img/rex/partage.jpg') }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rex Clemens">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ meta.title }}">
+<meta name="twitter:description" content="{{ meta.description }}">
+<meta name="twitter:image" content="{{ url('assets/img/rex/partage.jpg') }}">
+{% if rx_jsonld %}<script type="application/ld+json">{{ rx_jsonld }}</script>{% endif %}
 <meta name="theme-color" content="#050806">
 <link rel="icon" href="{{ asset('img/rex/icone.svg') }}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ asset('img/rex/icone-180.png') }}">
 <link rel="stylesheet" href="{{ asset('css/rex.css') }}">
 </head>
 <body class="rx">
@@ -66,7 +83,7 @@
     <div class="rx-foot__top">
       <div class="rx-foot__brand">
         <img src="{{ asset('img/rex/logo-blanc.svg') }}" alt="Rex Clemens" width="1107" height="578">
-        <p>{{ tr("Technologie & recherche, médias. Pensés pour l’Afrique de l’Ouest.") }}</p>
+        <p>{{ tr("Un écosystème de projets : technologie, recherche et médias. Pensé pour le monde.") }}</p>
       </div>
       <div>
         <h2>{{ tr("Produits") }}</h2>
@@ -80,7 +97,7 @@
         <a href="https://novaluzmusic.com" target="_blank" rel="noopener noreferrer">Nova Luz Music</a>
       </div>
       <div>
-        <h2>{{ tr("Le groupe") }}</h2>
+        <h2>{{ tr("L’écosystème") }}</h2>
         <a href="{{ path('rex-clemens') }}#ecosysteme">{{ tr("Écosystème") }}</a>
         <a href="{{ path('rex-clemens') }}#philosophie">{{ tr("Philosophie") }}</a>
         <a href="https://clementagbalenyokokou.fr" target="_blank" rel="noopener noreferrer">{{ tr("Le fondateur") }}</a>

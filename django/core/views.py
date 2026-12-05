@@ -424,32 +424,53 @@ REX_LOGOS = {"Sydra": "sydra.png", "Sydra OS": "sydra.png", "Sydra Link": "sydra
              "Cauri Charts": "cauri-charts.svg", "Konvergo": "konvergo.svg"}
 
 
+def _rex_jsonld(title: str, description: str, chemin: str):
+    """Données structurées (05/12/2026) : l'écosystème (Organization, sans se dire société), le fondateur, la page,
+    et ses projets avec leur statut, pour Google et les assistants."""
+    import json
+    from markupsafe import Markup
+    projets = [("Sydra", "https://github.com/rex-clemens"), ("Cauri Charts", url("/")), ("Nova Luz Music", "https://novaluzmusic.com"),
+               ("Alnair", None), ("Sydra OS", None), ("Sydra Link", None), ("Konvergo", None), ("Rex Capital", None), ("APIS", None), ("NovaLuz", None)]
+    org = {"@type": "Organization", "@id": url("rex-clemens") + "#ecosysteme", "name": "Rex Clemens", "url": url("rex-clemens"),
+           "logo": url("assets/img/rex/icone-180.png"), "image": url("assets/img/rex/partage.jpg"),
+           "description": tr("Écosystème de projets technologiques et médias : application, intelligence artificielle, robotique, finance et médias. Pensé pour le monde."),
+           "slogan": tr("Le pouvoir qui élève."), "areaServed": "Worldwide",
+           "founder": {"@type": "Person", "name": "Clément Agbalenyo Kokou", "url": "https://clementagbalenyokokou.fr"},
+           "sameAs": ["https://github.com/rex-clemens", "https://clementagbalenyokokou.fr"],
+           "knowsAbout": ["logiciels", "intelligence artificielle", "robotique", "objets connectés", "finance", "médias", "musique"],
+           "owns": [{"@type": "Brand", "name": n, **({"url": u} if u else {})} for n, u in projets]}
+    page = {"@type": "WebPage", "@id": url(chemin), "url": url(chemin), "name": title, "description": description,
+            "inLanguage": "en" if locale() == "en" else "fr", "about": {"@id": org["@id"]}, "isPartOf": {"@type": "WebSite", "name": "Rex Clemens", "url": url("rex-clemens")}}
+    return Markup(json.dumps({"@context": "https://schema.org", "@graph": [org, page]}, ensure_ascii=False).replace("</", "<\/"))
+
+
 def _rex(request, template: str, data: dict, chemin: str, title: str, description: str):
     """Vitrine Rex Clemens : pages autonomes (templates/rex/, styles rex.css), sans l'habillage Cauri Charts."""
     return render(request, template, {**data, "rx_chemin": chemin, "rx_logos": REX_LOGOS, "annee": clock.today().year,
+                                      "rx_jsonld": _rex_jsonld(title, description, chemin),
                                       "meta": {"title": title, "description": description}}, layout=None)
 
 
 def rex_clemens(request):
-    """Vitrine du groupe Rex Clemens (04/12/2026, refaite le soir même à la demande du fondateur : site à part entière,
+    """Vitrine de l'écosystème Rex Clemens (04/12/2026, refaite le soir même à la demande du fondateur : site à part entière,
     Cauri Charts rangé parmi les médias). Rien de promis : les projets non sortis sont « en développement », sans date."""
     use_locale(request)
     fonctionnalites = [
-        {"icone": "cle", "titre": tr("Connexion avec Sydra"), "texte": tr("Un seul compte pour entrer dans les outils d’administration des produits du groupe.")},
+        {"icone": "cle", "titre": tr("Connexion avec Sydra"), "texte": tr("Un seul compte pour entrer dans les outils d’administration de chaque produit.")},
         {"icone": "cloche", "titre": tr("Alertes en direct"), "texte": tr("Les produits préviennent Sydra quand un événement important arrive, comme la publication d’un classement.")},
         {"icone": "valide", "titre": tr("Validation au téléphone"), "texte": tr("Les publications se relisent et se valident depuis Sydra, où que l’on soit.")},
         {"icone": "donnees", "titre": tr("Données ouvertes"), "texte": tr("Des fiches publiques dans un format ouvert, pour que les produits se parlent entre eux.")},
     ]
     solutions = [
-        {"icone": "musique", "domaine": tr("Médias & culture"), "texte": tr("Mesurer, raconter et produire la musique et la culture ouest-africaines."),
+        {"icone": "musique", "domaine": tr("Médias & culture"), "texte": tr("Mesurer, raconter et produire la musique et la culture."),
          "produits": [("Cauri Charts", True), ("Nova Luz Music", True), ("NovaLuz", False)]},
         {"icone": "voiture", "domaine": tr("Mobilité & machines"), "texte": tr("Un système pour les téléphones, les voitures et les machines, et des objets connectés pour l’atelier et les véhicules."),
          "produits": [("Sydra", True), ("Sydra OS", False), ("Sydra Link", False)]},
-        {"icone": "etincelles", "domaine": tr("Intelligence artificielle"), "texte": tr("Un assistant qui comprend le contexte de chaque produit du groupe."),
+        {"icone": "etincelles", "domaine": tr("Intelligence artificielle"), "texte": tr("Un assistant qui comprend le contexte de chaque produit de l’écosystème."),
          "produits": [("Alnair", False)]},
         {"icone": "portefeuille", "domaine": tr("Finance"), "texte": tr("Des outils de gestion financière."), "produits": [("Rex Capital", False)]},
-        {"icone": "robot", "domaine": tr("Robotique"), "texte": tr("Des machines conçues pour les besoins d’ici."), "produits": [("APIS", False)]},
-        {"icone": "reseau", "domaine": tr("Convergence"), "texte": tr("Réunir tous les outils du groupe en un seul endroit."), "produits": [("Konvergo", False)]},
+        {"icone": "robot", "domaine": tr("Robotique"), "texte": tr("Des machines conçues pour des besoins réels."), "produits": [("APIS", False)]},
+        {"icone": "reseau", "domaine": tr("Convergence"), "texte": tr("Réunir tous les outils en un seul endroit."), "produits": [("Konvergo", False)]},
     ]
     ecosysteme = [
         {"nom": "Cauri Charts", "role": tr("classements"), "dispo": True},
@@ -464,32 +485,32 @@ def rex_clemens(request):
     ]
     medias = [
         {"nom": "Cauri Charts", "url": path("/"), "externe": False, "dispo": True, "statut": tr("En ligne"),
-         "texte": tr("Les classements de la musique ouest-africaine, calculés chaque semaine et expliqués.")},
+         "texte": tr("Des classements musicaux calculés chaque semaine, avec leur méthode expliquée.")},
         {"nom": "Nova Luz Music", "url": "https://novaluzmusic.com", "externe": True, "dispo": True, "statut": tr("En ligne"),
-         "texte": tr("Le label de musique du groupe.")},
+         "texte": tr("Un label de musique indépendant.")},
         {"nom": "NovaLuz", "url": "", "externe": False, "dispo": False, "statut": tr("En développement"),
-         "texte": tr("Un média pour raconter la culture et l’actualité d’ici.")},
+         "texte": tr("Un média pour raconter la culture et l’actualité.")},
     ]
     a_venir = [
         {"nom": "Sydra OS", "texte": tr("Un système Android pour les téléphones, les voitures et les machines.")},
         {"nom": "Alnair", "texte": tr("L’assistant d’intelligence artificielle de Sydra.")},
         {"nom": "Sydra Link", "texte": tr("Les objets connectés : atelier, véhicules.")},
-        {"nom": "Konvergo", "texte": tr("Réunir tous les outils du groupe en un seul endroit.")},
+        {"nom": "Konvergo", "texte": tr("Réunir tous les outils en un seul endroit.")},
         {"nom": "Rex Capital", "texte": tr("La gestion financière.")},
         {"nom": "APIS", "texte": tr("La robotique.")},
         {"nom": "NovaLuz", "texte": tr("Les médias.")},
     ]
     principes = [
-        {"icone": "lieu", "titre": tr("Pensé ici"), "texte": tr("Nos produits partent des usages de l’Afrique de l’Ouest : ses réseaux, ses téléphones, ses langues, ses musiques.")},
+        {"icone": "globe", "titre": tr("Pensé pour le monde"), "texte": tr("Nos produits partent des usages réels : les réseaux, les téléphones, les langues et les cultures de chacun.")},
         {"icone": "oeil", "titre": tr("Transparent"), "texte": tr("Nous expliquons comment nos outils fonctionnent. Cauri Charts publie sa méthode de calcul.")},
         {"icone": "plume", "titre": tr("Sobre"), "texte": tr("Des outils légers, pensés pour les téléphones de tous les jours et les connexions qui coupent.")},
         {"icone": "sablier", "titre": tr("Patient"), "texte": tr("Chaque produit sort quand il est prêt. Nous ne promettons pas de date.")},
     ]
-    poles = [("puce", tr("Technologie")), ("loupe", tr("Recherche")), ("musique", tr("Médias")), ("portefeuille", tr("Finance")), ("robot", tr("Robotique"))]
+    poles = [("puce", tr("Technologie")), ("loupe", tr("Recherche")), ("robot", tr("Industrie")), ("voiture", tr("Mobilité")), ("portefeuille", tr("Finance")), ("musique", tr("Médias"))]
     return _rex(request, "rex/accueil", {"fonctionnalites": fonctionnalites, "solutions": solutions, "ecosysteme": ecosysteme,
                                           "medias": medias, "a_venir": a_venir, "principes": principes, "poles": poles},
-                "rex-clemens", tr("Rex Clemens — Technologie, recherche et médias"),
-                tr("Rex Clemens conçoit des technologies, mène des recherches et fait vivre des médias, pensés pour l’Afrique de l’Ouest."))
+                "rex-clemens", tr("Rex Clemens — Écosystème technologique : logiciels, intelligence artificielle, robotique, finance et médias"),
+                tr("Rex Clemens est un écosystème de projets : l’application Sydra, l’assistant Alnair, la robotique APIS, la finance Rex Capital et des médias comme Cauri Charts et Nova Luz Music. Pensé pour le monde."))
 
 
 REX_LEGAL = {"mentions-legales": "Mentions légales", "confidentialite": "Confidentialité", "cookies": "Cookies"}

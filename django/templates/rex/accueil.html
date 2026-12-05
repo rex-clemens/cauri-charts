@@ -3,14 +3,14 @@
 {% block contenu %}
 <section class="rx-hero">
   <picture class="rx-hero__photo">
-    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/accueil-mobile.jpg') }}">
-    <img src="{{ asset('img/rex/accueil.jpg') }}" alt="" width="1672" height="941" fetchpriority="high">
+    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/accueil-projets-mobile.webp') }}">
+    <img src="{{ asset('img/rex/accueil-projets.webp') }}" alt="{{ tr('Les projets Rex Clemens : application, finance, industrie, mobilité et intelligence artificielle') }}" width="1672" height="941" fetchpriority="high">
   </picture>
   <div class="rx-wrap rx-hero__in">
     <img class="rx-hero__symbole" src="{{ asset('img/rex/symbole-blanc.svg') }}" alt="" width="730" height="450">
-    <p class="rx-eyebrow">{{ tr("Technologie · Recherche · Médias") }}</p>
-    <h1 class="rx-hero__title"><img src="{{ asset('img/rex/nom-blanc.svg') }}" alt="Rex Clemens" width="1108" height="85"></h1>
-    <p class="rx-hero__lead">{{ tr("Un groupe qui conçoit des technologies, mène des recherches et fait vivre des médias, pensés pour l’Afrique de l’Ouest.") }}</p>
+    <p class="rx-eyebrow">{{ tr("Un écosystème de projets · Pensé pour le monde") }}</p>
+    <h1 class="rx-hero__title"><img src="{{ asset('img/rex/nom-blanc.svg') }}" alt="" width="1108" height="85"><span class="rx-sr">Rex Clemens, {{ tr("écosystème technologique : logiciels, intelligence artificielle, robotique, finance et médias") }}</span></h1>
+    <p class="rx-hero__lead">{{ tr("Un écosystème de projets qui conçoit des technologies, mène des recherches et fait vivre des médias. Pensé pour le monde.") }}</p>
     <div class="rx-cta">
       <a class="rx-btn rx-btn--vert" href="#ecosysteme">{{ tr("Explorer l’écosystème") }} {{ ic("droite") }}</a>
       <a class="rx-btn" href="#produits">{{ tr("Nos produits") }}</a>
@@ -61,7 +61,7 @@
     <header class="rx-head">
       <p class="rx-eyebrow">02 · {{ tr("Solutions") }}</p>
       <h2>{{ tr("Un domaine, une réponse") }}</h2>
-      <p>{{ tr("Chaque solution du groupe répond à un besoin précis. Certaines sont déjà en ligne, d’autres sont en cours de construction.") }}</p>
+      <p>{{ tr("Chaque solution de l’écosystème répond à un besoin précis. Certaines sont déjà en ligne, d’autres sont en cours de construction.") }}</p>
     </header>
     <div class="rx-grid rx-grid--3">
       {% for s in solutions %}
@@ -79,12 +79,20 @@
   </div>
 </section>
 
+<figure class="rx-bandeau">
+  <picture>
+    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/industrie-mobile.webp') }}">
+    <img src="{{ asset('img/rex/industrie.webp') }}" alt="{{ tr('Ordinateur portable, tablette, téléphone, machine-outil et bras robotisé') }}" width="1672" height="941" loading="lazy">
+  </picture>
+  <figcaption class="rx-wrap"><span>{{ tr("Logiciels") }}</span><span>{{ tr("Industrie") }}</span><span>{{ tr("Mobilité") }}</span><span>{{ tr("Finance") }}</span></figcaption>
+</figure>
+
 <section id="ecosysteme" class="rx-section">
   <div class="rx-wrap rx-eco">
     <header class="rx-head">
       <p class="rx-eyebrow">03 · {{ tr("Écosystème") }}</p>
       <h2>{{ tr("Tout se relie par Sydra") }}</h2>
-      <p>{{ tr("Sydra est le point de rencontre du groupe : chaque produit s’y connecte pour partager un compte, des alertes et des validations.") }}</p>
+      <p>{{ tr("Sydra est le point de rencontre de l’écosystème : chaque produit s’y connecte pour partager un compte, des alertes et des validations.") }}</p>
     </header>
     <div class="rx-orbit" role="list">
       <div class="rx-orbit__ring" aria-hidden="true"></div>
@@ -103,7 +111,7 @@
   <div class="rx-wrap">
     <header class="rx-head">
       <p class="rx-eyebrow">04 · {{ tr("Médias") }}</p>
-      <h2>{{ tr("Raconter la culture d’ici") }}</h2>
+      <h2>{{ tr("Raconter la culture, partout") }}</h2>
     </header>
     <div class="rx-grid rx-grid--3">
       {% for m in medias %}
@@ -138,11 +146,15 @@
   </div>
 </section>
 
-<section id="philosophie" class="rx-section rx-section--vert">
+<section id="philosophie" class="rx-section rx-section--photo">
+  <picture class="rx-fond">
+    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/salon-mobile.webp') }}">
+    <img src="{{ asset('img/rex/salon.webp') }}" alt="" width="1672" height="941" loading="lazy">
+  </picture>
   <div class="rx-wrap">
     <header class="rx-head">
       <p class="rx-eyebrow">06 · {{ tr("Notre philosophie") }}</p>
-      <blockquote class="rx-quote">{{ tr("Construire ici, pour ici, et le faire bien.") }}</blockquote>
+      <blockquote class="rx-quote">{{ tr("Le pouvoir qui élève.") }}</blockquote>
     </header>
     <div class="rx-grid rx-grid--4">
       {% for p in principes %}
@@ -156,7 +168,11 @@
   </div>
 </section>
 
-<section class="rx-section rx-fin">
+<section class="rx-section rx-fin rx-section--photo">
+  <picture class="rx-fond">
+    <source media="(max-width: 760px)" srcset="{{ asset('img/rex/monde-1-mobile.webp') }}">
+    <img src="{{ asset('img/rex/monde-1.webp') }}" alt="" width="1672" height="941" loading="lazy">
+  </picture>
   <div class="rx-wrap rx-fin__in">
     <img class="rx-fin__logo" src="{{ asset('img/rex/symbole-blanc.svg') }}" alt="" width="730" height="450">
     <h2>{{ tr("Derrière Rex Clemens") }}</h2>
