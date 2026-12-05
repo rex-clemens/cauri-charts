@@ -81,6 +81,7 @@
 
 {{ partial('partials/footer', countries=countries, footer=footer, other_locale=other_locale, current=current, ask_consent=ask_consent) }}
 {% if ask_consent %}{{ partial('partials/consent') }}{% endif %}
+{% if nl_connecte or nl_abonne %}<span data-nl-abonne hidden></span>{% else %}{{ partial('partials/newsletter-pop') }}{% endif %}
 <script src="{{ asset('js/consent.js') }}" defer></script>
 <script src="{{ asset('js/ui.js') }}" defer></script>
 </body>

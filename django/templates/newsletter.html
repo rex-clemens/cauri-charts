@@ -1,7 +1,7 @@
-{#- Pages de la newsletter : confirmation et désinscription (06/11/2026) -#}
+{#- Pages de la newsletter : confirmation et désinscription (06/11/2026) ; lien vers les cadeaux après confirmation (05/12/2026) -#}
 <article class="prose">
     <p class="eyebrow">{{ tr("Newsletter") }}</p>
     <h1>{{ titre }}</h1>
     <p class="lead">{{ texte }}</p>
-    <p><a class="button" href="{{ path('/') }}">{{ tr("Voir les classements") }}</a></p>
+    <p>{% if cadeaux %}<a class="button" href="{{ cadeaux }}">{{ tr("Voir mes cadeaux") }}</a> {% endif %}<a class="button{{ ' button--ghost' if cadeaux else '' }}" href="{{ path('/') }}">{{ tr("Voir les classements") }}</a></p>
 </article>

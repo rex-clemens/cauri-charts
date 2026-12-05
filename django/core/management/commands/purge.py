@@ -44,6 +44,13 @@ class Command(BaseCommand):
                                      ("connexions", "FROM login_attempts WHERE attempted_at < ?", r["login_attempts"]),
                                      ("inscrits_show", "FROM show_leads WHERE created_at < ?", r["show_leads"])):
                 report[key] = int(db.value(f"SELECT COUNT(*) {sql}", [before(months)])) if dry else db.run(f"DELETE {sql}", [before(months)])
+            # Newsletter (05/12/2026) : inscriptions jamais confirmées et adresses désinscrites, effacées après un mois
+            from core.services import newsletter
+            newsletter.table()
+            for key, sql in (("newsletter_non_confirmes", "FROM newsletter WHERE statut = 'attente' AND cree_le < ?"),
+                             ("newsletter_desinscrits", "FROM newsletter WHERE statut = 'desinscrit' AND desinscrit_le < ?")):
+                months = r["newsletter"]
+                report[key] = int(db.value(f"SELECT COUNT(*) {sql}", [before(months)])) if dry else db.run(f"DELETE {sql}", [before(months)])
             # Adresses IP du journal d'audit (les actions restent tracées)
             since = before(r["audit_ip"])
             report["ip_journal"] = (int(db.value("SELECT COUNT(*) FROM audit_log WHERE ip IS NOT NULL AND created_at < ?", [since])) if dry

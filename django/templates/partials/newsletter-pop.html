@@ -1,0 +1,35 @@
+{#- Fenêtre de la newsletter avec la mascotte (05/12/2026). Ouverte par ui.js après 10 s ou à mi-page, une fois par
+    semaine au plus ; jamais pour un abonné, un visiteur connecté, ni par-dessus la fenêtre des cookies. Mémoire dans le
+    navigateur (stockage local cc_nl, cc_nl_ferme), décrite dans la politique cookies. -#}
+<dialog class="nl-pop" data-nl-pop aria-labelledby="nlp-titre" aria-describedby="nlp-texte">
+    <div class="nl-pop__mascotte" aria-hidden="true">
+        <img src="{{ asset('img/mascotte/appel.webp') }}" alt="" width="228" height="520" loading="lazy">
+        <p class="nl-pop__bulle">{{ tr("Psst ! Chaque vendredi, je vous apporte les N°1… et des cadeaux.") }}</p>
+    </div>
+    <div class="nl-pop__corps">
+        <button type="button" class="nl-pop__fermer" data-nl-fermer aria-label="{{ tr('Fermer') }}">×</button>
+        <p class="nl-pop__sur">{{ tr("Newsletter gratuite · chaque vendredi") }}</p>
+        <h2 id="nlp-titre">{{ tr("Ne ratez plus aucun N°1") }}</h2>
+        <p id="nlp-texte">{{ tr("Abonnez-vous et recevez les classements officiels dès leur publication, avec des cadeaux réservés aux abonnés.") }}</p>
+        <ul class="nl-pop__liste">
+            <li>{{ tr("Le N°1 officiel de chaque pays") }}</li>
+            <li>{{ tr("Le Top 5 Afrique de l’Ouest") }}</li>
+            <li>{{ tr("Des fonds d’écran offerts chaque semaine") }}</li>
+            <li>{{ tr("Des offres réservées aux abonnés") }}</li>
+        </ul>
+        <form class="nl-pop__form" data-nl-pop-form novalidate>
+            <label class="visually-hidden" for="nlp-email">{{ tr("Votre adresse e-mail") }}</label>
+            <input id="nlp-email" type="email" name="email" required autocomplete="email" placeholder="{{ tr('Votre adresse e-mail') }}">
+            <input type="text" name="site" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
+            <input type="hidden" name="langue" value="{{ locale() }}">
+            <button type="submit">{{ tr("Je m’abonne gratuitement") }}</button>
+        </form>
+        <p class="nl-pop__msg" role="status" aria-live="polite"
+           data-ok="{{ tr('C’est presque fini : confirmez votre inscription dans l’e-mail que nous venons de vous envoyer.') }}"
+           data-deja="{{ tr('Cette adresse est déjà inscrite. Merci !') }}"
+           data-err="{{ tr('Adresse invalide ou trop d’essais : vérifiez et réessayez.') }}"></p>
+        <p class="nl-pop__legal">{{ tr("Gratuit, sans publicité, désinscription en un clic.") }}
+            <a href="{{ path('confidentialite') }}">{{ tr("Confidentialité") }}</a> · <a href="{{ path('cookies') }}">{{ tr("Cookies") }}</a> · <a href="{{ path('conditions') }}">{{ tr("Conditions") }}</a></p>
+        <button type="button" class="nl-pop__non" data-nl-fermer>{{ tr("Non merci") }}</button>
+    </div>
+</dialog>

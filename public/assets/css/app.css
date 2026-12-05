@@ -1470,3 +1470,78 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 @media (max-width: 480px) { .brand__logo--noel { height: 50px; margin-top: -12px; } }
 .pied__logo--noel, .pied--nuit .pied__logo--noel { height: 66px; margin-top: -16px; filter: none; }
 .apropos__logo--noel { height: 74px; margin-top: -18px; }
+
+/* Fenêtre de la newsletter avec la mascotte (05/12/2026) : grande, deux volets (mascotte sur fond violet, formulaire) */
+.nl-pop { width: min(820px, calc(100% - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 0; border-radius: 26px; overflow: hidden;
+    color: var(--ink); background: #fff; box-shadow: 0 50px 100px -30px rgba(11,7,34,.75); }
+.nl-pop[open] { display: grid; grid-template-columns: 290px 1fr; animation: nl-pop-entree .35s ease-out; }
+.nl-pop::backdrop { background: rgba(11,7,34,.62); backdrop-filter: blur(4px); }
+@keyframes nl-pop-entree { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nl-pop[open] { animation: none; } }
+.nl-pop__mascotte { position: relative; display: flex; align-items: flex-end; justify-content: center; padding: 24px 16px 0;
+    background: radial-gradient(circle at 50% 30%, #8B52FF 0, #5B2BD6 40%, #1B1150 100%); }
+.nl-pop__mascotte img { width: 210px; height: auto; display: block; filter: drop-shadow(0 18px 22px rgba(0,0,0,.35)); }
+.nl-pop__bulle { position: absolute; top: 22px; left: 16px; right: 16px; margin: 0; padding: 12px 14px; border-radius: 16px 16px 16px 4px;
+    background: #fff; color: #1B1150; font-weight: 700; font-size: .92rem; line-height: 1.3; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+.nl-pop__corps { position: relative; padding: 34px 34px 22px; overflow-y: auto; }
+.nl-pop__fermer { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #F1EDFB;
+    color: #1B1150; font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.nl-pop__fermer:hover { background: #E2D8FF; }
+.nl-pop__sur { margin: 0 0 6px; font-size: .75rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #7A3CF5; }
+.nl-pop h2 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(1.7rem, 3.6vw, 2.3rem); line-height: 1.1; }
+.nl-pop__corps > p { margin: 0 0 14px; color: var(--ink-2); }
+.nl-pop__liste { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 7px; }
+.nl-pop__liste li { position: relative; padding-left: 30px; font-weight: 600; }
+.nl-pop__liste li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 21px; height: 21px; border-radius: 50%;
+    background: #EFE8FF; color: #7A3CF5; font-size: .8rem; font-weight: 800; display: grid; place-items: center; }
+.nl-pop__form { display: flex; gap: 8px; flex-wrap: wrap; }
+.nl-pop__form input[type=email] { flex: 1 1 220px; min-width: 0; padding: 15px 18px; font: inherit; font-size: 1rem; border: 2px solid #DCD3F5;
+    border-radius: 999px; }
+.nl-pop__form input[type=email]:focus { border-color: #7A3CF5; outline: none; }
+.nl-pop__form button { flex: 0 0 auto; padding: 15px 24px; border: 0; border-radius: 999px; font: inherit; font-weight: 800; color: #fff;
+    cursor: pointer; background: linear-gradient(135deg, #A57BFF, #7A3CF5); box-shadow: 0 12px 24px -10px rgba(122,60,245,.8); }
+.nl-pop__form button:disabled { opacity: .6; }
+.nl-pop__msg { min-height: 1.2em; margin: 10px 0 0 !important; font-weight: 700; color: #1B1150 !important; }
+.nl-pop.est-inscrit .nl-pop__form { display: none; }
+.nl-pop__legal { font-size: .8rem; color: #77738A !important; margin: 6px 0 0 !important; }
+.nl-pop__legal a { color: inherit; }
+.nl-pop__non { display: block; margin: 8px auto 0; background: none; border: 0; padding: 6px; color: #77738A; text-decoration: underline; cursor: pointer; font: inherit; font-size: .88rem; }
+@media (max-width: 680px) {
+    .nl-pop[open] { grid-template-columns: 1fr; }
+    .nl-pop__mascotte { flex-direction: row; justify-content: flex-start; align-items: flex-end; padding: 14px 16px 0; min-height: 150px; }
+    .nl-pop__mascotte img { width: 92px; }
+    .nl-pop__bulle { position: static; margin: 0 0 18px 10px; align-self: center; }
+    .nl-pop__corps { padding: 22px 20px 16px; }
+    .nl-pop__liste { gap: 5px; margin-bottom: 14px; }
+    .nl-pop__form button { flex: 1 1 100%; }
+}
+
+/* Cadeaux des abonnés (05/12/2026) */
+.cadeaux { padding: 32px 0 48px; }
+.cadeaux__tete { display: flex; align-items: flex-end; gap: 24px; padding: 28px 32px 0; border-radius: 24px; color: #fff;
+    background: radial-gradient(circle at 85% 20%, #8B52FF 0, #5B2BD6 35%, #1B1150 100%); }
+.cadeaux__tete > div { flex: 1; padding-bottom: 28px; }
+.cadeaux__tete .eyebrow { color: #D9C8FF; }
+.cadeaux__tete h1 { color: #fff; margin: 4px 0 10px; }
+.cadeaux__tete .lead { color: #E8E0FF; max-width: 56ch; }
+.cadeaux__mascotte { width: 150px; height: auto; }
+.cadeaux__grille { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; }
+.cadeaux__fond { position: relative; display: block; border-radius: 20px; overflow: hidden; background: #1B1150; color: #fff; text-decoration: none;
+    aspect-ratio: 1080 / 2340; box-shadow: 0 18px 34px -20px rgba(11,7,34,.7); }
+.cadeaux__fond img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cadeaux__legende { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 12px 48px; background: linear-gradient(transparent, rgba(8,5,18,.92)); }
+.cadeaux__legende b, .cadeaux__legende small { display: block; }
+.cadeaux__legende small { opacity: .8; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cadeaux__dl { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 7px; border-radius: 999px; background: #7A3CF5; text-align: center;
+    font-weight: 700; font-size: .85rem; }
+.cadeaux__fond:hover .cadeaux__dl, .cadeaux__fond:focus-visible .cadeaux__dl { background: #A57BFF; }
+.cadeaux__offres { margin-top: 40px; padding: 24px 28px; border: 2px solid #ECE9F5; border-radius: 20px; }
+.cadeaux__offres h2 { margin-top: 0; }
+.cadeaux__liste-offres { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cadeaux__offre h3 { margin: 0 0 4px; }
+.cadeaux__note { margin-top: 20px; font-size: .85rem; color: var(--ink-2); }
+@media (max-width: 680px) {
+    .cadeaux__tete { padding: 22px 20px 0; }
+    .cadeaux__mascotte { width: 90px; }
+    .cadeaux__grille { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+}

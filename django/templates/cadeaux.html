@@ -1,0 +1,47 @@
+{#- Cadeaux des abonnés à la newsletter (05/12/2026) : fonds d'écran de la semaine publiée et offres réservées. -#}
+<section class="cadeaux wrap">
+    <header class="cadeaux__tete">
+        <div>
+            <p class="eyebrow">{{ tr("Réservé aux abonnés") }}</p>
+            <h1>{{ tr("Vos cadeaux de la semaine") }}</h1>
+            <p class="lead">{{ tr("Des fonds d’écran pour votre téléphone : le N°1 officiel de chaque pays et le Top 5 Afrique de l’Ouest. Touchez une image pour la télécharger.") }}</p>
+        </div>
+        <img class="cadeaux__mascotte" src="{{ asset('img/mascotte/presente.webp') }}" alt="" width="291" height="520">
+    </header>
+
+    {% if fonds %}
+    <ul class="cadeaux__grille">
+        {% for f in fonds %}
+        <li>
+            <a class="cadeaux__fond" href="{{ f.url }}" download>
+                <img src="{{ f.url }}?apercu=1" alt="{{ tr('Fond d’écran') }} : {{ f.titre }}" width="360" height="780" loading="lazy">
+                <span class="cadeaux__legende"><b>{{ f.titre }}</b><small>{{ f.sous }}</small></span>
+                <span class="cadeaux__dl">{{ tr("Télécharger") }}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="notice">{{ tr("Les fonds d’écran arrivent avec le prochain classement publié, vendredi soir.") }}</p>
+    {% endif %}
+
+    <section class="cadeaux__offres" aria-labelledby="offres-titre">
+        <h2 id="offres-titre">{{ tr("Offres réservées aux abonnés") }}</h2>
+        {% if offres %}
+        <ul class="cadeaux__liste-offres">
+            {% for o in offres %}
+            <li class="cadeaux__offre">
+                <h3>{{ o.titre }}</h3>
+                <p>{{ o.texte }}</p>
+                {% if o.fin %}<small>{{ tr("Jusqu’au") }} {{ o.fin }}</small>{% endif %}
+                {% if o.lien %}<a class="button" href="{{ o.lien }}" target="_blank" rel="noopener">{{ o.bouton or tr("Voir l’offre") }}</a>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p>{{ tr("Bientôt : des offres de nos partenaires, rien que pour vous. Elles arriveront dans votre newsletter du vendredi.") }}</p>
+        {% endif %}
+    </section>
+    <p class="cadeaux__note">{{ tr("Ces images sont pour votre usage personnel : fond d’écran, partage sur vos réseaux en citant Cauri Charts. Elles ne peuvent pas être revendues.") }}
+        <a href="{{ path('conditions') }}">{{ tr("Conditions") }}</a></p>
+</section>

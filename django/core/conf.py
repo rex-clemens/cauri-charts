@@ -35,7 +35,7 @@ def _all() -> dict:
                 "host_address": env.get("HOST_ADDRESS", "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis"),
                 "host_contact": env.get("HOST_CONTACT", "https://vercel.com"),
                 "jurisdiction": env.get("LEGAL_JURISDICTION", "au droit togolais ; les tribunaux compétents sont ceux de Lomé (Togo)"),
-                "updated": "2026-11-02",
+                "updated": "2026-12-05",
             },
             "tracking": {
                 "ga_id": env.get("GA_MEASUREMENT_ID", ""),
@@ -45,7 +45,7 @@ def _all() -> dict:
                 "consent_months": 6,
             },
             "retention": {"login_attempts": 6, "audit_ip": 12, "screenshots": 12, "submission_contact": 24,
-                          "contact_messages": 24, "show_leads": 3},
+                          "contact_messages": 24, "show_leads": 3, "newsletter": 1},
             "share": {"font_serif": env.get("SHARE_FONT_SERIF", ""), "font_sans": env.get("SHARE_FONT_SANS", "")},
         },
         # Classement en direct d'un pays : seulement ses artistes ; en dessous de ce nombre d'artistes distincts suivis,

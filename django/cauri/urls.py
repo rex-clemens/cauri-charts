@@ -149,6 +149,8 @@ urlpatterns = [
     path("api/newsletter", views_newsletter.inscrire),
     path("newsletter/confirmer/<str:jeton>", views_newsletter.confirmer),
     path("newsletter/desinscription/<str:jeton>", views_newsletter.desinscrire),
+    path("cadeaux/<str:jeton>", views_newsletter.cadeaux),
+    re_path(r"^cadeaux/(?P<jeton>[\w-]{20,64})/fond/(?P<code>top5|[a-z]{2})\.jpg$", views_newsletter.fond),
     path("cron/nuit", views_cron.nuit),
     path("cron/rattrapage", views_cron.rattrapage),
     path("cron/monde", views_cron.monde),

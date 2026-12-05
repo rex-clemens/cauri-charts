@@ -38,6 +38,12 @@
             <td>{{ r.show_leads|int }} mois après l'inscription</td>
         </tr>
         <tr>
+            <td>{{ tr("Newsletter (bas de page ou fenêtre de la mascotte)") }}</td>
+            <td>{{ tr("E-mail, langue, endroit de l'inscription, dates d'inscription, de confirmation et de dernier envoi, empreinte chiffrée de l'adresse IP") }}</td>
+            <td>{{ tr("Envoyer chaque vendredi les classements, les fonds d'écran offerts et les offres réservées aux abonnés (votre consentement, confirmé par un clic dans un e-mail) ; limiter les abus (intérêt légitime)") }}</td>
+            <td>{{ tr("Jusqu'à votre désinscription (un clic en bas de chaque lettre). Adresse effacée") }} {{ r.newsletter|int }} {{ tr("mois après la désinscription, ou après l'inscription si elle n'a jamais été confirmée.") }}</td>
+        </tr>
+        <tr>
             <td>{{ tr("Fiches artistes et titres") }}</td>
             <td>{{ tr("Nom d'artiste, pays de soumission, statistiques publiques d'écoute, pays d'écoute principal s'il a été déclaré") }}</td>
             <td>{{ tr("Informer le public sur les classements musicaux (intérêt légitime)") }}</td>

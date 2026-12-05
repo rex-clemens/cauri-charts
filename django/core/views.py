@@ -105,6 +105,18 @@ def json_ld(items: list):
     return Markup(body.replace("</", "<\\/"))
 
 
+def _connecte(request) -> bool:
+    """Visiteur connecté (administration, espace artiste, compte du Show) : la fenêtre de la newsletter ne s'ouvre pas
+    pour lui (05/12/2026). La session n'est lue que si son cookie existe, pour ne pas toucher aux pages en cache."""
+    if not request.COOKIES.get("cauri_sid"):
+        return False
+    try:
+        s = request.session
+        return bool(s.get("user_id") or s.get("show_account") or any(str(k).startswith("espace") for k in s.keys()))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def render(request, template: str, data: dict | None = None, status: int = 200, layout: str = "layout") -> HttpResponse:
     data = dict(data or {})
     if template in WITH_ASIDE and "aside" not in data:
@@ -119,6 +131,7 @@ def render(request, template: str, data: dict | None = None, status: int = 200, 
     except Exception:  # noqa: BLE001 — le bas de page ne doit jamais casser une page
         data.setdefault("footer", {})
     data.setdefault("flash", take_flash(request))
+    data.setdefault("nl_connecte", _connecte(request))
     # Adresse canonique sans paramètres (?lang=, filtres) : une seule URL par page pour les moteurs de recherche
     meta = {"title": brand(), "description": t("meta.default_description"), "url": url(request.path),
             "image": og_image("defaut"), "type": "website", "jsonld": []}
