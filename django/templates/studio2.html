@@ -1243,9 +1243,7 @@ async function ouvreProjet(id, sansHistorique) {
   if (j.video && ['pret', 'envoye'].includes(j.statut)) {   // 06/12/2026 : publier soi-même quand Buffer bloque
     bouton('Télécharger la vidéo', () => telechargeVideo(j.video, nom));
     const leg = p.legende_fr || p.legende || '';
-    if (leg) bouton('Copier la légende', async () => { await navigator.clipboard.writeText(leg + (p.hashtags ? '
-
-' + p.hashtags : '')); msg('#pj-msg', 'Légende copiée : colle-la dans TikTok ou Instagram.'); }, true);
+    if (leg) bouton('Copier la légende', async () => { await navigator.clipboard.writeText(leg + (p.hashtags ? '\n\n' + p.hashtags : '')); msg('#pj-msg', 'Légende copiée : colle-la dans TikTok ou Instagram.'); }, true);
   }
   if (['erreur', 'annule'].includes(j.statut)) {
     msg('#pj-msg', j.statut === 'erreur' ? (j.erreur || 'Échec de la fabrication.') : 'Projet annulé.', false);
@@ -1269,7 +1267,7 @@ async function telechargeVideo(src, nom) {
     }
     const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = fichier; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 5000); msg('#pj-msg', 'Vidéo téléchargée.');
-  } catch (e) { window.open(src, '_blank'); msg('#pj-msg', 'La vidéo s'est ouverte : appui long dessus, puis « Enregistrer la vidéo ».'); }
+  } catch (e) { window.open(src, '_blank'); msg('#pj-msg', 'La vidéo s’est ouverte : appui long dessus, puis « Enregistrer la vidéo ».'); }
 }
 function bouton(texte, action, second) {
   const b = document.createElement('button'); b.className = 'btn' + (second ? ' second' : ''); b.textContent = texte;
