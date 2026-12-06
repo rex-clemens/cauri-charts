@@ -138,7 +138,8 @@ def fiche_image(request, slug: str):
     use_locale(request)
     fmt = "feed" if request.GET.get("format") == "post" else "story"
     rep = HttpResponse(fiche_artiste.image(artist, fmt, locale() == "en"), content_type="image/jpeg")
-    rep["Content-Disposition"] = f'attachment; filename="cauri-{slug}-{fmt}.jpg"'
+    # ?apercu=1 : affichée dans la page (images de l'e-mail de félicitations, 06/12/2026) ; sinon téléchargée
+    rep["Content-Disposition"] = f'{"inline" if request.GET.get("apercu") else "attachment"}; filename="cauri-{slug}-{fmt}.jpg"'
     rep["Cache-Control"] = "public, max-age=3600"
     rep["X-Robots-Tag"] = "noindex"
     return rep

@@ -224,9 +224,77 @@ def comptes_a_verifier(request):
     return admin_render(request, "comptes", {"rows": rows})
 
 
+def _revendication(m: dict) -> tuple:
+    """(artiste, code) d'une demande de fiche (texte écrit par views_claim.claim), sinon (None, None)."""
+    if not str(m.get("subject") or "").startswith("Revendication"):
+        return None, None
+    s = re.search(r"Fiche : /artiste/([a-z0-9-]+) ", m.get("message") or "")
+    c = re.search(r"Code de vérification : (CAURI-[A-Z0-9]{6})", m.get("message") or "")
+    a = db.one("SELECT id, name, slug, status, image_url, base_country, verifie_le, verifie_par, submission_country_id "
+               "FROM artists WHERE slug = ?", [s.group(1)]) if s else None
+    return a, (c.group(1) if c else None)
+
+
 @admin_view()
 def messages(request):
-    return admin_render(request, "messages", {"rows": db.all("SELECT * FROM contact_messages ORDER BY status = 'new' DESC, id DESC LIMIT 200")})
+    from core import verifies
+    verifies.creer_colonnes()
+    rows = db.all("SELECT * FROM contact_messages ORDER BY status = 'new' DESC, id DESC LIMIT 200")
+    for m in rows:   # 06/12/2026 : demandes de fiche, valider l'artiste et poser le badge depuis ici
+        m["artiste"], m["code"] = _revendication(m)
+    return admin_render(request, "messages", {"rows": rows})
+
+
+@admin_view()
+def message_artiste(request, mid: str):
+    """Demande de fiche : « valider » (l'artiste entre dans les classements, statut actif) et « vérifier » (badge vérifié,
+    une fois le code vu sur un compte officiel, puis e-mail de félicitations à la personne). Deux gestes distincts."""
+    from core import mail, verifies
+    from core.services import mail_felicitations
+    if request.method != "POST":
+        return redirect(path("admin/messages"))
+    m = db.one("SELECT * FROM contact_messages WHERE id = ?", [int(mid)])
+    a, _code = _revendication(m or {})
+    to = path("admin/messages") + f"#m{int(mid)}"
+    if not a:
+        return back(request, to, "error", "Fiche introuvable dans cette demande.")
+    action = req_str(request, "action")
+    if action == "valider":
+        if a["status"] == "active":
+            return back(request, to, "info", f"{a['name']} est déjà validé.")
+        if not a["submission_country_id"]:
+            return back(request, to, "error", f"{a['name']} n'a pas de pays : choisissez-le dans Import > Artistes, puis revenez.")
+        db.update("artists", {"status": "active"}, "id = :id", {"id": a["id"]})
+        audit.log(uid(request), "artist.validate", "artist", a["id"], None, {"message": int(mid)}, ip(request))
+        return back(request, to, "success", f"{a['name']} est validé : il entre dans les classements.")
+    if action == "verifier":
+        if a["status"] != "active":
+            return back(request, to, "error", f"Validez d'abord {a['name']} (il n'est pas encore dans les classements).")
+        verifies.creer_colonnes()
+        db.run("UPDATE artists SET verifie_le = COALESCE(verifie_le, NOW()), verifie_par = 'artiste', verifie_jusquau = NULL WHERE id = ?", [a["id"]])
+        verifies.vider_cache()
+        prenom = (m.get("name") or "").strip().split(" ")[0][:40]
+        objet, texte, html = mail_felicitations.contenu(prenom, a, mail_felicitations.langue_de(a))
+        envoye = mail.send_html(m["email"], objet, texte, html, reply_to="contact@cauricharts.com")
+        db.update("contact_messages", {"status": "answered"}, "id = :id", {"id": int(mid)})
+        audit.log(uid(request), "artist.verify", "artist", a["id"], None, {"message": int(mid), "mail": envoye}, ip(request))
+        return back(request, to, "success" if envoye else "error",
+                    f"Badge vérifié posé pour {a['name']}. " + (f"E-mail de félicitations envoyé à {m['email']}." if envoye
+                                                                else "L'e-mail n'est PAS parti : vérifiez les réglages d'envoi."))
+    return back(request, to, "error", "Action inconnue.")
+
+
+@admin_view()
+def message_felicitations(request, mid: str):
+    """Aperçu de l'e-mail de félicitations, tel que la personne le recevra (rien n'est envoyé)."""
+    from core.services import mail_felicitations
+    m = db.one("SELECT * FROM contact_messages WHERE id = ?", [int(mid)])
+    a, _code = _revendication(m or {})
+    if not a:
+        raise Http404
+    prenom = (m.get("name") or "").strip().split(" ")[0][:40]
+    _objet, _texte, html = mail_felicitations.contenu(prenom, a, req_str(request, "langue") or mail_felicitations.langue_de(a))
+    return HttpResponse(html)
 
 
 @admin_view()

@@ -23,10 +23,10 @@ def base() -> str:
     return conf.get("app.url").replace("://cauricharts.com", "://www.cauricharts.com")
 
 
-def _bouton(lien: str, texte: str, fond: str = VIOLET) -> str:
+def _bouton(lien: str, texte: str, fond: str = VIOLET, encre: str = "#ffffff") -> str:
     return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-radius:999px;background:{fond}">'
             f'<a href="{_e(lien)}" style="display:inline-block;padding:14px 26px;font-family:{POLICE};font-size:15px;font-weight:700;'
-            f'color:#ffffff;text-decoration:none;border-radius:999px">{_e(texte)}</a></td></tr></table>')
+            f'color:{encre};text-decoration:none;border-radius:999px">{_e(texte)}</a></td></tr></table>')
 
 
 def coquille(contenu: str, apercu: str, en: bool, stop: str | None = None, pourquoi: str | None = None) -> str:

@@ -2,12 +2,30 @@
 <p class="muted">{{ t('admin.messages_intro') }}</p>
 {% if not rows %}<p class="muted">{{ t('admin.none') }}</p>{% endif %}
 {% for m in rows %}
-    <article class="box{{ ' box--accent' if m.type == 'contestation' }}">
+    <article class="box{{ ' box--accent' if m.type == 'contestation' }}" id="m{{ m.id }}">
         <p><strong>{{ m.subject }}</strong> · <span class="tag">{{ 'Revendication de fiche' if m.type == 'claim' else t('contact.type_' ~ ('contest' if m.type == 'contestation' else 'contact')) }}</span>
             <span class="status status--{{ 'pending' if m.status == 'new' else 'ok' }}">{{ t('admin.msg_' ~ m.status) }}</span></p>
         <p class="muted">{{ m.name }} · <a href="mailto:{{ m.email }}">{{ m.email }}</a> · {{ m.created_at }}
             {% if m.type == 'contestation' and m.status == 'new' %} · {{ t('admin.answer_before', {'date': fmt_date(add_days(m.created_at, 7))}) }}{% endif %}</p>
         <p>{{ nl2br(m.message) }}</p>
+        {% if m.artiste %}{% set a = m.artiste %}
+        {# 06/12/2026 : demande de fiche — « valider » (dans les classements) et « vérifier » (badge + e-mail de félicitations) #}
+        <div class="box" style="background:#F6F1FF;border-color:#E4DCF7">
+            <p><strong>{{ a.name }}</strong> · <a href="/artiste/{{ a.slug }}" target="_blank" rel="noopener">voir la fiche</a></p>
+            <p>1. Validé (dans les classements) :
+                {% if a.status == 'active' %}<span class="status status--ok">oui</span>{% else %}<span class="status status--pending">non ({{ a.status }})</span>{% endif %}
+                &nbsp;·&nbsp; 2. Vérifié (badge) :
+                {% if a.verifie_le %}<span class="status status--ok">oui ({{ a.verifie_par }})</span>{% else %}<span class="status status--pending">non</span>{% endif %}</p>
+            {% if m.code %}<p class="muted">Avant de vérifier : le code <strong>{{ m.code }}</strong> doit apparaître sur un compte officiel de l'artiste (bio, story ou publication).</p>{% endif %}
+            <form method="post" action="{{ path('admin/messages/' ~ m.id ~ '/artiste') }}" class="toolbar">
+                {{ csrf_field() }}
+                {% if a.status != 'active' %}<button class="button button--small" name="action" value="valider" type="submit">Valider l'artiste</button>{% endif %}
+                {% if a.status == 'active' and a.verifie_par != 'artiste' %}<button class="button button--small" name="action" value="verifier" type="submit"
+                    onclick="return confirm('Le code est-il bien visible sur un compte officiel ? Le badge sera posé et l’e-mail de félicitations envoyé.')">Code vu : vérifier et envoyer les félicitations</button>{% endif %}
+                <a class="button button--small button--ghost" href="{{ path('admin/messages/' ~ m.id ~ '/felicitations') }}" target="_blank" rel="noopener">Aperçu de l'e-mail</a>
+            </form>
+        </div>
+        {% endif %}
         <form method="post" action="{{ path('admin/messages/' ~ m.id) }}" class="toolbar">
             {{ csrf_field() }}
             {% for s in ['answered', 'closed', 'new'] if s != m.status %}

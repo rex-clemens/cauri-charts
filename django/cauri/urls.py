@@ -253,6 +253,8 @@ urlpatterns = [
     re_path(r"^admin/analyses/export/(?P<what>[a-z]+)$", analytics_views.analyses_export),
     path("admin/messages", admin.messages),
     re_path(r"^admin/messages/(?P<mid>\d+)$", admin.message_status),
+    re_path(r"^admin/messages/(?P<mid>\d+)/artiste$", admin.message_artiste),
+    re_path(r"^admin/messages/(?P<mid>\d+)/felicitations$", admin.message_felicitations),
     re_path(r"^media/(?P<file_path>.+)$", views.media),
     re_path(r"^(?P<unmatched>.*)$", views.not_found_fallback),
 ]
