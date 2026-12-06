@@ -740,6 +740,15 @@ class ChartService:
         if verifier_publiable and not row["publiable"]:
             pc = lambda v: f"{float(v) * (100 if float(v) <= 1 else 1):.0f} %" if v is not None else "?"   # noqa: E731 (l'arbitre note sur 1)
             return None, f"l'arbitre juge la semaine non publiable (marché {pc(mesure.get('marche'))}, sûreté {pc(mesure.get('surete'))})"
+        if verifier_publiable:   # mêmes seuils que l'arbitre, revérifiés ici (06/12/2026) ; marché et sûreté notés sur 1
+            try:
+                marche, surete, tubes = float(mesure.get("marche")), float(mesure.get("surete")), int(mesure.get("tubes"))
+            except (TypeError, ValueError):
+                return None, "mesure de l'arbitre illisible"
+            if tubes <= 0:
+                return None, "aucun vrai tube mesuré cette semaine (marché non mesurable)"
+            if marche < 0.98 or surete < 1:
+                return None, f"seuils non atteints (marché {marche * 100:.0f} %, sûreté {surete * 100:.0f} %)"
         top = sorted(top, key=lambda t: int(t["position"]))
         ids = [int(t["track_id"]) for t in top]
         if [int(t["position"]) for t in top] != list(range(1, size + 1)) or len(set(ids)) != size:
