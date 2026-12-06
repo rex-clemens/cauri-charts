@@ -15,7 +15,7 @@ def sans_base(monkeypatch):
 
 @pytest.mark.parametrize("lg", ["fr", "en"])
 def test_contenu(lg):
-    objet, texte, html = F.contenu("Goodnews", ARTISTE, lg)
+    objet, texte, html = F.contenu("Ama", ARTISTE, lg)
     assert "Nexarito" in objet
     for morceau in ("felicitations-verifie.jpg", "logo-mail-blanc.png", "badge-verifie.png", "fiche.jpg?apercu=1",
                     "fiche.jpg?format=post&amp;apercu=1", "dossier.pdf", "/newsletter", "media/social/c.jpg", "https://exemple.com/p.jpg"):
@@ -33,7 +33,7 @@ def test_langue():
 def test_revendication(monkeypatch):
     vu = {}
     monkeypatch.setattr(admin.db, "one", lambda sql, p=None: vu.setdefault("slug", p[0]) and {"slug": p[0]})
-    m = {"subject": "Revendication : Nexarito", "message": "Fiche : /artiste/nexarito (Nexarito)\nCode de vérification : CAURI-VEYAQA (à retrouver…)"}
+    m = {"subject": "Revendication : Nexarito", "message": "Fiche : /artiste/nexarito (Nexarito)\nCode de vérification : CAURI-ABCDEF (à retrouver…)"}
     a, code = admin._revendication(m)
-    assert a == {"slug": "nexarito"} and code == "CAURI-VEYAQA"
+    assert a == {"slug": "nexarito"} and code == "CAURI-ABCDEF"
     assert admin._revendication({"subject": "Bonjour", "message": "x"}) == (None, None)

@@ -36,6 +36,15 @@ SUJETS = {
 }
 ORDRE = ["correction", "artiste", "partenariat", "presse"]   # le premier sujet trouvé l'emporte
 
+# 06/12/2026 (essai sur la vraie boîte) : arnaques et démarchage reçus par les formulaires (« EARN $50,000 PER MONTH »,
+# « Video Promotion for caurichart ») : jamais de réponse
+SPAM = re.compile(r"(\$\s?\d[\d,.]*\s*(?:k|000|million)|earn\s+\$|per month|par mois.{0,20}(?:gagn|€|\$)|crypto|bitcoin|forex|"
+                  r"investment opportunit|\bloans?\b|pr[êe]t rapide|casino|lottery|loterie|inheritance|h[ée]ritage|"
+                  r"\bseo\b|backlink|guest post|rank (?:your|on) google|web ?design|website (?:design|redesign)|"
+                  r"video promotion|promote your (?:music|song|video|channel)|(?:more|real|organic) (?:views|streams|followers)|"
+                  r"buy (?:views|streams|followers)|spotify promotion|youtube promotion|playlist placement|"
+                  r"click here|unsubscribe below|act now|limited offer|dear (?:friend|beneficiary)|beneficiary)", re.I)
+
 
 def colonnes() -> None:
     db.run("""CREATE TABLE IF NOT EXISTS mails_repondus (message_id TEXT PRIMARY KEY, expediteur TEXT NOT NULL,
@@ -179,9 +188,14 @@ def _corps(msg) -> str:
     return ""
 
 
-def refus(msg, adresse: str) -> str | None:
+def refus(msg, adresse: str, sujet: str = "", corps: str = "") -> str | None:
     """Raison de ne PAS répondre, ou None."""
     nous = (env.get("SMTP_USER", "") or "contact@cauricharts.com").lower()
+    expediteur = parseaddr(_dec(msg.get("From")))[1].lower()
+    if expediteur == nous or expediteur.endswith("@cauricharts.com"):
+        # nos propres envois, dont les messages des formulaires du site (Reply-To = la personne) : elle a déjà reçu
+        # l'accusé de réception du site, on ne lui répond jamais une deuxième fois
+        return "notre adresse (formulaire du site ou alerte)"
     a = adresse.lower()
     if not a or "@" not in a:
         return "sans adresse"
@@ -201,6 +215,14 @@ def refus(msg, adresse: str) -> str | None:
         return "spam"
     if (msg.get("Return-Path") or "").strip() == "<>":
         return "retour de courrier"
+    try:
+        score = float(re.search(r"-?\d+(?:\.\d+)?", msg.get("X-Spam-Score") or "").group(0))
+    except (AttributeError, ValueError):
+        score = None
+    if score is not None and score >= 5:
+        return f"spam (score {score})"
+    if SPAM.search(sujet + " " + corps[:4000]):
+        return "spam (arnaque ou démarchage)"
     if db.value("SELECT 1 FROM mails_repondus WHERE lower(expediteur) = ? AND envoye AND cree_le > NOW() - make_interval(days => ?)",
                 [a, JOURS_ENTRE_DEUX]):
         return f"déjà répondu depuis moins de {JOURS_ENTRE_DEUX} jours"
@@ -221,6 +243,7 @@ def traiter(jours: int = 2, appliquer: bool = True, marquer: bool = False) -> li
         boite.select("INBOX", readonly=True)
         depuis = (date.today() - timedelta(days=jours)).strftime("%d-%b-%Y")
         _, ids = boite.search(None, "SINCE", depuis)
+        deja_vus = set()   # une seule réponse par personne, même dans un même passage (et en essai)
         for num in (ids[0] or b"").split():
             _, data = boite.fetch(num, "(BODY.PEEK[])")
             msg = email.message_from_bytes(data[0][1])
@@ -229,7 +252,11 @@ def traiter(jours: int = 2, appliquer: bool = True, marquer: bool = False) -> li
                 continue
             nom, adresse = parseaddr(_dec(msg.get("Reply-To") or msg.get("From")))
             sujet, corps = _dec(msg.get("Subject")), _corps(msg)
-            motif = "reçu avant l'activation" if marquer else refus(msg, adresse)
+            motif = "reçu avant l'activation" if marquer else refus(msg, adresse, sujet, corps)
+            if not motif and adresse.lower() in deja_vus:
+                motif = "déjà répondu dans ce passage"
+            if not motif:
+                deja_vus.add(adresse.lower())
             cat, lg = categorie(sujet, corps), langue(f"{sujet} {corps[:2000]}")
             envoye = False
             if not motif and appliquer:

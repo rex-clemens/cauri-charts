@@ -64,3 +64,37 @@ def test_rendu(cat, en):
     assert "logo-mail-blanc.png" in html and "https://www.cauricharts.com" in html
     assert "réponse automatique" in html or "automatic reply" in html
     assert "inscrit sur cauricharts.com" not in html   # pas le pied de page de la newsletter
+
+
+# 06/12/2026 : cas réels relevés sur la boîte (essai sur Hetzner)
+def test_formulaire_du_site_jamais_repondu(monkeypatch):
+    monkeypatch.setattr(R.db, "value", lambda *a, **k: None)
+    m = _msg(From="Cauri Charts <contact@cauricharts.com>", Reply_To="artiste@exemple.com")
+    assert R.refus(m, "artiste@exemple.com", "Revendication : Nexarito", "Fiche : /artiste/nexarito").startswith("notre adresse")
+
+
+@pytest.mark.parametrize("sujet,corps", [
+    ("READ THE NEWS AND EARN $50,000,000 PER MONTH ECONOMICALLY", "Read the news and earn money"),
+    ("Video Promotion for caurichart", "Hello, I can promote your music to get more views and organic streams"),
+    ("Grow your site", "We offer SEO and backlinks"),
+])
+def test_spam(monkeypatch, sujet, corps):
+    monkeypatch.setattr(R.db, "value", lambda *a, **k: None)
+    assert R.refus(_msg(From="x@exemple.com"), "x@exemple.com", sujet, corps).startswith("spam")
+
+
+@pytest.mark.parametrize("sujet,corps", [
+    ("Retriever X Blondino - Bonifacio", "Bonjour, je vous envoie le nouveau titre de nos artistes pour vos classements."),
+    ("My song", "Hello, kindly add my song to the chart. I am a Ghanaian artist, my investment in this album is big."),
+    ("Partenariat", "Bonjour, une marque de paris sportifs (betting) souhaite sponsoriser votre show."),
+    ("Seoul", "Hello from Seoul, I love your museo of charts"),
+])
+def test_vrais_messages_acceptes(monkeypatch, sujet, corps):
+    monkeypatch.setattr(R.db, "value", lambda *a, **k: None)
+    assert R.refus(_msg(From="y@exemple.com"), "y@exemple.com", sujet, corps) is None
+
+
+def test_score_spam_du_serveur(monkeypatch):
+    monkeypatch.setattr(R.db, "value", lambda *a, **k: None)
+    assert R.refus(_msg(From="z@exemple.com", X_Spam_Score="7.4"), "z@exemple.com").startswith("spam")
+    assert R.refus(_msg(From="z@exemple.com", X_Spam_Score="-2.9"), "z@exemple.com") is None
