@@ -1240,6 +1240,13 @@ async function ouvreProjet(id, sansHistorique) {
   else if (j.vignette) ecran.innerHTML = `<img src="${esc(j.vignette)}" alt="Aperçu">`;
   else ecran.innerHTML = `<span style="opacity:.7;padding:20px;text-align:center">${EN_COURS.includes(j.statut) ? 'Fabrication en cours…' : ''}</span>`;
   if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
+  if (j.video && ['pret', 'envoye'].includes(j.statut)) {   // 06/12/2026 : publier soi-même quand Buffer bloque
+    bouton('Télécharger la vidéo', () => telechargeVideo(j.video, nom));
+    const leg = p.legende_fr || p.legende || '';
+    if (leg) bouton('Copier la légende', async () => { await navigator.clipboard.writeText(leg + (p.hashtags ? '
+
+' + p.hashtags : '')); msg('#pj-msg', 'Légende copiée : colle-la dans TikTok ou Instagram.'); }, true);
+  }
   if (['erreur', 'annule'].includes(j.statut)) {
     msg('#pj-msg', j.statut === 'erreur' ? (j.erreur || 'Échec de la fabrication.') : 'Projet annulé.', false);
     bouton('Recommencer', async () => { await post('/job/' + id + '/relancer'); ouvreProjet(id); });
@@ -1249,6 +1256,20 @@ async function ouvreProjet(id, sansHistorique) {
     msg('#pj-msg', j.statut === 'attente_pc' ? 'En attente du PC (il passe toutes les 5 minutes). Tu peux fermer l\'appli.' : 'Le Studio travaille. Tu peux fermer l\'appli : le projet t\'attendra ici.');
     pj.minuteur = setTimeout(() => { if (vue === 'projet' && pj.id === id) ouvreProjet(id); }, 4000);
   }
+}
+async function telechargeVideo(src, nom) {
+  // Fichier enregistré sur le téléphone (galerie / Fichiers) ; si le navigateur refuse, la vidéo s'ouvre : appui long > Enregistrer
+  const fichier = 'cauri-' + String(nom || 'video').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) + '.mp4';
+  msg('#pj-msg', 'Téléchargement de la vidéo…');
+  try {
+    const r = await fetch(src, {credentials: 'same-origin'}); if (!r.ok) throw new Error(r.status);
+    const b = await r.blob(), f = new File([b], fichier, {type: 'video/mp4'});
+    if (navigator.canShare && navigator.canShare({files: [f]})) {   // téléphone : « Enregistrer la vidéo » ou TikTok/Instagram directement
+      try { await navigator.share({files: [f]}); msg('#pj-msg', 'Vidéo prête : enregistre-la ou ouvre TikTok / Instagram.'); return; } catch (e) { if (e.name === 'AbortError') { msg('#pj-msg', ''); return; } }
+    }
+    const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = fichier; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 5000); msg('#pj-msg', 'Vidéo téléchargée.');
+  } catch (e) { window.open(src, '_blank'); msg('#pj-msg', 'La vidéo s'est ouverte : appui long dessus, puis « Enregistrer la vidéo ».'); }
 }
 function bouton(texte, action, second) {
   const b = document.createElement('button'); b.className = 'btn' + (second ? ' second' : ''); b.textContent = texte;
