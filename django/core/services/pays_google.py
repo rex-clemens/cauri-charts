@@ -1,7 +1,7 @@
 """Pays des artistes vérifié par Google (Gemini avec recherche Google) : décision du fondateur du 02/11/2026,
 « même nos anciens relevés partent chez Google, qui décidera ».
 
-Par lots de 40 artistes vus dans les classements (les plus récents d'abord). Google n'est suivi que s'il est sûr
+Par lots de 40 artistes qui comptent pour le classement (voir a_verifier). Google n'est suivi que s'il est sûr
 (certitude « haute ») :
   - pays d'Afrique de l'Ouest  → pays corrigé, artiste en attente validé ;
   - pays hors de la zone       → artiste « hors zone » (ne compte plus dans nos classements) ;
@@ -27,20 +27,31 @@ def colonnes() -> None:
               nouveau_pays VARCHAR(2), nouveau_statut VARCHAR(20), cree_le TIMESTAMPTZ DEFAULT NOW())""")
 
 
+PLATEFORMES = ("apple_music", "spotify", "boomplay", "shazam", "deezer", "audiomack", "youtube_trending")
+
+
 def a_verifier(limite: int) -> list:
-    """Artistes vus dans un classement ces 30 derniers jours et jamais vérifiés : actifs d'abord, les plus vus d'abord."""
-    return db.all(f"""SELECT a.id, a.name, a.status, c.code AS pays,
-                         (SELECT t.title FROM tracks t WHERE t.artist_id = a.id ORDER BY t.id LIMIT 1) AS titre,
-                         (SELECT COUNT(*) FROM tracks t JOIN chart_observations o ON o.track_id = t.id
-                           WHERE t.artist_id = a.id AND o.observed_on >= CURRENT_DATE - 7) AS vus
+    """06/12/2026 (fondateur, via le recoupement de l'arbitre : 1 092 artistes n'ont qu'une source de pays) : d'abord les
+    artistes qui comptent pour le classement et dont le pays ne repose que sur UNE source sûre. Actifs, ou en attente avec
+    un titre classé depuis 28 jours ; ni pays Google, ni origine Wikidata ou MusicBrainz ; rangés par jours de présence
+    dans les classements des plateformes sur 28 jours, du plus classé au moins classé. Pas de vérification Google déjà
+    faite (pays_google_le), pour ne pas repayer chaque nuit les mêmes doutes."""
+    return db.all(f"""WITH jours AS (
+                         SELECT t.artist_id, COUNT(DISTINCT o.observed_on) AS j
+                         FROM chart_observations o JOIN tracks t ON t.id = o.track_id
+                         WHERE o.observed_on >= CURRENT_DATE - 28 AND o.source IN ({', '.join(['?'] * len(PLATEFORMES))})
+                         GROUP BY t.artist_id)
+                      SELECT a.id, a.name, a.status, c.code AS pays,
+                             (SELECT t.title FROM tracks t WHERE t.artist_id = a.id ORDER BY t.id LIMIT 1) AS titre,
+                             COALESCE(jo.j, 0) AS vus
                       FROM artists a LEFT JOIN countries c ON c.id = a.submission_country_id
-                      WHERE a.status IN ('active', 'pending') AND a.pays_google_le IS NULL
-                        AND EXISTS (SELECT 1 FROM tracks t JOIN chart_observations o ON o.track_id = t.id
-                                    WHERE t.artist_id = a.id AND o.observed_on >= CURRENT_DATE - 30)
-                      ORDER BY (a.status = 'active' AND a.origin_source = 'chart_observations') DESC, a.status = 'pending' DESC, vus DESC, a.id
-                      LIMIT {int(limite)}""")
-    # 21/11/2026 (audit des tops) : d'abord les artistes ACTIFS dont le pays n'a été déduit que des classements : Niro
-    # (rappeur français), Valiant (Jamaïque) et la chaîne Sapien Medicine étaient classés en Mauritanie, Gambie, Guinée-Bissau   # 07/11/2026 : les artistes en attente d'abord (650 bloqués hors des classements, dont TRK.)
+                      LEFT JOIN jours jo ON jo.artist_id = a.id
+                      WHERE (a.status = 'active' OR (a.status = 'pending' AND jo.j > 0))
+                        AND a.pays_google IS NULL AND a.pays_google_le IS NULL
+                        AND COALESCE(a.origin_source, '') NOT LIKE '%%wikidata%%'
+                        AND COALESCE(a.origin_source, '') NOT LIKE '%%musicbrainz%%'
+                      ORDER BY COALESCE(jo.j, 0) DESC, a.status = 'active' DESC, a.id
+                      LIMIT {int(limite)}""", list(PLATEFORMES))
 
 
 def _demande(lot: list, http: HttpClient) -> dict:
