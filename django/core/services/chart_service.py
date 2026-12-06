@@ -738,7 +738,8 @@ class ChartService:
         mesure = row["mesure"] if isinstance(row["mesure"], dict) else json.loads(row["mesure"] or "{}")
         top = row["top"] if isinstance(row["top"], list) else json.loads(row["top"] or "[]")
         if verifier_publiable and not row["publiable"]:
-            return None, f"l'arbitre juge la semaine non publiable (marché {mesure.get('marche')}, sûreté {mesure.get('surete')})"
+            pc = lambda v: f"{float(v) * (100 if float(v) <= 1 else 1):.0f} %" if v is not None else "?"   # noqa: E731 (l'arbitre note sur 1)
+            return None, f"l'arbitre juge la semaine non publiable (marché {pc(mesure.get('marche'))}, sûreté {pc(mesure.get('surete'))})"
         top = sorted(top, key=lambda t: int(t["position"]))
         ids = [int(t["track_id"]) for t in top]
         if [int(t["position"]) for t in top] != list(range(1, size + 1)) or len(set(ids)) != size:
