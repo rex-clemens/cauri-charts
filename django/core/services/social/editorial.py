@@ -129,13 +129,15 @@ def hebdo_post(f: dict, day: date) -> dict | None:
     if len(top) < 10:
         return None
     year, week, _ = day.isocalendar()
+    week = f.get("semaine") or week   # la semaine du classement officiel lu (06/12/2026)
     one = next((r for r in top if r.get("status") == "active"), top[0])
+    lisible = lambda t: (t or "").translate(str.maketrans({"ɛ": "e", "Ɛ": "E", "ɔ": "o", "Ɔ": "O", "ŋ": "ng", "Ŋ": "Ng"}))  # noqa: E731
     who = lambda r: f"{r['artist_name']} · " + ("pays à confirmer" if r.get("status") != "active" else country_name(r["artist_country"]) if r.get("artist_country") else "")  # noqa: E731
     slides = [
         {"bg": INK, "fg": WHITE, "acc": GOLD, "tag": "LE PODIUM", "big": "EN TÊTE DU TOP",
-         "rows": [(r["rank"], r["title"], who(r)) for r in top[:3]]},
+         "rows": [(r["rank"], lisible(r["title"]), who(r)) for r in top[:3]]},
         {"bg": VIOLET, "fg": WHITE, "acc": GOLD, "tag": "LE TOP 10", "big": "LA SUITE DU TOP",
-         "rows": [(r["rank"], r["title"], who(r)) for r in top[3:10]]},
+         "rows": [(r["rank"], lisible(r["title"]), who(r)) for r in top[3:10]]},
     ]
     if f.get("countries"):
         parts = " · ".join(f"{country_name(c)} {n}" for c, n in f["countries"].most_common(6))
@@ -143,7 +145,7 @@ def hebdo_post(f: dict, day: date) -> dict | None:
                        "body": parts + ". Au plus 5 titres d'un même pays : toute la région a sa place."})
     if f.get("buzz"):
         slides.append({"bg": GOLD, "fg": INK, "acc": INK, "tag": "ÇA MONTE", "big": "À SURVEILLER",
-                       "rows": [(i + 1, r["title"], who(r)) for i, r in enumerate([b for b in f["buzz"] if b.get("status") == "active"][:3])]})
+                       "rows": [(i + 1, lisible(r["title"]), who(r)) for i, r in enumerate([b for b in f["buzz"] if b.get("status") == "active"][:3])]})
     if f.get("leaders"):
         slides.append({"bg": INK, "fg": WHITE, "acc": VIOLET, "tag": "CLASSEMENT DE CHAQUE PAYS", "big": "N°1 DANS CHAQUE PAYS",
                        "rows": [(r["country"], r["title"], f"{r['artist_name']} · {country_name(r['country'])}") for r in f["leaders"][:6] if r.get("status") == "active"]})
@@ -156,7 +158,8 @@ def hebdo_post(f: dict, day: date) -> dict | None:
              "lines": [(r["rank"], r["artist_name"], r["title"]) for r in top[:5] if r is not one and r.get("status") == "active"][:4],
              "photo": one.get("artist_image") or own_image(one) or one.get("cover_url")}
     files = render(name, slides, cover)
-    caption = (f"Cauri Hebdo, semaine {week}. « {one['title']} » {de(one['artist_name'])} prend la tête du Top 20 Afrique de l'Ouest.\n\n"
+    verbe = "reste en tête" if one.get("previous_position") == 1 else "prend la tête"   # déjà N°1 la semaine d'avant (06/12/2026)
+    caption = (f"Cauri Hebdo, semaine {week}. « {one['title']} » {de(one['artist_name'])} {verbe} du Top 20 Afrique de l'Ouest.\n\n"
                "Le podium, le Top 10, la carte des pays, ceux qui montent et les n°1 de chaque pays : tout est dans le carrousel.\n\n"
                "Article complet et classement en direct : lien en bio.")
     tags = "#CauriHebdo #CauriCharts #Top20 #AfriqueDeLOuest #Afrobeats #" + "".join(ch for ch in one["artist_name"] if ch.isalnum())

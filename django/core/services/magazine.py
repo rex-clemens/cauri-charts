@@ -29,16 +29,45 @@ def _plural(n: int, one: str, many: str) -> str:
     return one if n == 1 else many
 
 
+def _officiel(country_id, code: str, limite: int = 20) -> tuple:
+    """Le dernier classement OFFICIEL publié de la semaine (chart_runs), au format des lignes du direct (rank, status).
+    06/12/2026 : l'Hebdo lisait le classement en direct des 7 derniers jours ; le dimanche, celui-ci couvre déjà la
+    semaine suivante. Les articles et carrousels « semaine 46 » à « semaine 49 » ont ainsi annoncé un autre N°1 que le
+    classement officiel publié (INFERNO, Peruzzi, N°1 des semaines 47 à 49). Correction validée par le fondateur."""
+    from core import repos
+    runs = repos.published_runs(country_id, code, "week", 1)
+    if not runs:
+        return None, []
+    rows = [dict(r) for r in repos.entries(runs[0]["id"], limite) if r.get("track_id")]
+    ids = [r["artist_id"] for r in rows if r.get("artist_id")]
+    infos = {a["id"]: a for a in db.all(f"SELECT id, status, origin_country FROM artists WHERE id IN ({','.join(['?'] * len(ids))})", ids)} if ids else {}
+    for r in rows:
+        a = infos.get(r.get("artist_id")) or {}
+        r["rank"] = r["position"]
+        r["status"] = a.get("status", "")
+        # le pays d'origine, comme le classement (au plus 5 titres d'un même pays) ; à défaut le pays d'inscription
+        r["artist_country"] = (a.get("origin_country") or r.get("artist_country") or "").upper() or None
+    return runs[0], rows
+
+
 def facts() -> dict:
-    top = [r for r in live_chart.build(None, None, 20, "prime", 20, "week")["rows"] if not r.get("is_artist")]
+    run, top = _officiel(None, "prime-wa")
+    if len(top) < 10:   # aucun classement officiel publié : le direct, comme avant
+        run, top = None, [r for r in live_chart.build(None, None, 20, "prime", 20, "week")["rows"] if not r.get("is_artist")]
     buzz = live_chart.build(None, None, 5, "buzz", 20, "week")["rows"]
     fresh = live_chart.build(None, None, 5, "fresh", 20, "week")["rows"]
     leaders = []
     for c in db.all(f"SELECT id, code FROM countries WHERE is_active = 1 AND code IN ({','.join(['?'] * len(MAIN))}) ORDER BY sort_order", MAIN):
-        rows = live_chart.build(c["id"], None, 20, "prime", 20, "week")["rows"]
+        if run:
+            r_pays, rows = _officiel(c["id"], "prime")
+            if not r_pays or r_pays["period_key"] != run["period_key"]:
+                continue   # pas de classement officiel du pays pour cette semaine
+        else:
+            rows = live_chart.build(c["id"], None, 20, "prime", 20, "week")["rows"]
         if rows and reliability.measure(c["id"], rows)["score"] >= 45:
             leaders.append({"country": c["code"], **rows[0]})
     return {"top": top, "buzz": buzz, "fresh": fresh, "leaders": leaders,
+            "semaine": int(run["period_key"].rsplit("W", 1)[1]) if run else None,
             "countries": Counter(r["artist_country"] for r in top if r.get("artist_country"))}
 
 
