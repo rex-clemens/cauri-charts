@@ -1225,10 +1225,14 @@ function dessineSuivi(etapes, statut) {
   if (statut === 'envoye') n = ordre.length; if (['attente', 'attente_pc'].includes(statut)) n = 0;
   $('#pj-suivi').innerHTML = etapes.map((e, k) => `<div class="${k < n || (statut === 'pret' && k === n) ? 'fait' : k === n && !['erreur', 'annule'].includes(statut) ? 'cours' : ''}"><i></i>${esc(e[1])}</div>`).join('');
 }
-async function ouvreProjet(id, sansHistorique) {
+async function ouvreProjet(id, sansHistorique, auto) {   // auto : relecture toutes les 4 s pendant la fabrication
   clearTimeout(pj.minuteur); pj.id = id; if (vue !== 'projet') montre('projet', sansHistorique);
   let j; try { j = await get('/job/' + id); } catch (e) { msg('#pj-msg', 'Projet introuvable.', false); return; }
-  if (pj.id !== id) return; pj.j = j;
+  if (pj.id !== id) return;
+  // 06/12/2026 (« ça vient ça disparaît, comme si ça laguait ») : on ne redessine plus la page si rien n'a changé
+  const empreinte = JSON.stringify(j);
+  if (auto && pj.empreinte === empreinte) { pj.minuteur = setTimeout(() => { if (vue === 'projet' && pj.id === id) ouvreProjet(id, true, true); }, 4000); return; }
+  pj.empreinte = empreinte; pj.j = j;
   const p = j.params || {}, [nom, outil] = nomProjet(j), e = etat(j.statut);
   if (p.type === 'photos' && j.statut === 'pret' && !p.trie_le) {   // photos à choisir et publier : écran de tri (23/11/2026)
     montre('banque'); ongletBanque('trier'); ouvreTri(id, p.artiste_id ? {id: p.artiste_id, nom: p.artiste_nom} : null); return;
@@ -1236,9 +1240,10 @@ async function ouvreProjet(id, sansHistorique) {
   $('#pj-titre').textContent = nom; $('#pj-sous').innerHTML = `${esc(outil)} · <span class="etat e-${e[1]}">${esc(e[0])}</span>`;
   $('#pj-corps').innerHTML = ''; $('#pj-actions').innerHTML = ''; msg('#pj-msg', '');
   const ecran = $('#pj-ecran');
-  if (j.video && ['pret', 'envoye'].includes(j.statut)) ecran.innerHTML = `<video src="${esc(j.video)}" controls playsinline preload="metadata" poster="${esc(j.vignette || '')}"></video>`;
-  else if (j.vignette) ecran.innerHTML = `<img src="${esc(j.vignette)}" alt="Aperçu">`;
-  else ecran.innerHTML = `<span style="opacity:.7;padding:20px;text-align:center">${EN_COURS.includes(j.statut) ? 'Fabrication en cours…' : ''}</span>`;
+  const vue_ecran = (j.video && ['pret', 'envoye'].includes(j.statut)) ? `<video src="${esc(j.video)}" controls playsinline preload="metadata" poster="${esc(j.vignette || '')}"></video>`
+    : j.vignette ? `<img src="${esc(j.vignette)}" alt="Aperçu">`
+    : `<span style="opacity:.7;padding:20px;text-align:center">${EN_COURS.includes(j.statut) ? 'Fabrication en cours…' : ''}</span>`;
+  if (ecran.dataset.vue !== vue_ecran) { ecran.innerHTML = vue_ecran; ecran.dataset.vue = vue_ecran; }   // la vidéo ou l'image ne se recharge plus pour rien
   if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
   if (j.video && ['pret', 'envoye'].includes(j.statut)) {   // 06/12/2026 : publier soi-même quand Buffer bloque
     bouton('Télécharger la vidéo', () => telechargeVideo(j.video, nom));
@@ -1252,7 +1257,7 @@ async function ouvreProjet(id, sansHistorique) {
   if (EN_COURS.includes(j.statut) || j.statut === 'a_valider') bouton('Annuler', async () => { await post('/job/' + id + '/annuler'); ouvreProjet(id); }, true);
   if (EN_COURS.includes(j.statut)) {
     msg('#pj-msg', j.statut === 'attente_pc' ? 'En attente du PC (il passe toutes les 5 minutes). Tu peux fermer l\'appli.' : 'Le Studio travaille. Tu peux fermer l\'appli : le projet t\'attendra ici.');
-    pj.minuteur = setTimeout(() => { if (vue === 'projet' && pj.id === id) ouvreProjet(id); }, 4000);
+    pj.minuteur = setTimeout(() => { if (vue === 'projet' && pj.id === id) ouvreProjet(id, true, true); }, 4000);
   }
 }
 async function telechargeVideo(src, nom) {
