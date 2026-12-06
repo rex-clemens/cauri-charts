@@ -56,18 +56,20 @@ def facts() -> dict:
         run, top = None, [r for r in live_chart.build(None, None, 20, "prime", 20, "week")["rows"] if not r.get("is_artist")]
     buzz = live_chart.build(None, None, 5, "buzz", 20, "week")["rows"]
     fresh = live_chart.build(None, None, 5, "fresh", 20, "week")["rows"]
-    leaders = []
+    leaders, pays_du_n1 = [], set()
     for c in db.all(f"SELECT id, code FROM countries WHERE is_active = 1 AND code IN ({','.join(['?'] * len(MAIN))}) ORDER BY sort_order", MAIN):
         if run:
             r_pays, rows = _officiel(c["id"], "prime")
             if not r_pays or r_pays["period_key"] != run["period_key"]:
                 continue   # pas de classement officiel du pays pour cette semaine
+            if top and any(r.get("track_id") == top[0].get("track_id") for r in rows):
+                pays_du_n1.add(c["code"])   # le classement officiel n'a pas « seen » : on compte les pays ici
         else:
             rows = live_chart.build(c["id"], None, 20, "prime", 20, "week")["rows"]
         if rows and reliability.measure(c["id"], rows)["score"] >= 45:
             leaders.append({"country": c["code"], **rows[0]})
     return {"top": top, "buzz": buzz, "fresh": fresh, "leaders": leaders,
-            "semaine": int(run["period_key"].rsplit("W", 1)[1]) if run else None,
+            "pays_du_n1": len(pays_du_n1), "semaine": int(run["period_key"].rsplit("W", 1)[1]) if run else None,
             "countries": Counter(r["artist_country"] for r in top if r.get("artist_country"))}
 
 
@@ -85,9 +87,11 @@ def write(f: dict, week: str) -> dict | None:
     # N°1 régional différent du n°1 de son propre pays : deux classements, on l'explique au lecteur
     home = next((r for r in f.get("leaders") or [] if r["country"] == one.get("artist_country")), None)
     if home and home.get("track_id") != one.get("track_id"):
-        n = len({s["country"] for s in one.get("seen") or []})
+        n = len({s["country"] for s in one.get("seen") or []}) or f.get("pays_du_n1") or 0
+        raison = (f"parce qu'il est classé dans {n} pays à la fois" if n >= 2
+                  else "grâce à son total de points")   # jamais « classé dans 0 pays » (Hebdo S49, 06/12/2026)
         paras.append(f"À noter : au {country_name(home['country'])} pris seul, le n°1 est « {home['title']} » {de(home['artist_name'])}. "
-                     f"« {one['title']} » prend la tête de la région parce qu'il est classé dans {n} pays à la fois : "
+                     f"« {one['title']} » prend la tête de la région {raison} : "
                      "le Top 20 Afrique de l'Ouest récompense les titres écoutés partout dans la région.")
     podium = top[1:3]
     paras.append("Sur le podium, " + " puis ".join(f"« {r['title']} » {de(_who(r))}" for r in podium) + ".")
