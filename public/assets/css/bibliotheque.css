@@ -32,7 +32,7 @@
 .bib-vide{text-align:center;color:#5d5a78;margin:30px 0}
 .bib-plus{display:flex;justify-content:center;margin-top:28px}
 .bib-plus[hidden]{display:none}
-.bib-lecteur{border:0;padding:0;border-radius:22px;max-width:min(1100px,calc(100vw - 24px));width:100%;max-height:calc(100vh - 24px);background:#fff;box-shadow:0 30px 80px rgba(20,15,60,.45)}
+.bib-lecteur{border:0;padding:0;border-radius:22px;max-width:min(1100px,calc(100vw - 24px));width:100%;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);background:#fff;box-shadow:0 30px 80px rgba(20,15,60,.45)}
 .bib-lecteur::backdrop{background:rgba(16,12,40,.72)}
 .bib-l-in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);max-height:calc(100vh - 24px)}
 .bib-media{background:#0f0d1c;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;align-items:center;min-height:300px}

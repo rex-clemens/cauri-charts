@@ -138,6 +138,11 @@ def send_reponse(to: str, subject: str, text: str, html: str, in_reply_to: str, 
     return _send(msg, to, "réponse automatique")
 
 
+def notify_admin_html(subject: str, text: str, html: str, reply_to: str | None = None) -> bool:
+    """Alerte de l'équipe mise en page (demande de fiche, 06/12/2026) ; « Répondre » écrit directement à la personne."""
+    return send_html(env.get("MAIL_ADMIN", "") or env.get("SMTP_USER", ""), "[Cauri Charts] " + subject, text, html, reply_to)
+
+
 def notify_admin(subject: str, text: str, reply_to: str | None = None) -> bool:
     """Alerte l'équipe ; « Répondre » écrit directement à la personne."""
     return send(env.get("MAIL_ADMIN", "") or env.get("SMTP_USER", ""), "[Cauri Charts] " + subject, text, reply_to)

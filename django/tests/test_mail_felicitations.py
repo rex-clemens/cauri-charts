@@ -37,3 +37,23 @@ def test_revendication(monkeypatch):
     a, code = admin._revendication(m)
     assert a == {"slug": "nexarito"} and code == "CAURI-ABCDEF"
     assert admin._revendication({"subject": "Bonjour", "message": "x"}) == (None, None)
+
+
+@pytest.mark.parametrize("lg", ["fr", "en"])
+def test_validation_simple(lg):
+    objet, texte, html = F.contenu("Ama", ARTISTE, lg, "valide", "CAURI-ABCDEF")
+    assert "CAURI-ABCDEF" in html and "CAURI-ABCDEF" in texte
+    assert f"felicitations-valide{'-en' if lg == 'en' else ''}.jpg" in html
+    assert "dossier.pdf" not in html and "felicitations-verifie.jpg" not in html
+    assert ("accepted" in objet) if lg == "en" else ("acceptée" in objet)
+
+
+def test_formulaire_pour_l_equipe():
+    from core.services import mail_revendication as MR
+    f = {"name": "Ama Mensah", "email": "ama@exemple.com", "phone": "+228 90 00 00 00", "instagram": "@artiste",
+         "tiktok": "https://www.tiktok.com/@artiste", "proof": "", "offres": True, "message": "Bonjour"}
+    texte, html = MR.pour_equipe(ARTISTE, f, "Manager", "CAURI-ABCDEF", 33, False)
+    for morceau in ("CAURI-ABCDEF", "https://wa.me/22890000000", "https://www.instagram.com/artiste",
+                    "https://www.tiktok.com/@artiste", "/admin/messages#m33", "mailto:ama@exemple.com", "OUI (case cochée)"):
+        assert morceau in html, morceau
+    assert "CAURI-ABCDEF" in texte

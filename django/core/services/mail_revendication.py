@@ -133,3 +133,69 @@ def contenu(prenom: str, artiste: dict, code: str, manque: list[str] | None = No
 {T("Vous recevez cet e-mail parce qu'une demande a été faite pour cette fiche. Si ce n'est pas vous, ignorez-le.")}</p>
 </div></body></html>"""
     return objet, texte, html
+
+
+def pour_equipe(artiste: dict, f: dict, role: str, code: str, message_id: int | None, photo: bool = False) -> tuple[str, str]:
+    """E-mail reçu par l'équipe à chaque demande de fiche (06/12/2026, fondateur : « un design pour le formulaire rempli ») :
+    carte de l'artiste, code en grand, le formulaire rempli en tableau net, liens directs (comptes à vérifier, WhatsApp,
+    fiche, admin). (texte, html). Aucune donnée n'est envoyée ailleurs qu'à l'équipe."""
+    import re
+    from core.services import lettre_html as L
+    b = L.base()
+    nom, slug = artiste["name"], artiste["slug"]
+
+    def compte(v: str, site: str) -> str:
+        v = (v or "").strip()
+        if not v or v == "-":
+            return ""
+        if v.startswith("http"):
+            return v
+        h = v.lstrip("@").split("/")[-1]
+        return f"https://www.instagram.com/{h}" if site == "instagram" else f"https://www.tiktok.com/@{h}"
+
+    tel = re.sub(r"[^\d]", "", f.get("phone") or "")
+    lignes = [("Nom", f.get("name"), ""), ("E-mail", f.get("email"), f"mailto:{f.get('email')}"),
+              ("Lien avec l’artiste", role, ""),
+              ("Téléphone / WhatsApp", f.get("phone") or "-", f"https://wa.me/{tel}" if len(tel) >= 8 else ""),
+              ("Instagram", f.get("instagram") or "-", compte(f.get("instagram"), "instagram")),
+              ("TikTok", f.get("tiktok") or "-", compte(f.get("tiktok"), "tiktok")),
+              ("Autres preuves", f.get("proof") or "-", ""),
+              ("Offres de Cauri et partenaires", "OUI (case cochée)" if f.get("offres") else "non", ""),
+              ("Photo presse", "envoyée (à choisir dans Admin > fiche artiste > Photo)" if photo else "non", ""),
+              ("Message", f.get("message") or "-", "")]
+    admin = f"{b}/admin/messages" + (f"#m{message_id}" if message_id else "")
+    texte = "\n".join([f"Nouvelle demande de fiche : {nom}", f"Code de vérification : {code}", ""]
+                      + [f"{a} : {v}" for a, v, _u in lignes] + ["", f"Fiche : {b}/artiste/{slug}", f"Admin : {admin}"])
+    rangs = "".join(
+        f'<tr><td valign="top" style="padding:11px 14px 11px 0;border-bottom:1px solid {L.LIGNE};font-family:{L.POLICE};font-size:13px;'
+        f'font-weight:700;color:{L.GRIS};width:38%">{_e(a)}</td><td valign="top" style="padding:11px 0;border-bottom:1px solid {L.LIGNE};'
+        f'font-family:{L.POLICE};font-size:15px;line-height:22px;color:{L.ENCRE};word-break:break-word">'
+        + (f'<a href="{_e(u)}" style="color:{L.VIOLET};font-weight:700;text-decoration:none">{_e(v)} ↗</a>' if u else _e(v).replace("\n", "<br>"))
+        + "</td></tr>" for a, v, u in lignes)
+    photo_url = artiste.get("image_url") or ""
+    photo_html = (f'<img src="{_e(photo_url)}" width="72" height="72" alt="" style="display:block;width:72px;height:72px;border-radius:36px;object-fit:cover;'
+                  f'border:3px solid {L.VIOLET}">' if str(photo_url).startswith("https://") else "")
+    a_verifier = [(t, u) for t, u in (("Ouvrir Instagram", compte(f.get("instagram"), "instagram")), ("Ouvrir TikTok", compte(f.get("tiktok"), "tiktok"))) if u]
+    # un bouton par ligne, sur toute la largeur : lisible au téléphone
+    boutons = "".join(
+        f'<tr><td style="padding:0 0 10px"><a href="{_e(u)}" style="display:block;padding:14px 18px;border-radius:999px;background:{fond};'
+        f'color:#ffffff;text-align:center;font-family:{L.POLICE};font-size:15px;font-weight:700;text-decoration:none">{_e(t)}</a></td></tr>'
+        for t, u, fond in [("Traiter dans l’admin", admin, L.VIOLET)] + [(t, u, L.NUIT) for t, u in a_verifier]
+        + [("Voir la fiche", f"{b}/artiste/{slug}", L.NUIT)])
+    contenu = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td class="p" style="padding:30px 32px 6px">
+<p style="margin:0 0 6px;font-family:{L.POLICE};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{L.VIOLET}">Nouvelle demande de fiche</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 18px;background:#F6F1FF;border:1px solid #E4DCF7;border-radius:18px">
+<tr>{f'<td width="92" style="padding:16px 4px 16px 18px" valign="middle">{photo_html}</td>' if photo_html else ""}
+<td style="padding:16px 18px" valign="middle"><div style="font-family:Georgia,serif;font-size:26px;font-weight:700;line-height:1.2;color:{L.NUIT}">{_e(nom)}</div>
+<div style="margin-top:4px;font-family:{L.POLICE};font-size:13px;font-weight:700;color:{L.VIOLET}">cauricharts.com/artiste/{_e(slug)}</div></td></tr></table>
+<div style="margin:0 0 20px;padding:16px;border:2px dashed {L.VIOLET};border-radius:16px;text-align:center;background:#FBF9FF">
+<div style="font-family:{L.POLICE};font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:{L.GRIS}">Code à retrouver sur un compte officiel</div>
+<div style="margin-top:6px;font-family:Courier New,monospace;font-size:30px;font-weight:700;letter-spacing:.08em;color:{L.NUIT}">{_e(code)}</div></div>
+<p style="margin:0 0 4px;font-family:Georgia,serif;font-size:20px;font-weight:700;color:{L.ENCRE}">Le formulaire rempli</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px">{rangs}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{boutons}</table>
+<p style="margin:12px 0 26px;font-family:{L.POLICE};font-size:14px;line-height:21px;color:{L.GRIS}">Dans l’admin : « Valider » (la fiche leur est confiée, e-mail simple) ou, une fois le code vu, « Vérifier » (badge et félicitations). « Répondre » écrit directement à la personne.</p>
+</td></tr></table>"""
+    return texte, L.coquille(contenu, f"Demande de fiche : {nom} · code {code}", False,
+                             pourquoi="E-mail interne de l’équipe Cauri Charts : une demande de fiche vient d’être envoyée sur le site.")

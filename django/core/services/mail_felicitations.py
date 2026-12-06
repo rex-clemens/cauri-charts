@@ -33,9 +33,12 @@ def magazine() -> dict | None:
             "image": www((n.get("images") or [None])[0])}
 
 
-def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, str]:
-    """(objet, texte, html). artiste : name, slug, image_url (base_country pour la langue si besoin)."""
+def contenu(prenom: str, artiste: dict, langue: str = "fr", mode: str = "verifie", code: str | None = None) -> tuple[str, str, str]:
+    """(objet, texte, html). artiste : name, slug, image_url (base_country pour la langue si besoin).
+    mode « verifie » : badge posé, félicitations. mode « valide » (06/12/2026, fondateur : « deux boutons, deux e-mails ») :
+    la demande est acceptée, la fiche est à eux ; pas encore de badge (code à publier rappelé), pas de dossier de presse."""
     en = langue == "en"
+    valide = mode == "valide"
     b = L.base()
     nom, slug = artiste["name"], artiste["slug"]
     fiche = f"{b}{'/en' if en else ''}/artiste/{slug}"
@@ -94,10 +97,38 @@ def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, s
         pourquoi = "Vous recevez cet e-mail parce que vous avez revendiqué cette fiche sur cauricharts.com."
         apercu = f"{nom} est vérifié sur Cauri Charts : votre badge, vos visuels et votre dossier de presse."
 
+    eyebrow = "Youpi!" if en else "Youpi !"
+    hero = f"{b}/assets/img/email/felicitations-verifie.jpg"
+    if valide:
+        hero = f"{b}/assets/img/email/felicitations-valide{'-en' if en else ''}.jpg"
+        eyebrow = "Request accepted" if en else "Demande acceptée"
+        if en:
+            objet = f"Your request is accepted: {nom}'s profile is yours on Cauri Charts"
+            h1 = f"{nom}'s profile is yours!"
+            intro = (f"Good news: we have accepted your request. {nom}'s profile on Cauri Charts is now in your hands. "
+                     "To update the photo, biography or links, simply reply to this email.")
+            change = [("Your profile", "send us the photo, biography and official links by replying to this email."),
+                      ("Your rankings", "follow week after week where you are ranked, country by country."),
+                      ("The verified badge", "it is free. Post your code on an official account and the purple check mark appears.")]
+            fin = "See you soon in the charts,"
+            apercu = f"{nom}'s profile is yours on Cauri Charts: your visuals and how to get the verified badge."
+        else:
+            objet = f"Demande acceptée : la fiche de {nom} est à vous sur Cauri Charts"
+            h1 = f"La fiche de {nom} est à vous !"
+            intro = (f"Bonne nouvelle : nous avons accepté votre demande. La fiche de {nom} sur Cauri Charts est désormais entre "
+                     "vos mains. Pour mettre à jour la photo, la biographie ou les liens, répondez simplement à cet e-mail.")
+            change = [("Votre fiche", "envoyez-nous la photo, la biographie et les liens officiels en répondant à cet e-mail."),
+                      ("Vos classements", "suivez semaine après semaine où vous êtes classé, pays par pays."),
+                      ("Le badge vérifié", "il est gratuit. Publiez votre code sur un compte officiel et la coche violette s’affiche.")]
+            fin = "À très vite dans les classements,"
+            apercu = f"La fiche de {nom} est à vous sur Cauri Charts : vos visuels et comment obtenir le badge vérifié."
+
     # ---- texte (alternative obligatoire)
     t = [salut, "", h1, "", intro, ""] + [f"- {a} : {c}" for a, c in change] + [
         "", f"{t_visuels} :", f"{t_story} : {story.replace('apercu=1', 'telecharger=1')}", f"{t_post} : {post.replace('apercu=1', 'telecharger=1')}",
-        f"{t_dossier} : {dossier}", "", f"{t_partage} : {fiche}", partage, ""]
+        *([] if valide else [f"{t_dossier} : {dossier}"]), "", f"{t_partage} : {fiche}", partage, ""]
+    if valide and code:
+        t[6:6] = [f"{'Your verification code' if en else 'Votre code de vérification'} : {code}", ""]
     if mag:
         t += [f"{t_mag} : {mag['titre']}", mag["lien"], ""]
     t += [f"{t_news} : {newsletter}", "", fin, signe]
@@ -114,11 +145,13 @@ def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, s
     carte = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F6F1FF;border:1px solid #E4DCF7;border-radius:18px">
 <tr><td width="104" style="padding:16px 4px 16px 18px" valign="middle">{photo_html}</td>
 <td style="padding:16px 18px 16px 10px" valign="middle">
-<div style="font-family:Georgia,serif;font-size:26px;font-weight:700;line-height:1.2;color:{L.NUIT}">{L._e(nom)}&nbsp;<img src="{badge}" width="24" height="24" alt="✔" style="vertical-align:-3px;width:24px;height:24px;border:0"></div>
-<div style="margin-top:4px;font-family:{L.POLICE};font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:{L.VIOLET}">{"Verified artist" if en else "Artiste vérifié"} · Cauri Charts</div>
+<div style="font-family:Georgia,serif;font-size:26px;font-weight:700;line-height:1.2;color:{L.NUIT}">{L._e(nom)}{"" if valide else f'&nbsp;<img src="{badge}" width="24" height="24" alt="✔" style="vertical-align:-3px;width:24px;height:24px;border:0">'}</div>
+<div style="margin-top:4px;font-family:{L.POLICE};font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:{L.VIOLET}">{("Profile validated" if en else "Fiche validée") if valide else ("Verified artist" if en else "Artiste vérifié")} · Cauri Charts</div>
 </td></tr></table>"""
+    puce = (f'<div style="width:14px;height:14px;margin:5px 0 0 4px;border-radius:7px;background:{L.VIOLET}"></div>' if valide else
+            f'<img src="{badge}" width="22" height="22" alt="" style="display:block;width:22px;height:22px;border:0">')
     lignes = "".join(
-        f'<tr><td width="34" valign="top" style="padding:2px 10px 12px 0"><img src="{badge}" width="22" height="22" alt="" style="display:block;width:22px;height:22px;border:0"></td>'
+        f'<tr><td width="34" valign="top" style="padding:2px 10px 12px 0">{puce}</td>'
         f'<td valign="top" style="padding:0 0 12px;{P}"><strong>{L._e(a)}</strong>{" :" if not en else ":"} {L._e(c)}</td></tr>' for a, c in change)
     visuel = lambda src, lien, titre: (   # noqa: E731
         f'<td class="col" width="50%" valign="top" style="padding:0 6px 12px" align="center">'
@@ -126,6 +159,14 @@ def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, s
         f'border-radius:14px;border:1px solid {L.LIGNE}"></a>'
         f'<p style="margin:10px 0 0;font-family:{L.POLICE};font-size:14px;font-weight:700"><a href="{L._e(lien)}" style="color:{L.VIOLET};text-decoration:none">'
         f'⬇ {L._e(titre)}</a></p></td>')
+    boite_code = ""
+    if valide and code:   # le code à publier pour obtenir le badge, en grand (comme l'e-mail de revendication)
+        boite_code = (f'<div style="margin:10px 0 6px;padding:18px;border:2px dashed {L.VIOLET};border-radius:16px;text-align:center;background:#FBF9FF">'
+                      f'<div style="font-family:{L.POLICE};font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:{L.GRIS}">'
+                      f'{"Your code for the verified badge" if en else "Votre code pour le badge vérifié"}</div>'
+                      f'<div style="margin-top:6px;font-family:Courier New,monospace;font-size:30px;font-weight:700;letter-spacing:.08em;color:{L.NUIT}">{L._e(code)}</div>'
+                      f'<div style="margin-top:8px;font-family:{L.POLICE};font-size:14px;line-height:21px;color:{L.GRIS}">'
+                      f'{"Post it in your bio, a story or a post on an official account." if en else "Publiez-le en bio, en story ou en publication sur un compte officiel."}</div></div>')
     mag_html = ""
     if mag:
         img = (f'<td class="col" width="200" valign="top" style="padding:0 18px 12px 0"><a href="{L._e(mag["lien"])}"><img src="{L._e(mag["image"])}" width="200" alt="" '
@@ -136,20 +177,21 @@ def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, s
 <p style="margin:0 0 16px;font-family:{L.POLICE};font-size:15px;line-height:23px;color:{L.GRIS}">{L._e(mag_txt)}</p>
 {L._bouton(mag["lien"], b_mag, L.NUIT)}</td></tr></table></td></tr>"""
     contenu_html = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td><a href="{L._e(fiche)}"><img src="{b}/assets/img/email/felicitations-verifie.jpg" width="600" alt="{L._e(h1)}" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>
+<tr><td><a href="{L._e(fiche)}"><img src="{hero}" width="600" alt="{L._e(h1)}" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>
 <tr><td class="p" style="padding:30px 32px 6px">
-<p style="margin:0 0 6px;font-family:{L.POLICE};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{L.VIOLET}">{"Youpi!" if en else "Youpi !"}</p>
+<p style="margin:0 0 6px;font-family:{L.POLICE};font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:{L.VIOLET}">{L._e(eyebrow)}</p>
 <h1 class="h1" style="margin:0 0 18px;font-family:Georgia,serif;font-size:30px;line-height:36px;color:{L.ENCRE}">{L._e(h1)}</h1>
 <p style="margin:0 0 14px;{P}">{L._e(salut)}</p>
 <p style="margin:0 0 22px;{P}">{L._e(intro)}</p>
 {carte}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0">{lignes}</table>
+{boite_code}
 </td></tr>
 {L._section(t_visuels, "Story · Post")}
 <tr><td class="p" style="padding:14px 26px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 {visuel(story, story.replace("apercu=1", "telecharger=1"), t_story)}{visuel(post, post.replace("apercu=1", "telecharger=1"), t_post)}
 </tr></table></td></tr>
-<tr><td class="p" style="padding:4px 32px 8px">{L._bouton(dossier, t_dossier)}</td></tr>
+{"" if valide else f'<tr><td class="p" style="padding:4px 32px 8px">{L._bouton(dossier, t_dossier)}</td></tr>'}
 {L._section(t_partage)}
 <tr><td class="p" style="padding:8px 32px 6px"><p style="margin:0 0 18px;{P}">{L._e(partage)}</p>{L._bouton(fiche, b_fiche)}</td></tr>
 {mag_html}

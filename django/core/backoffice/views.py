@@ -260,13 +260,20 @@ def message_artiste(request, mid: str):
         return back(request, to, "error", "Fiche introuvable dans cette demande.")
     action = req_str(request, "action")
     if action == "valider":
-        if a["status"] == "active":
-            return back(request, to, "info", f"{a['name']} est déjà validé.")
-        if not a["submission_country_id"]:
-            return back(request, to, "error", f"{a['name']} n'a pas de pays : choisissez-le dans Import > Artistes, puis revenez.")
-        db.update("artists", {"status": "active"}, "id = :id", {"id": a["id"]})
-        audit.log(uid(request), "artist.validate", "artist", a["id"], None, {"message": int(mid)}, ip(request))
-        return back(request, to, "success", f"{a['name']} est validé : il entre dans les classements.")
+        # 06/12/2026 : « valider » = la demande est acceptée (la fiche est à eux) + e-mail simple ; l'artiste entre
+        # dans les classements s'il n'y était pas encore. Le badge reste l'autre bouton (« vérifier »).
+        if a["status"] != "active":
+            if not a["submission_country_id"]:
+                return back(request, to, "error", f"{a['name']} n'a pas de pays : choisissez-le dans Import > Artistes, puis revenez.")
+            db.update("artists", {"status": "active"}, "id = :id", {"id": a["id"]})
+        prenom = (m.get("name") or "").strip().split(" ")[0][:40]
+        objet, texte, html = mail_felicitations.contenu(prenom, a, mail_felicitations.langue_de(a), "valide", _code)
+        envoye = mail.send_html(m["email"], objet, texte, html, reply_to="contact@cauricharts.com")
+        db.update("contact_messages", {"status": "answered"}, "id = :id", {"id": int(mid)})
+        audit.log(uid(request), "artist.validate", "artist", a["id"], None, {"message": int(mid), "mail": envoye}, ip(request))
+        return back(request, to, "success" if envoye else "error",
+                    f"Demande de {a['name']} validée. " + (f"E-mail de validation envoyé à {m['email']}." if envoye
+                                                           else "L'e-mail n'est PAS parti : vérifiez les réglages d'envoi."))
     if action == "verifier":
         if a["status"] != "active":
             return back(request, to, "error", f"Validez d'abord {a['name']} (il n'est pas encore dans les classements).")
@@ -293,7 +300,8 @@ def message_felicitations(request, mid: str):
     if not a:
         raise Http404
     prenom = (m.get("name") or "").strip().split(" ")[0][:40]
-    _objet, _texte, html = mail_felicitations.contenu(prenom, a, req_str(request, "langue") or mail_felicitations.langue_de(a))
+    mode = "valide" if req_str(request, "mode") == "valide" else "verifie"
+    _objet, _texte, html = mail_felicitations.contenu(prenom, a, req_str(request, "langue") or mail_felicitations.langue_de(a), mode, _code)
     return HttpResponse(html)
 
 

@@ -19,10 +19,12 @@
             {% if m.code %}<p class="muted">Avant de vérifier : le code <strong>{{ m.code }}</strong> doit apparaître sur un compte officiel de l'artiste (bio, story ou publication).</p>{% endif %}
             <form method="post" action="{{ path('admin/messages/' ~ m.id ~ '/artiste') }}" class="toolbar">
                 {{ csrf_field() }}
-                {% if a.status != 'active' %}<button class="button button--small" name="action" value="valider" type="submit">Valider l'artiste</button>{% endif %}
-                {% if a.status == 'active' and a.verifie_par != 'artiste' %}<button class="button button--small" name="action" value="verifier" type="submit"
-                    onclick="return confirm('Le code est-il bien visible sur un compte officiel ? Le badge sera posé et l’e-mail de félicitations envoyé.')">Code vu : vérifier et envoyer les félicitations</button>{% endif %}
-                <a class="button button--small button--ghost" href="{{ path('admin/messages/' ~ m.id ~ '/felicitations') }}" target="_blank" rel="noopener">Aperçu de l'e-mail</a>
+                <button class="button button--small" name="action" value="valider" type="submit"
+                    onclick="return confirm('Valider la demande ? La fiche est confiée à cette personne et l’e-mail de validation (simple) lui est envoyé.')">Valider (e-mail simple)</button>
+                <button class="button button--small" name="action" value="verifier" type="submit"
+                    onclick="return confirm('Le code est-il bien visible sur un compte officiel ? Le badge sera posé et l’e-mail de félicitations envoyé.')">Vérifier (badge + félicitations)</button>
+                <a class="button button--small button--ghost" href="{{ path('admin/messages/' ~ m.id ~ '/felicitations') }}?mode=valide" target="_blank" rel="noopener">Aperçu : validation</a>
+                <a class="button button--small button--ghost" href="{{ path('admin/messages/' ~ m.id ~ '/felicitations') }}" target="_blank" rel="noopener">Aperçu : félicitations</a>
             </form>
         </div>
         {% endif %}

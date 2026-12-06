@@ -2099,3 +2099,15 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
     .link-arrow::before, .acc-link::before, .page-liste__plus::before, .artistes__pages a::before, .regne__depuis a::before,
     .top-band__more a::before, .bandeau-annonce a::before, .consent__lien::before, .link-arrow::after, .acc-link::after { transition: none !important; transform: none !important; }
 }
+
+/* 06/12/2026 : sur téléphone, les fenêtres plus hautes que l'écran défilent (avant, la fenêtre de la newsletter coupait
+   le formulaire : impossible de descendre jusqu'au champ e-mail). dvh = hauteur réelle, barre du navigateur comprise. */
+.nl-pop { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); }
+@media (max-width: 680px), (max-height: 640px) {
+    .nl-pop { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+    .nl-pop[open] { align-content: start; }
+    .nl-pop__corps { overflow: visible; }
+}
+@media (min-width: 681px) and (min-height: 641px) { .nl-pop[open] { grid-template-rows: minmax(0, 1fr); } }
+.consent__inner { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.consent--fenetre .consent__inner { max-height: calc(100dvh - 32px); }

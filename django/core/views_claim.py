@@ -63,13 +63,16 @@ def claim(request, slug: str):
                       f"Téléphone / WhatsApp : {old['phone'] or '-'}", "", "Comptes officiels :", f"Instagram : {old['instagram'] or '-'}", f"TikTok : {old['tiktok'] or '-'}", old["proof"] or "", "",
                       f"Offres de Cauri et de ses partenaires : {'OUI (case cochée)' if old['offres'] else 'non'}", "",
                       "Demande :", old["message"] or "-"])
-    db.insert("contact_messages", {"type": "contestation", "name": old["name"], "email": old["email"],
+    mid = db.insert("contact_messages", {"type": "contestation", "name": old["name"], "email": old["email"],
                                    "subject": f"Revendication : {artist['name']}"[:200], "message": body, "ip_hash": h})
     if old["offres"]:
         from core.services import offres
         offres.inscrit(old["email"], old["name"], int(artist["id"]), "revendication", h)
     from core import mail
-    mail.notify_admin(f"Revendication : {artist['name']}", f"De : {old['name']} <{old['email']}>\n\n{body}", old["email"])
+    # 06/12/2026 : le formulaire rempli, mis en page (carte de l'artiste, code, tableau, liens directs)
+    from core.services import mail_revendication as MR
+    texte_eq, html_eq = MR.pour_equipe(artist, old, ROLES[old["role"]], code, mid, bool(photo_line))
+    mail.notify_admin_html(f"Revendication : {artist['name']} ({code})", texte_eq, html_eq, old["email"])
     # 06/12/2026 : e-mail mis en page (bandeau de la mascotte, carte de l'artiste avec photo, nom et badge, code en grand)
     from core import verifies
     from core.services import mail_revendication
