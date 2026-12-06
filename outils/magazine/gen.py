@@ -228,6 +228,46 @@ genres = f"""
 """
 page(genres)
 
+# ------------------------------------------------------------------ nouveaux talents (06/12/2026, idée du fondateur)
+# Ceux qui débutent et qu'on voit encore peu : une page à eux, en fin de numéro. Sélection de la rédaction, sans rang,
+# bien séparée des classements ; critères publics rappelés en bas de page (voir donnees.py, talents()).
+if D.get("talents"):
+    import re
+    cartes_t = ""
+    for y in D["talents"][:8]:
+        ph = local(y["photo"], 600) if y.get("photo") else ""
+        photo = f'<img class="tal-ph" src="{e(ph)}" alt="">' if ph else f'<div class="tal-ph vide">{ico(ETOILE, 28)}</div>'
+        badge = '<span class="tal-v">✓ Vérifié</span>' if y.get("verifie") else ""
+        cartes_t += (f'<div class="tal">{photo}{badge}<div class="tal-c"><div class="tal-p"><img src="flags/{e(y["code"].lower())}.svg">{e(y["pays"])}</div>'
+                     f'<strong>{e(y["name"])}</strong><span>Repéré dans {e(y["repere"])}</span>'
+                     f'<i>« {e(re.sub(r"\s*-_\s*", " ", propre(y["title"])).strip(" -_"))} »</i></div></div>')
+    talents_p = f"""
+<style>
+.tal-g{{position:absolute;left:20mm;right:18mm;top:84mm;display:grid;grid-template-columns:repeat(4,1fr);gap:6mm}}
+.tal{{position:relative;height:84mm;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 28px rgba(40,50,120,.08)}}
+.tal-ph{{display:block;width:100%;height:50mm;object-fit:cover;object-position:50% 28%}}
+.tal-ph.vide{{display:grid;place-items:center;background:linear-gradient(135deg,#efe9ff,#e3f3ff);color:var(--vio)}}
+.tal-v{{position:absolute;top:3mm;right:3mm;padding:1.2mm 3mm;border-radius:20px;background:var(--vio);color:#fff;font-size:7.5pt;font-weight:700}}
+.tal-c{{padding:3.5mm 4.5mm}}
+.tal-p{{display:flex;align-items:center;gap:2mm;font-size:7.5pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--sky)}}
+.tal-p img{{width:6mm;height:4mm;object-fit:cover;border-radius:1px}}
+.tal strong{{display:block;font-family:Anton;font-weight:400;font-size:17pt;line-height:1.05;text-transform:uppercase;margin-top:1.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.tal span{{display:block;font-size:8.5pt;color:var(--mute);margin-top:1mm}}
+.tal i{{display:block;font-family:Serif,Georgia,serif;font-size:10pt;color:var(--ink);margin-top:1mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.tal-note{{position:absolute;left:20mm;right:18mm;top:262mm;display:flex;justify-content:space-between;gap:10mm;font-size:8.5pt;color:var(--mute);line-height:1.4}}
+.tal-note b{{color:var(--vio)}}
+</style>
+{entete(f'Semaine {NUM}', 'Nouveaux talents')}
+<div class="titre-p"><div class="kick">Sélection de la rédaction · hors classement</div><h2 class="titre">Nouveaux <em>talents</em></h2>
+<p class="serif" style="width:230mm">Ils débutent et on les entend encore peu, mais ils sont déjà dans nos relevés. Cette page leur est réservée,
+chaque semaine : la musique ouest-africaine, c'est aussi ceux qui arrivent.</p></div>
+<div class="tal-g">{cartes_t}</div>
+<div class="tal-note"><p>Critères : premier titre sorti il y a moins de 6 mois, présent dans un classement publié ces 5 dernières semaines, jamais entré
+dans le Top 20 Afrique de l'Ouest, moins de 20 000 fans et 50 000 abonnés YouTube. Un pays après l'autre. Rien ne s'achète.</p>
+<p style="white-space:nowrap"><b>Vous débutez ?</b> Réclamez votre fiche gratuitement sur cauricharts.com</p></div>
+"""
+    page(talents_p)
+
 # ------------------------------------------------------------------ fin
 fin = f"""
 {entete(f'Semaine {NUM}', 'À la semaine prochaine')}

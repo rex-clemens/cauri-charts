@@ -84,9 +84,52 @@ for g in db.all("""SELECT t.code, t.name, r.id FROM chart_runs r JOIN chart_type
     if e:
         genres.append({"code": g["code"], "nom": g["name"], "entries": e})
 
+
+
+def talents(fin, n: int = 8) -> list:
+    """06/12/2026 (idée du fondateur) : « Nouveaux talents », une page du magazine pour ceux qui débutent et qu'on voit
+    encore peu. Mêmes critères publics que « Découvertes » sur l'accueil (premier titre il y a moins de 6 mois, présent
+    dans un classement publié ces 5 dernières semaines, photo, pas un label), plus : jamais entré dans le Top 20 Afrique
+    de l'Ouest, moins de 20 000 fans Deezer et 50 000 abonnés YouTube. Sélection de la rédaction, sans rang ; un pays
+    après l'autre pour que chacun ait sa place, les moins suivis d'abord."""
+    rows = db.all("""
+        WITH premier AS (SELECT artist_id, MIN(release_date) AS d FROM tracks WHERE release_date IS NOT NULL GROUP BY artist_id),
+        presence AS (
+          SELECT t2.artist_id, c.code AS pays, c.name_fr AS pays_nom, ct.code AS classement, t2.title,
+                 ROW_NUMBER() OVER (PARTITION BY t2.artist_id ORDER BY r.period_end DESC, e.position) AS rn
+          FROM chart_entries e JOIN chart_runs r ON r.id = e.chart_run_id JOIN chart_types ct ON ct.id = r.chart_type_id
+          JOIN tracks t2 ON t2.id = e.track_id JOIN countries c ON c.id = r.country_id
+          WHERE ct.code IN ('prime', 'buzz', 'fresh') AND r.status = 'published' AND r.period_type = 'week'
+            AND r.period_end <= CAST(:fin AS date) AND r.period_end > CAST(:fin AS date) - 35),
+        grands AS (SELECT DISTINCT t3.artist_id FROM chart_entries e JOIN chart_runs r ON r.id = e.chart_run_id
+          JOIN chart_types ct ON ct.id = r.chart_type_id JOIN tracks t3 ON t3.id = e.track_id
+          WHERE ct.code = 'prime-wa' AND r.status = 'published' AND t3.artist_id IS NOT NULL)
+        SELECT a.id, a.name, a.slug, COALESCE(a.base_country, x.pays) AS code, x.pays_nom AS repere_pays, x.classement, x.title,
+               (a.verifie_le IS NOT NULL AND (a.verifie_jusquau IS NULL OR a.verifie_jusquau > NOW())) AS verifie,
+               COALESCE(a.fans, 0) + COALESCE(a.youtube_subscribers, 0) AS suivis
+        FROM artists a JOIN premier p ON p.artist_id = a.id JOIN presence x ON x.artist_id = a.id AND x.rn = 1
+        WHERE a.status = 'active' AND p.d > CAST(:fin AS date) - 183 AND a.image_url LIKE 'http%%'
+          AND a.name !~* '(label|production|records|entertainment|music group)'
+          AND a.id NOT IN (SELECT artist_id FROM grands)
+          AND COALESCE(a.fans, 0) < 20000 AND COALESCE(a.youtube_subscribers, 0) < 50000
+        ORDER BY suivis, a.name""", {"fin": fin})
+    noms = {r["code"]: r["name_fr"] for r in db.all("SELECT code, name_fr FROM countries")}
+    par_pays = {}
+    for r in rows:
+        par_pays.setdefault(r["code"], []).append(r)
+    choix = []
+    while len(choix) < n and any(par_pays.values()):   # un par pays, puis on recommence
+        for code in sorted(par_pays, key=lambda c: (-len(par_pays[c]), c)):
+            if par_pays[code] and len(choix) < n:
+                choix.append(par_pays[code].pop(0))
+    return [{"name": r["name"], "slug": r["slug"], "code": r["code"], "pays": noms.get(r["code"], r["code"]),
+             "repere": {"prime": "Top", "buzz": "Buzz", "fresh": "Fresh"}[r["classement"]] + " " + (r["repere_pays"] or ""),
+             "title": r["title"] or "", "verifie": bool(r["verifie"]), "photo": photo_artiste(r["id"])} for r in choix]
+
+
 D = {"semaine": SEMAINE, "debut": str(bornes["debut"])[:10], "fin": str(bornes["fin"])[:10], "wa": wa, "pays": pays, "genres": genres,
-     "photo_wa": photo_artiste(wa[0]["artist_id"]) if wa else ""}
+     "photo_wa": photo_artiste(wa[0]["artist_id"]) if wa else "", "talents": talents(str(bornes["fin"])[:10])}
 os.makedirs(os.path.join(ICI, "donnees"), exist_ok=True)
 sortie = os.path.join(ICI, "donnees", f"s{int(SEMAINE.split('W')[1])}.json")
 json.dump(D, open(sortie, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
-print(sortie, "|", len(wa), "titres Afrique de l'Ouest |", len(pays), "pays |", len(genres), "genres")
+print(sortie, "|", len(wa), "titres Afrique de l'Ouest |", len(pays), "pays |", len(genres), "genres |", len(D["talents"]), "nouveaux talents")
