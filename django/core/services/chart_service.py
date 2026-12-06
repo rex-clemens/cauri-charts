@@ -693,6 +693,22 @@ class ChartService:
         else:
             entries = ChartRanker(formula).prime(items, int(conf.get("charts.prime-wa.size", 20)), self._history("prime-wa", None, "week", week.start),
                                                  conf.get("charts.prime-wa.country_cap"), ref=week.end)
+        # 06/12/2026 (décision du fondateur) : le Top 20 publié est celui de l'arbitre (rex-core) s'il est publiable et
+        # tient les règles de Cauri ; sinon le régional n'est pas publié et le fondateur est prévenu. Notre calcul reste
+        # alors en brouillon (jamais visible) pour comparer.
+        motif = None
+        if conf.get("charts.prime-wa.arbitre"):
+            arbitre, motif = self._arbitre(week)
+            if arbitre:
+                entries = arbitre
+            else:
+                deja = db.value("""SELECT 1 FROM chart_runs WHERE chart_type_id = ? AND country_id IS NULL AND period_type = 'week'
+                                   AND period_key = ? AND status = 'published'""", [self.chart_types["prime-wa"], week.key])
+                if complete:
+                    self._alerte_arbitre(week, motif, deja)
+                if deja:   # jamais écraser un Top 20 déjà publié par un calcul non validé
+                    return {"period": week.key, "countries": len(published), "published": False, "entries": 0, "arbitre": motif}
+                complete = False
         ranker = ChartRanker(formula)
         autres = {}
         if conf.get("charts.icon.region") and "icon" in self.chart_types:
@@ -707,7 +723,70 @@ class ChartService:
         if complete:
             self.compute_regional_aggregate(Period.month(week.month_key()), user_id)
             self.compute_regional_aggregate(Period.year(week.end[:4]), user_id)
-        return {"period": week.key, "countries": len(published), "published": complete, "entries": len(entries)}
+        return {"period": week.key, "countries": len(published), "published": complete, "entries": len(entries), "arbitre": motif}
+
+    def _arbitre(self, week: Period, verifier_publiable: bool = True) -> tuple:
+        """Le Top 20 de l'arbitre (table arbitre_classements) au format des entrées, ou (None, motif du refus).
+        Règles de Cauri vérifiées ici, quoi qu'en dise l'arbitre : 20 titres connus aux places 1 à 20, artistes actifs,
+        rien d'exclu ni en attente de vérification, 3 titres par artiste au plus, 5 titres par pays au plus sauf vrai tube
+        (décision du fondateur du 06/12/2026)."""
+        size = int(conf.get("charts.prime-wa.size", 20))
+        cap = int(conf.get("charts.prime-wa.country_cap") or 5)
+        row = db.one("SELECT * FROM arbitre_classements WHERE period_key = ?", [week.key])
+        if not row:
+            return None, "l'arbitre n'a déposé aucun classement pour cette semaine"
+        mesure = row["mesure"] if isinstance(row["mesure"], dict) else json.loads(row["mesure"] or "{}")
+        top = row["top"] if isinstance(row["top"], list) else json.loads(row["top"] or "[]")
+        if verifier_publiable and not row["publiable"]:
+            return None, f"l'arbitre juge la semaine non publiable (marché {mesure.get('marche')}, sûreté {mesure.get('surete')})"
+        top = sorted(top, key=lambda t: int(t["position"]))
+        ids = [int(t["track_id"]) for t in top]
+        if [int(t["position"]) for t in top] != list(range(1, size + 1)) or len(set(ids)) != size:
+            return None, f"classement de l'arbitre incomplet ou mal numéroté ({len(top)} titres)"
+        infos = {int(r["id"]): r for r in db.all(
+            f"""SELECT t.id, t.artist_id, a.status, a.base_country,
+                       (SELECT ws.review_status FROM weekly_scores ws WHERE ws.track_id = t.id AND ws.week_start = ?
+                          AND ws.review_status IN ('excluded', 'pending') LIMIT 1) AS refus
+                FROM tracks t JOIN artists a ON a.id = t.artist_id WHERE t.id IN ({', '.join(['?'] * len(ids))})""",
+            [week.start] + ids)}
+        inconnus = [i for i in ids if i not in infos]
+        if inconnus:
+            return None, f"titres inconnus de Cauri : {inconnus[:5]}"
+        for t in top:
+            r = infos[int(t["track_id"])]
+            if r["status"] != "active":
+                return None, f"« {t.get('titre')} » : artiste non confirmé ({r['status']})"
+            if r["refus"]:
+                return None, f"« {t.get('titre')} » : titre {'exclu' if r['refus'] == 'excluded' else 'en attente de vérification'}"
+        par_artiste, tubes, autres = {}, {}, {}
+        for t in top:
+            r = infos[int(t["track_id"])]
+            par_artiste[r["artist_id"]] = par_artiste.get(r["artist_id"], 0) + 1
+            if r["base_country"]:
+                d = tubes if t.get("vrai_tube") else autres
+                d[r["base_country"]] = d.get(r["base_country"], 0) + 1
+        if max(par_artiste.values()) > 3:
+            return None, "plus de 3 titres d'un même artiste"
+        for pays, n in autres.items():
+            if n > cap:   # les vrais tubes ne comptent pas : « un vrai tube passe toujours, même si son pays en a déjà 5 »
+                return None, f"{pays} : {n} titres qui ne sont pas de vrais tubes (au plus {cap})"
+        items = [{"track_id": int(t["track_id"]), "artist_id": int(infos[int(t["track_id"])]["artist_id"]),
+                  "score": float(t.get("score") or size + 1 - int(t["position"])),
+                  "sources_count": len(t["sources"]) if isinstance(t.get("sources"), (list, dict)) else int(t.get("sources") or 0),
+                  "flags": ["arbitre"] + (["vrai_tube"] if t.get("vrai_tube") else []),
+                  "breakdown": {"arbitre": {"sources": t.get("sources"), "vrai_tube": bool(t.get("vrai_tube"))}}} for t in top]
+        return ChartRanker._finalize(items, self._history("prime-wa", None, "week", week.start), "track_id"), None
+
+    def _alerte_arbitre(self, week: Period, motif: str, deja_publie) -> None:
+        from core.services import erreurs
+        texte = (f"Le Top 20 Afrique de l'Ouest de la semaine {week.key} n'est PAS publié : {motif}.\n"
+                 + ("(Le Top 20 déjà publié pour cette semaine est conservé tel quel.)\n" if deja_publie else "")
+                 + "Les classements par pays sont publiés normalement. Une fois l'arbitre à jour, relancer « Publication du "
+                 "classement officiel » (GitHub Actions) pour cette semaine.")
+        try:
+            erreurs.alerte("arbitre", "attention", texte, {"semaine": week.key}, nouvelle=True)
+        except Exception:  # noqa: BLE001
+            pass
 
     PLACES_PAYS = 10
 

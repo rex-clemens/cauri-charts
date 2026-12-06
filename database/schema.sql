@@ -371,3 +371,15 @@ CREATE TABLE chart_observations (
     INDEX idx_obs_track_day (track_id, observed_on),
     INDEX idx_obs_day (observed_on, source, country_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Top 20 Afrique de l'Ouest de l'arbitre (06/12/2026, voir migrations/2026-12-06-arbitre-classements.sql)
+CREATE TABLE IF NOT EXISTS arbitre_classements (
+    period_key  text PRIMARY KEY,            -- 2026-W50 (semaine du vendredi au jeudi, comme chart_runs)
+    debut       date NOT NULL,
+    fin         date NOT NULL,
+    publiable   boolean NOT NULL DEFAULT false,
+    mesure      jsonb NOT NULL DEFAULT '{}', -- {marche, tubes, tubes_dans, manquent, surete}
+    top         jsonb NOT NULL DEFAULT '[]', -- [{position, track_id, titre, sources, vrai_tube}]
+    reglages    jsonb NOT NULL DEFAULT '{}',
+    calcule_le  timestamptz NOT NULL DEFAULT now()
+);

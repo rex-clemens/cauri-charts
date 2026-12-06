@@ -84,7 +84,9 @@ def _all() -> dict:
             "vintage": {"name": "Vintage Chart", "kind": "tracks", "public": False, "computed": False, "size": None, "periods": ["year"]},
             # country_cap : au plus 5 titres d'artistes d'un même pays dans le Top 20 régional (diversité de la région)
             "prime-wa": {"name": "Prime Chart Afrique de l'Ouest", "kind": "tracks", "public": True, "computed": True, "size": 20, "country_cap": 5,
-                         "periods": ["week", "month", "year"], "regional": True},
+                         "periods": ["week", "month", "year"], "regional": True,
+                         # 06/12/2026 : le Top 20 publié vient de l'arbitre (table arbitre_classements), sinon rien n'est publié
+                         "arbitre": True},
         },
         "formula": {
             "version": 1,
