@@ -25,6 +25,7 @@ def colonnes() -> None:
     db.run("""CREATE TABLE IF NOT EXISTS pays_verifs (id SERIAL PRIMARY KEY, artist_id INTEGER NOT NULL, nom VARCHAR(200),
               pays_google VARCHAR(2), certitude VARCHAR(10), ancien_pays VARCHAR(2), ancien_statut VARCHAR(20),
               nouveau_pays VARCHAR(2), nouveau_statut VARCHAR(20), cree_le TIMESTAMPTZ DEFAULT NOW())""")
+    db.run("ALTER TABLE pays_verifs ADD COLUMN IF NOT EXISTS sources TEXT NULL")   # 06/12/2026 : liens donnés par Google
 
 
 PLATEFORMES = ("apple_music", "spotify", "boomplay", "shazam", "deezer", "audiomack", "youtube_trending")
@@ -61,7 +62,8 @@ def _demande(lot: list, http: HttpClient) -> dict:
               "Un titre connu est indiqué pour éviter les homonymes.\n" + lignes +
               "\n\nPour chacun, donne le pays d'origine de l'artiste (code ISO à 2 lettres) et ta certitude : « haute » seulement si "
               "des sources fiables le confirment, sinon « moyenne » ou « basse ». N'invente rien : en cas de doute, mets null. "
-              "Termine ta réponse par un bloc JSON : [{\"n\": numéro, \"pays\": \"XX\" ou null, \"certitude\": \"haute|moyenne|basse\"}]")
+              "Pour chacun, cite aussi les liens (URL complètes) des pages trouvées qui le prouvent. "
+              "Termine ta réponse par un bloc JSON : [{\"n\": numéro, \"pays\": \"XX\" ou null, \"certitude\": \"haute|moyenne|basse\", \"sources\": [\"https://…\"]}]")
     texte, _ = _gemini(prompt, http, "low", 1.0)
     blocs = re.findall(r"\[\s*\{.*?\}\s*\]", texte, re.S)
     try:
@@ -94,6 +96,7 @@ def verifier(lots: int = 4, taille: int = TAILLE, appliquer: bool = True, http: 
             r = reponses.get(i + 1) or {}
             pays = str(r.get("pays") or "").upper()[:2] or None
             certitude = str(r.get("certitude") or "").lower()
+            sources = chr(10).join(str(u) for u in (r.get("sources") or []) if str(u).startswith("http"))[:2000] or None
             nouveau_pays, nouveau_statut = a["pays"], a["status"]
             if pays and re.fullmatch(r"[A-Z]{2}", pays) and certitude == "haute":
                 if pays in ouest:
@@ -105,7 +108,8 @@ def verifier(lots: int = 4, taille: int = TAILLE, appliquer: bool = True, http: 
             if appliquer:
                 db.run("UPDATE artists SET pays_google = ?, pays_google_le = NOW() WHERE id = ?", [pays, a["id"]])
                 if pays and re.fullmatch(r"[A-Z]{2}", pays) and certitude == "haute":   # 21/11/2026 : pays d'origine renseigné
-                    db.run("UPDATE artists SET origin_country = ? WHERE id = ? AND origin_country IS NULL", [pays, a["id"]])
+                    # 06/12/2026 : Google sûr l'emporte (« on écoute ce que Google nous dit ») ; avant, seulement si vide
+                    db.run("UPDATE artists SET origin_country = ? WHERE id = ?", [pays, a["id"]])
                 if change:
                     db.run("UPDATE artists SET status = ?, submission_country_id = COALESCE(?, submission_country_id), "
                            "base_country = COALESCE(?, base_country) WHERE id = ?",
@@ -113,10 +117,12 @@ def verifier(lots: int = 4, taille: int = TAILLE, appliquer: bool = True, http: 
                             pays if nouveau_statut == "out_of_scope" else None, a["id"]])
                 if pays in ouest and certitude == "haute":
                     # 06/11/2026 : Himra et Didi B restaient sans pays (base_country vide) alors que Google les sait Ivoiriens
-                    db.run("UPDATE artists SET base_country = ? WHERE id = ? AND base_country IS NULL", [pays, a["id"]])
-                    db.run("""INSERT INTO pays_verifs (artist_id, nom, pays_google, certitude, ancien_pays, ancien_statut, nouveau_pays, nouveau_statut)
-                              VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                           [a["id"], a["name"], pays, certitude, a["pays"], a["status"], nouveau_pays, nouveau_statut])
+                    # 06/12/2026 : base_country aussi (le Top 20 et son plafond par pays le lisent) : 38 artistes avaient le
+                    # pays d'inscription corrigé par Google mais gardaient l'ancien pays de base (Crayon GH au lieu de NG…)
+                    db.run("UPDATE artists SET base_country = ? WHERE id = ?", [pays, a["id"]])
+                    db.run("""INSERT INTO pays_verifs (artist_id, nom, pays_google, certitude, ancien_pays, ancien_statut, nouveau_pays, nouveau_statut, sources)
+                              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                           [a["id"], a["name"], pays, certitude, a["pays"], a["status"], nouveau_pays, nouveau_statut, sources])
             if change:
                 changes += 1
                 lignes.append(f"{a['name']} : {a['pays'] or '?'}/{a['status']} → {nouveau_pays or '?'}/{nouveau_statut} (Google : {pays}, {certitude})")
