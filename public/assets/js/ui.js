@@ -290,3 +290,20 @@ document.querySelectorAll('select[data-auto-submit]').forEach(function (s) { s.a
     });
   });
 })();
+
+/* Grands chiffres des cartes (fiche artiste) : sur une ligne, taille réduite juste ce qu'il faut s'ils débordent (06/12/2026). */
+(function () {
+  var cases = document.querySelectorAll('.stat-tile dd');
+  if (!cases.length) return;
+  function ajuste() {
+    cases.forEach(function (dd) {
+      dd.style.fontSize = '';
+      var t = parseFloat(getComputedStyle(dd).fontSize), mini = 15;
+      while (dd.scrollWidth > dd.clientWidth + 1 && t > mini) { t -= 1; dd.style.fontSize = t + 'px'; }
+    });
+  }
+  ajuste();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajuste);
+  var minuteur;
+  window.addEventListener('resize', function () { clearTimeout(minuteur); minuteur = setTimeout(ajuste, 120); });
+})();

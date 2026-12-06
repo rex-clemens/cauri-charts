@@ -559,7 +559,7 @@ a.partner-card:hover { border-color: var(--accent); box-shadow: 0 8px 22px rgba(
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 28px; }
 .stat-tile { margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
 .stat-tile dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
-.stat-tile dd { margin: 6px 0 2px; font: 700 min(2rem, 6.4vw)/1.1 var(--serif); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 06/12 : « 8 916 469 » ne se coupe plus en deux sur téléphone */
+.stat-tile dd { margin: 6px 0 2px; font: 700 2rem/1.1 var(--serif); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; overflow: hidden; }   /* 06/12 : un nombre ne se coupe plus en deux ; trop long pour la carte, ui.js réduit sa taille (« 1 649 307 435 » débordait sur « Fans ») */
 .stat-tile small { color: var(--muted); font-size: .78rem; }
 .stat-tile--accent { background: linear-gradient(135deg, #F3EDFF, #FFFFFF); border-color: rgba(139, 82, 255, .45); }
 .stat-tile--accent dd { color: #3E1A9E; }
