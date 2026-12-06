@@ -306,7 +306,7 @@ def files(d: dict, kind: str) -> tuple[bytes, str, str]:
     if kind in KIT:
         img = kit_image(d, kind)
         dpi = (300, 300) if kind in ("carte", "certificat", "enveloppe", "carte_cauri", "carte_code", "carte_qr") else (72, 72)
-        img.save(out, "JPEG", quality=90, dpi=dpi)
+        img.save(out, "JPEG", quality=95, subsampling=0, dpi=dpi)
         return out.getvalue(), "image/jpeg", f"{name} - {KIT_NAMES[kind]}.jpg"
     if kind == "kit":
         import zipfile

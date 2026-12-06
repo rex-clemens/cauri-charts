@@ -118,25 +118,27 @@ def render_svg(ops: list, fmt: str) -> bytes:
     return (out + "</svg>").encode()
 
 
-def render_png(ops: list, fmt: str) -> bytes:
+def render_png(ops: list, fmt: str, z: int = 2) -> bytes:
+    """Rendu en double définition (2160 px de large, 06/12/2026 : « qualité haute » pour tout ce qu'on télécharge)."""
     from PIL import Image, ImageDraw, ImageFont
     w, h = FORMATS[fmt]
+    w, h = w * z, h * z
     f = fonts()
     img = Image.new("RGB", (w, h), "#FFFFFF")
     draw = ImageDraw.Draw(img)
     cache: dict = {}
     for op in ops:
         if op[0] == "rect":
-            draw.rectangle([op[1], op[2], op[1] + op[3] - 1, op[2] + op[4] - 1], fill=op[5])
+            draw.rectangle([op[1] * z, op[2] * z, (op[1] + op[3]) * z - 1, (op[2] + op[4]) * z - 1], fill=op[5])
         elif op[0] == "image":
-            src = Image.open(op[5]).convert("RGBA").resize((op[3], op[4]), Image.LANCZOS)
-            img.paste(src, (op[1], op[2]), src)
+            src = Image.open(op[5]).convert("RGBA").resize((op[3] * z, op[4] * z), Image.LANCZOS)
+            img.paste(src, (op[1] * z, op[2] * z), src)
         else:
             key = (op[4], op[3])
             if key not in cache:
-                cache[key] = ImageFont.truetype(f[op[4]], op[3])
+                cache[key] = ImageFont.truetype(f[op[4]], op[3] * z)
             anchor = "rs" if len(op) > 7 and op[7] == "end" else "ls"
-            draw.text((op[1], op[2]), op[6], font=cache[key], fill=op[5], anchor=anchor)
+            draw.text((op[1] * z, op[2] * z), op[6], font=cache[key], fill=op[5], anchor=anchor)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()

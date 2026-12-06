@@ -307,3 +307,126 @@ document.querySelectorAll('select[data-auto-submit]').forEach(function (s) { s.a
   var minuteur;
   window.addEventListener('resize', function () { clearTimeout(minuteur); minuteur = setTimeout(ajuste, 120); });
 })();
+
+/* Boutons et liens vivants (06/12/2026) : appui qui rebondit, onde au point touché, rond de chargement quand on change
+   de page. Même esprit que le bouton « Ma fiche », sur tout le site. */
+(function () {
+  var calme = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ONDE = '.button, .pill, .chip, .dc-chip, .mg-chip, .yt-chip, .view-tab, .tabs__item, .site-nav a, .press-links a';
+  var TEXTE = '.link-arrow, .acc-link, .top-band__more a';
+  var CARTE = '.top-band__link, .liens-card';
+  function marque(racine) {
+    racine.querySelectorAll(ONDE).forEach(function (el) { if (!el.closest('.fiche-dl')) el.classList.add('vif', 'vif--onde'); });
+    racine.querySelectorAll(TEXTE).forEach(function (el) { el.classList.add('vif', 'vif--texte'); });
+    racine.querySelectorAll(CARTE).forEach(function (el) { el.classList.add('vif', 'vif--carte'); });
+  }
+  marque(document);
+
+  document.addEventListener('pointerdown', function (e) {
+    var el = e.target.closest && e.target.closest('.vif--onde');
+    if (!el || calme || e.button > 0) return;
+    var r = el.getBoundingClientRect(), o = document.createElement('span');
+    o.className = 'vif__onde';
+    o.style.left = (e.clientX - r.left) + 'px';
+    o.style.top = (e.clientY - r.top) + 'px';
+    o.style.setProperty('--vif-taille', Math.ceil(Math.hypot(r.width, r.height) / 5) + 1);
+    el.appendChild(o);
+    o.addEventListener('animationend', function () { o.remove(); });
+  });
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('.vif');
+    if (!el) return;
+    if (!calme) { el.classList.remove('est-pop'); void el.offsetWidth; el.classList.add('est-pop'); }
+    // Rond de chargement seulement pour un vrai changement de page dans le site (pas un nouvel onglet ni une ancre).
+    var a = el.tagName === 'A' ? el : null;
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.target && a.target !== '_self' || a.hasAttribute('download') || a.origin !== location.origin) return;
+    if (a.pathname === location.pathname && a.search === location.search) return;
+    if (a.classList.contains('est-charge')) return;
+    a.classList.add('est-charge'); a.setAttribute('aria-busy', 'true');
+    var rond = document.createElement('span'); rond.className = 'vif__rond'; rond.setAttribute('aria-hidden', 'true');
+    a.appendChild(rond);
+    setTimeout(function () { nettoie(a); }, 8000);
+  });
+  function nettoie(a) {
+    a.classList.remove('est-charge', 'est-pop'); a.removeAttribute('aria-busy');
+    a.querySelectorAll('.vif__rond').forEach(function (r) { r.remove(); });
+  }
+  // Retour arrière (page gardée en mémoire par le navigateur) : on enlève les ronds restés.
+  window.addEventListener('pageshow', function () { document.querySelectorAll('.vif.est-charge').forEach(nettoie); });
+})();
+
+/* Défilement élastique (06/12/2026) : au bout d'une liste qui défile, elle se laisse tirer un peu puis revient avec
+   un rebond. Molette ou pavé tactile (horizontal) et doigt (horizontal et vertical). */
+(function () {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var MAX = 70, RESSORT = 'transform .6s cubic-bezier(.34, 1.56, .64, 1)';
+  function defile(el, axe) {
+    var cs = getComputedStyle(el), o = axe === 'x' ? cs.overflowX : cs.overflowY;
+    if (!/auto|scroll/.test(o)) return false;
+    return axe === 'x' ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 1;
+  }
+  function cherche(t, axe) {
+    for (var el = t; el && el.nodeType === 1 && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (defile(el, axe)) return el;
+    }
+    return null;
+  }
+  function auBout(el, axe, sens) {
+    var pos = axe === 'x' ? Math.abs(el.scrollLeft) : el.scrollTop;
+    var max = axe === 'x' ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+    return sens < 0 ? pos <= 0 : pos >= max - 1;
+  }
+  function freine(d) { return MAX * (1 - Math.exp(-Math.abs(d) / 160)) * (d < 0 ? -1 : 1); }
+  function tire(el, axe, d) {
+    el.style.transition = 'none';
+    el.style.transform = (axe === 'x' ? 'translateX(' : 'translateY(') + freine(d).toFixed(1) + 'px)';
+  }
+  function relache(el) {
+    el.style.transition = RESSORT; el.style.transform = '';
+    setTimeout(function () { if (!el.style.transform) el.style.transition = ''; }, 650);
+  }
+
+  // Molette / pavé tactile : seulement les gestes horizontaux sur une liste horizontale.
+  var cible = null, tirage = 0, minuteur;
+  document.addEventListener('wheel', function (e) {
+    var dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+    if (!dx || Math.abs(dx) < Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
+    var el = cherche(e.target, 'x');
+    if (!el) return;
+    if (el !== cible) { if (cible) relache(cible); cible = el; tirage = 0; }
+    var sens = dx > 0 ? 1 : -1;
+    if (!auBout(el, 'x', sens)) { if (tirage) { tirage = 0; relache(el); } return; }
+    tirage -= dx;
+    tire(el, 'x', tirage);
+    clearTimeout(minuteur);
+    minuteur = setTimeout(function () { tirage = 0; relache(el); }, 140);
+  }, { passive: true });
+
+  // Doigt : on choisit l'axe au premier mouvement, puis on tire seulement si la liste est déjà au bout.
+  var t0 = null;
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { t0 = null; return; }
+    t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY, cible: e.target, axe: null, el: null, depart: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!t0 || e.touches.length !== 1) return;
+    var x = e.touches[0].clientX, y = e.touches[0].clientY;
+    if (!t0.axe) {
+      if (Math.abs(x - t0.x) < 6 && Math.abs(y - t0.y) < 6) return;
+      t0.axe = Math.abs(x - t0.x) > Math.abs(y - t0.y) ? 'x' : 'y';
+      t0.el = cherche(t0.cible, t0.axe);
+      // En vertical, seulement les cadres qui ne laissent pas filer le défilement à la page (fenêtres, colonne).
+      if (t0.el && t0.axe === 'y' && getComputedStyle(t0.el).overscrollBehaviorY === 'auto') t0.el = null;
+      t0.depart = t0.axe === 'x' ? x : y;
+    }
+    if (!t0.el) return;
+    var pos = t0.axe === 'x' ? x : y, d = pos - t0.depart;
+    if (d && auBout(t0.el, t0.axe, d > 0 ? -1 : 1)) { t0.tire = true; tire(t0.el, t0.axe, d); }
+    else { t0.depart = pos; if (t0.tire) { t0.tire = false; tire(t0.el, t0.axe, 0); } }
+  }, { passive: true });
+  function fin() { if (t0 && t0.el && t0.tire) relache(t0.el); t0 = null; }
+  document.addEventListener('touchend', fin, { passive: true });
+  document.addEventListener('touchcancel', fin, { passive: true });
+})();

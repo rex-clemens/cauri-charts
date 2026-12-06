@@ -1109,7 +1109,7 @@ def share_image(request, run_id: str, fmt: str):
     # Cache disque : storage/cache/share en local, dossier temporaire sur Vercel (disque en lecture seule)
     base = Path(tempfile.gettempdir()) / "cauri-share" if os.environ.get("VERCEL") else storage.REPO / "storage" / "cache" / "share"
     stamp = hashlib.md5((str(run["computed_at"]) + locale()).encode()).hexdigest()[:10]
-    cache_file = base / f"{run['id']}-{fmt}-{stamp}.{ext}"
+    cache_file = base / f"{run['id']}-{fmt}-{stamp}-hd.{ext}"
     if cache_file.is_file():
         body = cache_file.read_bytes()
     else:

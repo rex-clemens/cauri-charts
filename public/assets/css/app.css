@@ -1999,3 +1999,34 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 @keyframes fiche-dl-hop { 0%, 100% { transform: none; } 40% { transform: translateY(3px); } 70% { transform: translateY(-1px); } }
 @keyframes fiche-dl-non { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .fiche-dl *, .fiche-dl *::before, .fiche-dl *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+
+/* Boutons et liens « vivants » sur tout le site (06/12/2026, demande du fondateur : comme le bouton « Ma fiche »).
+   ui.js pose .vif sur les boutons, pastilles, onglets et liens « Voir tout » : appui qui s'enfonce puis rebondit,
+   onde au point touché, rond de chargement pendant que la page suivante arrive. */
+.vif { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s ease, background-color .2s ease, color .2s ease, border-color .2s ease; -webkit-tap-highlight-color: transparent; }
+.vif:active { transform: scale(.94); transition-duration: .08s; }
+.vif--carte:active { transform: scale(.98); }
+.vif--texte { display: inline-block; }
+.vif--texte:active { transform: scale(.96); }
+.vif--onde { position: relative; overflow: hidden; isolation: isolate; }
+.vif.est-pop { animation: vif-pop .42s cubic-bezier(.34, 1.56, .64, 1); }
+.vif__onde { position: absolute; z-index: -1; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none;
+  background: currentColor; opacity: .22; transform: scale(0); animation: vif-onde .6s ease-out forwards; }
+.vif.est-charge { cursor: progress; opacity: .85; }
+.vif__rond { display: inline-block; width: .85em; height: .85em; margin-left: .45em; vertical-align: -.1em; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: vif-tourne .7s linear infinite; }
+.link-arrow.vif::after { display: inline-block; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.link-arrow.vif:hover::after { transform: translateX(4px); }
+.link-arrow.est-charge::after { display: none; }
+@keyframes vif-pop { 0% { transform: scale(.92); } 55% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes vif-onde { to { transform: scale(var(--vif-taille, 30)); opacity: 0; } }
+@keyframes vif-tourne { to { transform: rotate(360deg); } }
+
+/* Listes qui défilent : effet élastique au bout (ui.js tire la liste puis la relâche avec un rebond). */
+.chips, .view-tabs, .acc-pays, .acc-rail, .acc-flow__piste, .apropos__galerie, .mo-pays, .table-scroll, .methode__tableau, .complet__tableau,
+.artist-news--strip .artist-news__list, .top-band__list, .site-nav { overscroll-behavior-x: contain; }
+.page-aside, .nl-pop__corps, .consent__inner { overscroll-behavior-y: contain; }
+@media (prefers-reduced-motion: reduce) {
+  .vif, .vif.est-pop, .vif__onde { animation: none !important; transition-duration: .01s !important; }
+  .vif:active { transform: none; }
+}

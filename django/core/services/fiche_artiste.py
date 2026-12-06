@@ -69,11 +69,16 @@ def donnees(artist: dict, en: bool = False) -> dict:
 
 def _charge(adresses: list):
     from core.services.social import couverture2026 as C
+    meilleure = None                 # la première assez grande pour la haute définition, sinon la plus grande trouvée
     for a in adresses:
         im = C._image(a)
-        if im is not None and min(im.size) >= 300:
+        if im is None or min(im.size) < 300:
+            continue
+        if min(im.size) >= 1000:
             return im
-    return None
+        if meilleure is None or min(im.size) > min(meilleure.size):
+            meilleure = im
+    return meilleure
 
 
 def _nombre(n: int, en: bool = False) -> str:
@@ -97,16 +102,16 @@ def _date(en: bool) -> str:
 # ------------------------------------------------------------------ image à partager
 
 def image(artist: dict, fmt: str = "story", en: bool = False) -> bytes:
-    """Image à partager (JPEG 1080 px de large). fmt : story (9:16) ou feed (4:5)."""
+    """Image à partager en haute qualité (JPEG 2160 px de large, 06/12/2026 : « je le veux en qualité haute »). fmt : story (9:16) ou feed (4:5)."""
     fmt = "story" if fmt == "story" else "feed"
 
     def fabrique():
         from core import verifies
         im = _rendu(artist, donnees(artist, en), fmt, en, artist["slug"] in verifies.slugs())
         out = io.BytesIO()
-        im.save(out, "JPEG", quality=90, optimize=True, progressive=True)
+        im.save(out, "JPEG", quality=95, subsampling=0, optimize=True, progressive=True, dpi=(300, 300))
         return out.getvalue()
-    return _garde((artist["slug"], fmt, en, "img"), fabrique)
+    return _garde((artist["slug"], fmt, en, "img-hd"), fabrique)
 
 
 def _espace(d, xy, texte, f, fill, ecart):
@@ -256,19 +261,19 @@ def _rendu(artist: dict, d: dict, fmt: str, en: bool, verifie: bool):
     fpied = C.police("Montserrat.ttf", 27 * K, "SemiBold")
     yp = H - (92 if fmt == "story" else 74) * K
     d_.text((M, yp), "cauricharts.com/artiste/" + artist["slug"], font=fpied, fill=(150, 146, 182))
-    return c.resize((1080, H // K), Image.LANCZOS)
+    return c                                          # gardé en 2160 px : pleine définition
 
 
 # ------------------------------------------------------------------ dossier de presse PDF
 
-def _photo_octets(adresses: list, cote: int = 900) -> bytes | None:
+def _photo_octets(adresses: list, cote: int = 1600) -> bytes | None:
     im = _charge(adresses)
     if im is None:
         return None
     from core.services.social import couverture2026 as C
     im = C.cadrer(im.convert("RGB"), cote, int(cote * 1.227))[0]
     out = io.BytesIO()
-    im.save(out, "JPEG", quality=88)
+    im.save(out, "JPEG", quality=94, subsampling=0)
     return out.getvalue()
 
 
