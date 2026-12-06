@@ -190,6 +190,7 @@ urlpatterns = [
     re_path(r"^google(?P<token>[0-9a-f]{16})\.html$", views.google_verification),
     path("llms.txt", views.llms),
     path("sitemap.xml", views.sitemap),
+    path("sitemap-actus.xml", views.sitemap_actus),
     # Administration
     path("admin/connexion", admin.login),
     path("admin/2fa", admin.two_factor),

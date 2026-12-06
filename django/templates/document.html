@@ -9,6 +9,7 @@
 {%- endif -%}
 {%- endmacro %}
 
+{% if recent %}<a class="dc-recent" href="{{ recent.url }}">{{ tr("Un numéro plus récent est paru :") }} <b>{{ recent.titre }}</b> <span>({{ recent.date_fr }}) →</span></a>{% endif %}
 <section class="dc-hero">
     <div class="dc-w dc-hero-in">
         <div>

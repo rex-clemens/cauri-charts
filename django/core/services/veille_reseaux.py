@@ -20,8 +20,8 @@ COMPTES = {
     # 06/12/2026 (fondateur) : pages de classements et de rap francophone (Côte d'Ivoire surtout). Un nom qui n'existe pas
     # ne coûte rien (Apify ne facture que les posts rendus) : vérifier après la première lecture qui a bien répondu.
     "instagram": ["notjustok", "pulsenigeria247", "instablog9ja",
-                  "topdumoment", "acharts", "htdesk", "midi.minuit", "traceafrique", "rapkingofficiel", "bestflowivoire",
-                  "mood_du_rap_ivoire"],
+                  "topdumoment", "acharts__", "htdesk", "midi.minuit", "traceafrique", "tracecotedivoire", "rapkingofficiel",
+                  "bestflowivoire", "mood_du_rap_ivoire", "hypetribeng", "motherafricafestival"],
 }
 
 

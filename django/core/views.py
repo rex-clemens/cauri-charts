@@ -775,8 +775,13 @@ def document_page(request, slug: str):
         {"@type": "ListItem", "position": 1, "name": brand(), "item": url("/")},
         {"@type": "ListItem", "position": 2, "name": "Documents", "item": url("documents")},
         {"@type": "ListItem", "position": 3, "name": d["titre"], "item": d["url"]}]}
+    recent = None
+    if d.get("categorie") == "Magazines":
+        nums = D.numeros()
+        if nums and nums[0]["slug"] != d["slug"]:
+            recent = nums[0]   # ancien numéro : bandeau vers le dernier paru
     return render(request, "document", {
-        "d": d, "autres": autres,
+        "d": d, "autres": autres, "recent": recent,
         "meta": {"title": d["titre"] + " (PDF) · " + brand(), "description": d["description"][:300],
                  "image": d["images"][0], "type": "article", "jsonld": [D.ld(d), fil]},
     })
@@ -844,10 +849,13 @@ def news_item(request, slug: str):
     slides = edition_slides(item)
     if slides:
         image = og_image("edition", item["slug"])  # aperçu léger 1200 × 630 avec la une du numéro
-    return render(request, "news-item", {"item": item, "slides": slides, "meta": {
+    return render(request, "news-item", {"item": item, "slides": slides, "robots": "noindex, follow" if repos.actu_perimee(item) else None, "meta": {
         "title": item["title"] + " · " + brand(), "description": item["summary"], "type": "article", "image": image,
         "jsonld": [{"@type": "NewsArticle", "headline": item["title"][:110], "description": item["summary"],
-                    "datePublished": str(item["published_at"]).replace(" ", "T"), "url": url("actualites/" + item["slug"]),
+                    "datePublished": str(item["published_at"]).replace(" ", "T"),
+                    "dateModified": str(item.get("updated_at") or item["published_at"]).replace(" ", "T"),
+                    "url": url("actualites/" + item["slug"]), "mainEntityOfPage": url("actualites/" + item["slug"]),
+                    "author": {"@type": "Organization", "name": brand(), "url": url("/")},
                     **({"image": [image]} if image else {}),
                     "publisher": {"@type": "Organization", "name": brand(), "logo": {"@type": "ImageObject", "url": url("assets/img/brand/logo-share.png")}}}]}})
 
@@ -962,8 +970,24 @@ def robots(request):
     # Aspirateurs (outils SEO, collecte pour IA) : des milliers de pages par jour, aucun visiteur en retour, et la base
     # Neon tenue éveillée. Google, Bing et les aperçus de liens des réseaux restent les bienvenus.
     aspirateurs = ("".join(f"User-agent: {b}\n" for b in ASPIRATEURS) + "Disallow: /\n\n") if allow else ""
-    body = aspirateurs + "User-agent: *\n" +("Disallow: /admin\nDisallow: /partage/\nDisallow: /artiste/*/fiche.jpg\nDisallow: /artiste/*/dossier.pdf\n" if allow else "Disallow: /\n") + "Sitemap: " + url("sitemap.xml") + "\n"
+    body = aspirateurs + "User-agent: *\n" +("Disallow: /admin\nDisallow: /partage/\nDisallow: /artiste/*/fiche.jpg\nDisallow: /artiste/*/dossier.pdf\n" if allow else "Disallow: /\n") + "Sitemap: " + url("sitemap.xml") + "\n" + ("Sitemap: " + url("sitemap-actus.xml") + "\n" if allow else "")
     return HttpResponse(body, content_type="text/plain; charset=utf-8")
+
+
+def sitemap_actus(request):
+    """Plan du site Google Actualités (06/12/2026) : seulement les articles des 48 dernières heures, pour que Google
+    affiche nos actus les plus fraîches dès leur parution. À déclarer une fois dans la Search Console."""
+    from core.helpers import e
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+           'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n')
+    for n in repos.actus_recentes(48):
+        quand = str(n["published_at"])[:19].replace(" ", "T") + "+00:00"
+        xml += (f"  <url><loc>{e(url('actualites/' + n['slug']))}</loc><news:news><news:publication><news:name>{e(brand())}</news:name>"
+                f"<news:language>fr</news:language></news:publication><news:publication_date>{quand}</news:publication_date>"
+                f"<news:title>{e(n['title'])}</news:title></news:news></url>\n")
+    resp = HttpResponse(xml + "</urlset>", content_type="application/xml; charset=utf-8")
+    resp["Cache-Control"] = "public, max-age=600"
+    return resp
 
 
 def sitemap(request):
@@ -981,15 +1005,16 @@ def sitemap(request):
     urls += [url("presse")] + [url(f) for r in press.published() for _l, f in r["files"] if f.endswith(".pdf")]
     urls += [url(p) for p in ("actualites", "actu-artistes", "partenaires", "integrer", "mentions-legales", "confidentialite", "cookies")]
     from core import documents
+    dated = {}
     urls += [url("documents"), url("magazines")]
     for d in documents.tous():
         urls += [d["url"], d["pdf"]]
+        dated[d["url"]] = dated[d["pdf"]] = d["date"]   # date de parution : Google voit quel numéro est le plus récent
         images[d["url"]] = [(i, f"{d['titre']} · page {k + 1} · Cauri Charts") for k, i in enumerate(d["images"])]
         images[url("documents")] = images.get(url("documents"), []) + [(d["images"][0], d["titre"])]
     if conf.get("show.public"):
         urls.append(url("show"))
     data = repos.sitemap_entries()
-    dated = {}
     for a in data["artists"]:
         u = url("artiste/" + a["slug"])
         dated[u] = a["updated_at"]

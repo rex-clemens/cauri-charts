@@ -138,3 +138,9 @@
 .dc-details summary::-webkit-details-marker{display:none}
 .dc-details summary:after{content:" +"}
 .dc-details[open] summary:after{content:" −"}
+
+/* ancien numéro du magazine : bandeau vers le dernier paru (06/12/2026) */
+.dc-recent { display: block; padding: .8rem 1.2rem; text-align: center; background: linear-gradient(90deg, #6d28d9, #8b5cf6); color: #fff; text-decoration: none; font-size: .95rem; }
+.dc-recent b { font-weight: 800; }
+.dc-recent span { opacity: .9; white-space: nowrap; }
+.dc-recent:hover { background: linear-gradient(90deg, #5b21b6, #7c3aed); }

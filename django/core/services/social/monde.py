@@ -821,6 +821,7 @@ def archive(fiches: list, image: str | None = None, article: str | None = None) 
     from core.views import now_utc
     from core.services.social import medias
     image = article or image
+    nouveaux = []
     for f in fiches:
         credit = medias.CREDITS.get(_PHOTOS.get(f.get("artiste")) or "") if article else None
         guid = f"monde-{f['cle']}"
@@ -838,6 +839,13 @@ def archive(fiches: list, image: str | None = None, article: str | None = None) 
                            "country_id": None, "source_name": ", ".join(f["sources"])[:120], "source_url": src["url"][:500],
                            "image_path": ("social/" + image)[:120] if image else None, "origin": "manual", "external_guid": guid,
                            "status": statut, "published_at": now_utc()})
+        if statut == "published":
+            nouveaux.append(slug)
+    if nouveaux:   # 06/12/2026 : Bing et les moteurs IndexNow voient l'article tout de suite (Google lit sitemap-actus.xml)
+        from core.helpers import url
+        from core.services import indexnow
+        log_write("monde", "info", "IndexNow : " + indexnow.soumettre(
+            [url("actualites/" + x) for x in nouveaux] + [url("actualites"), url("sitemap-actus.xml")]))
 
 
 AFRICAINS_PAR_EDITION = 3   # sur 4 (décision du 19/10/2026 : « la référence de la musique ouest-africaine »)

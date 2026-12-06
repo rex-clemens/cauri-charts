@@ -359,6 +359,31 @@ def exclusions(limit: int = 50) -> list[dict]:
             WHERE tr.decision = 'excluded' ORDER BY tr.week_start DESC LIMIT {int(limit)}""")
 
 
+FRAICHEUR_ACTUS_JOURS = 30
+_PERISSABLE = "(COALESCE(external_guid, '') LIKE 'monde-%' OR slug LIKE 'cauri-matin-%')"
+
+
+def _limite_fraicheur() -> str:
+    from datetime import timedelta
+    return (datetime.now(timezone.utc) - timedelta(days=FRAICHEUR_ACTUS_JOURS)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def actu_perimee(item: dict) -> bool:
+    """Une reprise d'actualité (Cauri Monde) ou un Cauri Matin de plus de 30 jours : la page reste lisible mais Google
+    ne la propose plus (noindex, follow), pour que les recherches tombent sur nos articles récents. Nos éditions de la
+    semaine (Cauri Hebdo) et les articles écrits à la main restent indexés."""
+    perissable = str(item.get("external_guid") or "").startswith("monde-") or str(item.get("slug") or "").startswith("cauri-matin-")
+    return perissable and str(item.get("published_at") or "")[:19].replace("T", " ") < _limite_fraicheur()
+
+
+def actus_recentes(heures: int = 48) -> list:
+    """Articles publiés ces dernières heures : plan du site Google Actualités et IndexNow."""
+    from datetime import timedelta
+    depuis = (datetime.now(timezone.utc) - timedelta(hours=heures)).strftime("%Y-%m-%d %H:%M:%S")
+    return db.all("""SELECT slug, title, published_at FROM news WHERE status = 'published' AND published_at <= ? AND published_at >= ?
+                     ORDER BY published_at DESC LIMIT 1000""", [now_utc(), depuis])
+
+
 def sitemap_entries() -> dict:
     return {
         "artists": db.all("SELECT slug, name, updated_at, COALESCE(image_hd_url, image_url) AS image FROM artists WHERE status = 'active'"),
@@ -369,7 +394,10 @@ def sitemap_entries() -> dict:
                                         WHERE e.track_id = t.id)
                                 OR EXISTS (SELECT 1 FROM chart_observations o WHERE o.track_id = t.id AND o.observed_on >= CURRENT_DATE - 30
                                            AND o.source NOT IN ('deezer_popularity', 'youtube_views')))"""),
-        "news": db.all("SELECT slug, title, published_at, image_path, external_guid FROM news WHERE status = 'published' AND published_at <= ?", [now_utc()]),
+        # 06/12/2026 (fondateur : « sur Google nos actus les plus récentes, pas d'anciens fichiers ») : les reprises de
+        # Cauri Monde et les Cauri Matin de plus de 30 jours sortent du plan du site (et passent en noindex, voir actu_perimee)
+        "news": db.all(f"""SELECT slug, title, published_at, image_path, external_guid FROM news WHERE status = 'published' AND published_at <= ?
+                           AND NOT ({_PERISSABLE} AND published_at < ?)""", [now_utc(), _limite_fraicheur()]),
     }
 
 
