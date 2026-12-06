@@ -29,12 +29,12 @@ def _bouton(lien: str, texte: str, fond: str = VIOLET) -> str:
             f'color:#ffffff;text-decoration:none;border-radius:999px">{_e(texte)}</a></td></tr></table>')
 
 
-def coquille(contenu: str, apercu: str, en: bool, stop: str | None = None) -> str:
+def coquille(contenu: str, apercu: str, en: bool, stop: str | None = None, pourquoi: str | None = None) -> str:
     """Le cadre commun : texte d'aperçu caché, en-tête, contenu, pied de page."""
     b = base()
     legal = conf.get("app.legal") or {}
-    pourquoi = ("You are receiving this email because you subscribed on cauricharts.com." if en
-                else "Vous recevez cet e-mail parce que vous vous êtes inscrit sur cauricharts.com.")
+    pourquoi = pourquoi or ("You are receiving this email because you subscribed on cauricharts.com." if en
+                            else "Vous recevez cet e-mail parce que vous vous êtes inscrit sur cauricharts.com.")
     liens = [("Instagram", "https://www.instagram.com/cauricharts"), ("TikTok", "https://www.tiktok.com/@caurichartsofficial"),
              ("Facebook", "https://www.facebook.com/profile.php?id=61594631234765")]
     if conf.get("app.telegram_url"):

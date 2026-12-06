@@ -124,6 +124,20 @@ def send_lettre(to: str, subject: str, text: str, html: str, images: list | None
     return _send(msg, to, "lettre avec images")
 
 
+def send_reponse(to: str, subject: str, text: str, html: str, in_reply_to: str, references: str = "") -> bool:
+    """Réponse automatique à un e-mail reçu (06/12/2026) : dans la même conversation, marquée comme automatique (RFC 3834)
+    pour qu'aucun autre répondeur ne lui réponde."""
+    if not configured() or not to:
+        return False
+    msg = _message(to, subject, text)
+    msg["In-Reply-To"] = in_reply_to
+    msg["References"] = " ".join(references.split())[-900:] or in_reply_to
+    msg["Auto-Submitted"] = "auto-replied"
+    msg["X-Auto-Response-Suppress"] = "All"
+    msg.add_alternative(html, subtype="html")
+    return _send(msg, to, "réponse automatique")
+
+
 def notify_admin(subject: str, text: str, reply_to: str | None = None) -> bool:
     """Alerte l'équipe ; « Répondre » écrit directement à la personne."""
     return send(env.get("MAIL_ADMIN", "") or env.get("SMTP_USER", ""), "[Cauri Charts] " + subject, text, reply_to)
