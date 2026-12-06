@@ -962,7 +962,7 @@ def robots(request):
     # Aspirateurs (outils SEO, collecte pour IA) : des milliers de pages par jour, aucun visiteur en retour, et la base
     # Neon tenue éveillée. Google, Bing et les aperçus de liens des réseaux restent les bienvenus.
     aspirateurs = ("".join(f"User-agent: {b}\n" for b in ASPIRATEURS) + "Disallow: /\n\n") if allow else ""
-    body = aspirateurs + "User-agent: *\n" +("Disallow: /admin\nDisallow: /partage/\n" if allow else "Disallow: /\n") + "Sitemap: " + url("sitemap.xml") + "\n"
+    body = aspirateurs + "User-agent: *\n" +("Disallow: /admin\nDisallow: /partage/\nDisallow: /artiste/*/fiche.jpg\nDisallow: /artiste/*/dossier.pdf\n" if allow else "Disallow: /\n") + "Sitemap: " + url("sitemap.xml") + "\n"
     return HttpResponse(body, content_type="text/plain; charset=utf-8")
 
 

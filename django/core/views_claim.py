@@ -126,3 +126,38 @@ def desabonner(request, jeton: str):
                         '<title>Désinscription</title><body style="font-family:system-ui;max-width:34rem;margin:4rem auto;padding:0 1rem">'
                         f'<h1>C’est fait.</h1><p>Vous ne recevrez plus les offres de {brand()}.</p>'
                         '<p><a href="/">Retour au site</a></p>', content_type="text/html; charset=utf-8")
+
+
+def fiche_image(request, slug: str):
+    """« Télécharger ma fiche » : image à partager (story 9:16 ou post 4:5), pour tous les artistes."""
+    from django.http import HttpResponse
+    from core.services import fiche_artiste
+    artist = repos.artist(slug)
+    if not artist:
+        raise Http404
+    use_locale(request)
+    fmt = "feed" if request.GET.get("format") == "post" else "story"
+    rep = HttpResponse(fiche_artiste.image(artist, fmt, locale() == "en"), content_type="image/jpeg")
+    rep["Content-Disposition"] = f'attachment; filename="cauri-{slug}-{fmt}.jpg"'
+    rep["Cache-Control"] = "public, max-age=3600"
+    rep["X-Robots-Tag"] = "noindex"
+    return rep
+
+
+def fiche_pdf(request, slug: str):
+    """Dossier de presse PDF d'une page : réservé aux artistes vérifiés (sinon, vers la revendication gratuite)."""
+    from django.http import HttpResponse
+    from core import verifies
+    from core.services import fiche_artiste
+    artist = repos.artist(slug)
+    if not artist:
+        raise Http404
+    use_locale(request)
+    if artist["slug"] not in verifies.slugs():
+        flash(request, "info", "Le dossier de presse est réservé aux artistes vérifiés. Le badge est gratuit : remplissez ce formulaire.")
+        return redirect(f"/artiste/{slug}/revendiquer")
+    rep = HttpResponse(fiche_artiste.pdf(artist, locale() == "en"), content_type="application/pdf")
+    rep["Content-Disposition"] = f'attachment; filename="cauri-{slug}-dossier-de-presse.pdf"'
+    rep["Cache-Control"] = "public, max-age=3600"
+    rep["X-Robots-Tag"] = "noindex"
+    return rep

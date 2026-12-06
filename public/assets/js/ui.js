@@ -246,3 +246,47 @@ document.querySelectorAll('select[data-auto-submit]').forEach(function (s) { s.a
       .then(function () { b.disabled = false; });
   });
 })();
+
+/* « Télécharger ma fiche » (06/12/2026) : menu en popup, puis états Préparation… / Téléchargé sur le bouton et la ligne choisie. */
+(function () {
+  document.querySelectorAll('[data-fiche-dl]').forEach(function (bloc) {
+    var bouton = bloc.querySelector('.fiche-dl__bouton'), menu = bloc.querySelector('.fiche-dl__menu');
+    var libelle = bloc.querySelector('.fiche-dl__libelle'), repos = libelle.getAttribute('data-repos'), minuteur;
+    function ouvre(oui) {
+      bloc.classList.toggle('est-ouvert', oui);
+      bouton.setAttribute('aria-expanded', oui ? 'true' : 'false');
+      if (oui) { var premier = menu.querySelector('.fiche-dl__item'); if (premier) setTimeout(function () { premier.focus({ preventScroll: true }); }, 60); }
+    }
+    function etat(nom, texte, ligne) {
+      bloc.classList.remove('est-prepa', 'est-fini', 'est-erreur');
+      bloc.querySelectorAll('.fiche-dl__item').forEach(function (a) { a.classList.remove('est-prepa', 'est-fini'); });
+      if (nom) { bloc.classList.add('est-' + nom); if (ligne && nom !== 'erreur') ligne.classList.add('est-' + nom); }
+      libelle.textContent = texte || repos;
+    }
+    bouton.addEventListener('click', function (ev) { ev.stopPropagation(); ouvre(!bloc.classList.contains('est-ouvert')); });
+    document.addEventListener('click', function (ev) { if (!bloc.contains(ev.target)) ouvre(false); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && bloc.classList.contains('est-ouvert')) { ouvre(false); bouton.focus(); } });
+    bloc.querySelectorAll('[data-dl]').forEach(function (a) {
+      a.addEventListener('click', function (ev) {
+        if (!window.fetch || !window.URL || bloc.classList.contains('est-prepa')) return;   // vieux navigateur : lien normal
+        ev.preventDefault();
+        clearTimeout(minuteur);
+        etat('prepa', menu.getAttribute('data-prepa'), a);
+        fetch(a.href, { credentials: 'same-origin' }).then(function (r) {
+          if (!r.ok || r.redirected) throw new Error(r.status);
+          var nom = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/);
+          return r.blob().then(function (b) { return [b, nom ? nom[1] : 'cauri-fiche']; });
+        }).then(function (res) {
+          var lien = document.createElement('a'), adresse = URL.createObjectURL(res[0]);
+          lien.href = adresse; lien.download = res[1]; document.body.appendChild(lien); lien.click(); lien.remove();
+          setTimeout(function () { URL.revokeObjectURL(adresse); }, 4000);
+          etat('fini', menu.getAttribute('data-fini'), a);
+          minuteur = setTimeout(function () { ouvre(false); setTimeout(function () { etat(null); }, 400); }, 1600);
+        }).catch(function () {
+          etat('erreur', menu.getAttribute('data-erreur'));
+          minuteur = setTimeout(function () { etat(null); }, 2200);
+        });
+      });
+    });
+  });
+})();

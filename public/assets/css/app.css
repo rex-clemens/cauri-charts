@@ -559,7 +559,7 @@ a.partner-card:hover { border-color: var(--accent); box-shadow: 0 8px 22px rgba(
 .stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 28px; }
 .stat-tile { margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
 .stat-tile dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
-.stat-tile dd { margin: 6px 0 2px; font: 700 2rem/1.1 var(--serif); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat-tile dd { margin: 6px 0 2px; font: 700 min(2rem, 6.4vw)/1.1 var(--serif); font-variant-numeric: tabular-nums; white-space: nowrap; }   /* 06/12 : « 8 916 469 » ne se coupe plus en deux sur téléphone */
 .stat-tile small { color: var(--muted); font-size: .78rem; }
 .stat-tile--accent { background: linear-gradient(135deg, #F3EDFF, #FFFFFF); border-color: rgba(139, 82, 255, .45); }
 .stat-tile--accent dd { color: #3E1A9E; }
@@ -1940,3 +1940,62 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 /* 06/12/2026 : nos propres classements dans les positions de la fiche artiste */
 .source--cauri { --src: #7A3CF5; }
 .source--cauri .source__name { color: #5B2BD6; font-weight: 700; }
+
+/* « Télécharger ma fiche » (06/12/2026) : bouton violet, menu qui s'ouvre en popup (ressort), états Préparation / Téléchargé */
+.fiche-dl { position: relative; display: inline-block; margin: .35rem 0 .7rem; }
+.fiche-dl__bouton { display: inline-flex; align-items: center; gap: .55rem; padding: .62rem 1rem .62rem .7rem; border: 0; border-radius: 999px; cursor: pointer;
+  font-family: inherit; font-weight: 700; font-size: .92rem; line-height: 1; color: #fff; background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  box-shadow: 0 8px 22px rgba(109, 40, 217, .28), inset 0 1px 0 rgba(255,255,255,.25); transition: transform .18s ease, box-shadow .18s ease, background .3s ease; }
+.fiche-dl__bouton:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(109, 40, 217, .36), inset 0 1px 0 rgba(255,255,255,.25); }
+.fiche-dl__bouton:active { transform: scale(.96); }
+.fiche-dl__bouton:focus-visible { outline: 3px solid #c4b5fd; outline-offset: 3px; }
+.fiche-dl__bouton-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.18); transition: transform .3s ease; }
+.fiche-dl__bouton:hover .fiche-dl__bouton-ic svg { animation: fiche-dl-hop .6s ease; }
+.fiche-dl__chevron { transition: transform .3s cubic-bezier(.34,1.56,.64,1); opacity: .85; }
+.fiche-dl.est-ouvert .fiche-dl__chevron { transform: rotate(180deg); }
+.fiche-dl.est-ouvert .fiche-dl__bouton { box-shadow: 0 0 0 4px rgba(139, 92, 246, .22), 0 12px 28px rgba(109, 40, 217, .36); }
+/* états du bouton pendant un téléchargement */
+.fiche-dl.est-prepa .fiche-dl__bouton { background: linear-gradient(135deg, #7c6bd6, #5b3fb8); }
+.fiche-dl.est-prepa .fiche-dl__bouton-ic svg { display: none; }
+.fiche-dl.est-prepa .fiche-dl__bouton-ic::after { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2.4px solid rgba(255,255,255,.35); border-top-color: #fff; animation: fiche-dl-tourne .7s linear infinite; }
+.fiche-dl.est-fini .fiche-dl__bouton { background: linear-gradient(135deg, #22c55e, #15803d); box-shadow: 0 10px 26px rgba(21, 128, 61, .32); animation: fiche-dl-pop .45s cubic-bezier(.34,1.56,.64,1); }
+.fiche-dl.est-fini .fiche-dl__bouton-ic svg { display: none; }
+.fiche-dl.est-fini .fiche-dl__bouton-ic::after { content: ""; width: 12px; height: 7px; border: solid #fff; border-width: 0 0 2.6px 2.6px; transform: translateY(-2px) rotate(-45deg); animation: fiche-dl-coche .35s ease; }
+.fiche-dl.est-erreur .fiche-dl__bouton { background: linear-gradient(135deg, #f87171, #dc2626); animation: fiche-dl-non .4s ease; }
+/* le menu */
+.fiche-dl__menu { position: absolute; z-index: 30; top: calc(100% + 10px); left: 0; width: min(21rem, calc(100vw - 2.5rem)); padding: .5rem; border-radius: 18px;
+  background: rgba(255,255,255,.97); backdrop-filter: blur(14px); border: 1px solid #e6defa; box-shadow: 0 24px 60px rgba(40, 20, 90, .2), 0 2px 6px rgba(40,20,90,.06);
+  transform-origin: 2.2rem -6px; opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.92);
+  transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s; }
+.fiche-dl__menu::before { content: ""; position: absolute; top: -7px; left: 1.6rem; width: 13px; height: 13px; background: inherit; border: inherit; border-width: 1px 0 0 1px; transform: rotate(45deg); }
+.fiche-dl.est-ouvert .fiche-dl__menu { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .38s cubic-bezier(.34,1.56,.64,1), visibility 0s; }
+.fiche-dl__tete { margin: .35rem .6rem .45rem; font-size: .72rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #8b5cf6; }
+.fiche-dl__item { position: relative; display: flex; align-items: center; gap: .75rem; padding: .65rem .65rem; border-radius: 13px; color: #14121f; text-decoration: none;
+  opacity: 0; transform: translateY(6px); transition: background .15s ease, transform .15s ease; }
+.fiche-dl.est-ouvert .fiche-dl__item { animation: fiche-dl-entre .34s cubic-bezier(.22,1,.36,1) forwards; }
+.fiche-dl.est-ouvert .fiche-dl__item:nth-of-type(2) { animation-delay: .05s; }
+.fiche-dl.est-ouvert .fiche-dl__item:nth-of-type(3) { animation-delay: .1s; }
+.fiche-dl__item:hover, .fiche-dl__item:focus-visible { background: #f4efff; outline: none; }
+.fiche-dl__item:active { transform: scale(.98); }
+.fiche-dl__ic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #6d28d9; background: linear-gradient(135deg, #f1eaff, #e6dcff); transition: transform .2s ease; }
+.fiche-dl__item:hover .fiche-dl__ic { transform: scale(1.07) rotate(-4deg); }
+.fiche-dl__txt { display: grid; gap: .12rem; min-width: 0; }
+.fiche-dl__txt b { font-size: .95rem; }
+.fiche-dl__txt small { font-size: .78rem; color: #6b6880; line-height: 1.3; }
+.fiche-dl__etat { margin-left: auto; flex: none; width: 22px; height: 22px; display: grid; place-items: center; }
+.fiche-dl__item[data-verrou] .fiche-dl__ic { color: #8a86a0; background: #f1f0f5; }
+.fiche-dl__item[data-verrou] b { color: #55526a; }
+.fiche-dl__item[data-verrou] .fiche-dl__etat::after { content: "→"; color: #8b5cf6; font-weight: 800; }
+.fiche-dl__item.est-prepa { background: #f4efff; }
+.fiche-dl__item.est-prepa .fiche-dl__etat::after { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2.4px solid #ddd0ff; border-top-color: #7c3aed; animation: fiche-dl-tourne .7s linear infinite; }
+.fiche-dl__item.est-fini { background: #ecfdf3; }
+.fiche-dl__item.est-fini .fiche-dl__ic { color: #15803d; background: #d1fadf; }
+.fiche-dl__item.est-fini .fiche-dl__etat { border-radius: 50%; background: #22c55e; animation: fiche-dl-pop .4s cubic-bezier(.34,1.56,.64,1); }
+.fiche-dl__item.est-fini .fiche-dl__etat::after { content: ""; width: 9px; height: 5px; border: solid #fff; border-width: 0 0 2.2px 2.2px; transform: translateY(-1px) rotate(-45deg); }
+@keyframes fiche-dl-entre { to { opacity: 1; transform: none; } }
+@keyframes fiche-dl-tourne { to { transform: rotate(360deg); } }
+@keyframes fiche-dl-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes fiche-dl-coche { from { width: 0; height: 0; opacity: 0; } }
+@keyframes fiche-dl-hop { 0%, 100% { transform: none; } 40% { transform: translateY(3px); } 70% { transform: translateY(-1px); } }
+@keyframes fiche-dl-non { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .fiche-dl *, .fiche-dl *::before, .fiche-dl *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
