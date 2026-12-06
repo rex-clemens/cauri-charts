@@ -33,6 +33,20 @@
         </div>
         {% if rows %}
         {{ partial('partials/top-flow', rows=rows, entries=entries) }}
+        {% if heroInfos %}{% set hi = heroInfos %}
+        {# 06/12/2026 : ce qui a bougé cette semaine, juste sous le carrousel #}
+        <ul class="acc-infos">
+            <li><span class="acc-infos__lbl">{{ tr("N°1") }}</span>
+                <a href="{{ path('titre/' ~ hi.n1.track_slug) if hi.n1.track_slug else '#' }}"><b>{{ hi.n1.title }}</b> {{ hi.n1.artist_name }}</a>
+                {% set sem = (hi.n1.weeks_on_chart or 1)|int %}<span class="acc-infos__det">{% if hi.n1_garde %}{{ tr("garde sa place") }}{% elif hi.n1.previous_position %}{{ tr("était N°:n", n=hi.n1.previous_position) }}{% else %}{{ tr("entre directement N°1") }}{% endif %} · {{ tr("1 semaine au classement") if sem == 1 else tr(":n semaines au classement", n=sem) }}</span></li>
+            {% if hi.hausse %}<li><span class="acc-infos__lbl acc-infos__lbl--up">↑ {{ tr("Plus forte hausse") }}</span>
+                <a href="{{ path('titre/' ~ hi.hausse.track_slug) if hi.hausse.track_slug else '#' }}"><b>{{ hi.hausse.title }}</b> {{ hi.hausse.artist_name }}</a>
+                <span class="acc-infos__det">{{ tr("+1 place") if hi.gain == 1 else tr("+:n places", n=hi.gain) }} · {{ tr("maintenant N°:n", n=hi.hausse.position) }}</span></li>{% endif %}
+            {% if hi.entree %}<li><span class="acc-infos__lbl acc-infos__lbl--new">★ {{ tr("Meilleure entrée") }}</span>
+                <a href="{{ path('titre/' ~ hi.entree.track_slug) if hi.entree.track_slug else '#' }}"><b>{{ hi.entree.title }}</b> {{ hi.entree.artist_name }}</a>
+                <span class="acc-infos__det">{{ tr("nouvelle entrée · N°:n", n=hi.entree.position) }}</span></li>{% endif %}
+        </ul>
+        {% endif %}
         <div class="acc-actions">
             {% if entries %}
             <a class="button" href="{{ chart_path(code, chartCode, periodType, run.period_key) }}">{{ t('home.full_chart') }} →</a>
@@ -52,7 +66,10 @@
 {% if officialTops %}
 <section class="wrap acc-bloc" aria-labelledby="acc-n1-title">
     <div class="acc-bloc__head">
-        <h2 id="acc-n1-title">{{ tr("Le N°1 dans chaque pays") }}</h2>
+        <div>
+            <h2 id="acc-n1-title">{{ tr("Le N°1 dans chaque pays") }}</h2>
+            <p class="acc-bloc__lead">{{ tr("Classements officiels du :debut au :fin. Mis à jour chaque vendredi à 19 h GMT.", debut=fmt_date((officialTops[0].period_start|string)[:10]), fin=fmt_date((officialTops[0].period_end|string)[:10])) }}</p>
+        </div>
         <a class="link-arrow" href="{{ path('methodologie') }}">{{ tr("Méthode publique") }}</a>
     </div>
     <ul class="acc-rail acc-rail--n1">
@@ -63,7 +80,7 @@
                 <span class="acc-n1__pays">{{ flag(c.code, 14) }}{{ country_name(c.code) }}</span>
                 <span class="acc-n1__title">{{ one.title }}</span>
                 <span class="acc-n1__artist">{{ one.artist_name }}</span>
-                {% if one.views %}<span class="acc-n1__views">+{{ fmt_number(one.views) }} vues</span>{% endif %}
+                {% if one.views %}<span class="acc-n1__views">+{{ fmt_number(one.views) }} {{ tr("vues YouTube cette semaine") }}</span>{% endif %}
                 {% set sp = spotify_auditeurs(one.artist_slug) %}{% if sp %}<span class="sp-aud">{{ fmt_court(sp) }} {{ tr("auditeurs Spotify") }}</span>{% endif %}
             </a>
         </li>
@@ -155,12 +172,13 @@
             <h3 class="acc-chart__title"><a href="{{ chart_path(code, hcode) }}">{{ chart_name(hcode) }}</a></h3>
             <p class="acc-chart__desc">{{ t('chart.short.' ~ hcode) }}</p>
             {% if h.live %}
-                <ol class="chart-list chart-list--compact">{% for e in h.live[:3] %}{{ partial('partials/live-entry', e=e, compact=true) }}{% endfor %}</ol>
+                <ol class="chart-list chart-list--compact">{% for e in h.live[:5] %}{{ partial('partials/live-entry', e=e, compact=true) }}{% endfor %}</ol>
             {% elif h.entries %}
-                <ol class="chart-list chart-list--compact">{% for e in h.entries[:3] %}{{ partial('partials/entry', e=e, compact=true) }}{% endfor %}</ol>
+                <ol class="chart-list chart-list--compact">{% for e in h.entries[:5] %}{{ partial('partials/entry', e=e, compact=true) }}{% endfor %}</ol>
             {% else %}
                 <p class="empty">{{ t('chart.empty_short') }}</p>
             {% endif %}
+            <a class="acc-chart__plus" href="{{ chart_path(code, hcode) }}">{{ tr("Voir le classement complet") }} →</a>
         </article>
         {% endfor %}
     </div>
@@ -241,6 +259,8 @@
         <li><a class="decouv-carte" href="{{ path('artiste/' ~ a.slug) }}">
             <img src="{{ a.image_url }}" alt="" loading="lazy" width="160" height="160">
             <span class="decouv-carte__nom">{{ a.name }} {{ verifie(a.slug, 16) }}</span>
+            {% if a.pays %}<span class="decouv-carte__pays">{{ flag(a.pays, 14) }}{{ country_name(a.pays) }}</span>{% endif %}
+            {% if a.classement %}<span class="decouv-carte__vu">{{ tr("Repéré dans :c", c=chart_name(a.classement) ~ ((' ' ~ country_name(a.pays_vu)) if a.pays_vu else '')) }}</span>{% endif %}
             <span class="decouv-carte__tag">{{ tr("Nouveau talent") }}</span>
         </a></li>
         {% endfor %}

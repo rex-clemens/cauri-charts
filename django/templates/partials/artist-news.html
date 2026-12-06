@@ -11,7 +11,8 @@
             <a class="artist-news__link" href="{{ path('artiste/' ~ e.artist_slug) }}">
                 {% if e.picture %}<img src="{{ e.picture }}" alt="" width="120" height="120" loading="lazy">{% endif %}
                 <span class="artist-news__body">
-                    <span class="artist-news__tag{{ ' artist-news__tag--soon' if e.upcoming }}">{{ e.kind_label|tr }} · {{ tr('le') ~ ' ' ~ fmt_date((e.event_date|string)[:10]) if e.upcoming else fmt_date((e.event_date|string)[:10]) }}</span>
+                    {# 06/12/2026 : « à venir » et « déjà sorti » bien distincts (pastille et libellé) #}
+                    <span class="artist-news__tag{{ ' artist-news__tag--soon' if e.upcoming }}">{% if e.upcoming %}{{ tr("À venir") }} · {{ e.kind_label|tr }} · {{ tr("le :d", d=fmt_date((e.event_date|string)[:10])) }}{% else %}{{ e.kind_label|tr }} · {{ tr("paru le :d", d=fmt_date((e.event_date|string)[:10])) }}{% endif %}</span>
                     {% if not hide_artist %}<strong>{{ e.artist_name }}{{ verifie(e.artist_slug, 13) }}</strong>{% endif %}
                     <span class="artist-news__title">{{ e.title }}</span>
                     {% if e.summary %}<span class="artist-news__summary">{{ e.summary|tr }}</span>{% endif %}

@@ -51,6 +51,7 @@ extra_css = fonts_css + """
 .cv3-num{font-size:11pt;font-weight:700;letter-spacing:.2em;text-transform:uppercase;margin-top:2mm;opacity:.92}
 .cv3-bas{position:absolute;left:18mm;bottom:20mm;z-index:3;color:#fff}
 .cv3-big{font-family:"Cinzel";font-weight:700;font-size:96pt;line-height:.95;text-shadow:0 6px 30px rgba(0,0,0,.45)}
+.cv3-regne{display:inline-block;margin-bottom:4mm;padding:2mm 6mm;border-radius:30px;background:linear-gradient(90deg,#f3c96b,#e0a63a);color:#2a1a04;font-size:12pt;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
 .cv3-who{font-size:16pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-top:3mm}
 .page.fil .cont{left:32mm}
 .page.fil .pied{left:42mm}
@@ -150,10 +151,12 @@ n1 = wa[0]
 _ph = photo_locale(D["photo_wa"]) if D.get("photo_wa") else ""
 _t = propre(n1["title"])
 _taille = 96 if len(_t) <= 12 else 78 if len(_t) <= 18 else 60
+_k = int(D.get("semaines_n1") or 1)
+_regne = f'<div class="cv3-regne">{_k}<sup>e</sup> semaine au sommet</div>' if _k > 1 else ""
 couverture = f"""
 <div class="cv3"><img src="{_ph or local(n1.get('cover'), 1400)}" style="object-position:50% 22%"></div>
 <div class="cv3-haut"><div class="cv3-mast">Cauri Charts</div><div class="cv3-num">N°{NUM} · {PERIODE}</div></div>
-<div class="cv3-bas"><div class="cv3-big" style="font-size:{_taille}pt">{e(_t)}</div><div class="cv3-who">{artiste(n1)} · N°1 Afrique de l'Ouest</div></div>
+<div class="cv3-bas">{_regne}<div class="cv3-big" style="font-size:{_taille}pt">{e(_t)}</div><div class="cv3-who">{artiste(n1)} · N°1 Afrique de l'Ouest</div></div>
 <div class="credit">{"Photo : banque de photos Cauri Charts" if _ph else "Pochette officielle"}</div>
 """
 page(couverture)

@@ -23,12 +23,14 @@ SEMAINE = sys.argv[1] if len(sys.argv) > 1 else db.value(
 BLOB = storage.blob_public_url()
 
 
-def photo_artiste(artist_id) -> str:
-    """La meilleure photo de la banque (Blob), sinon la photo HD du profil."""
+def photo_artiste(artist_id, rang: int = 0) -> str:
+    """La meilleure photo de la banque (Blob), sinon la photo HD du profil. rang : la 2e, 3e… meilleure (06/12/2026 : quand
+    le même titre reste N°1 plusieurs semaines, la couverture change de photo au lieu de se répéter)."""
     if not artist_id:
         return ""
+    n = db.value("SELECT COUNT(*) FROM artist_photos WHERE artist_id = ?", [artist_id]) or 0
     f = db.value("""SELECT fichier FROM artist_photos WHERE artist_id = ? ORDER BY COALESCE(score, 0.5) DESC, plan_large DESC, id DESC
-                    LIMIT 1""", [artist_id])
+                    LIMIT 1 OFFSET ?""", [artist_id, rang % n if n else 0])
     if f:
         return f"{BLOB}/media/artists/plans/{f}"
     return db.value("SELECT COALESCE(image_hd_url, image_url, '') FROM artists WHERE id = ?", [artist_id]) or ""
@@ -127,8 +129,24 @@ def talents(fin, n: int = 8) -> list:
              "title": r["title"] or "", "verifie": bool(r["verifie"]), "photo": photo_artiste(r["id"])} for r in choix]
 
 
+def semaines_n1(track_id) -> int:
+    """Nombre de semaines d'affilée où ce titre est N°1 du Top 20 Afrique de l'Ouest, celle-ci comprise."""
+    k = 0
+    for r in db.all("""SELECT (SELECT e.track_id FROM chart_entries e WHERE e.chart_run_id = r.id AND e.position = 1) AS tid
+                       FROM chart_runs r JOIN chart_types t ON t.id = r.chart_type_id
+                       WHERE t.code = 'prime-wa' AND r.period_type = 'week' AND r.status = 'published' AND r.period_key <= ?
+                       ORDER BY r.period_key DESC LIMIT 52""", [SEMAINE]):
+        if r["tid"] != track_id:
+            break
+        k += 1
+    return max(k, 1)
+
+
+N1_TID = db.value("SELECT track_id FROM chart_entries WHERE chart_run_id = ? AND position = 1", [wa_run]) if wa_run else None
+SEM_N1 = semaines_n1(N1_TID) if N1_TID else 1
+
 D = {"semaine": SEMAINE, "debut": str(bornes["debut"])[:10], "fin": str(bornes["fin"])[:10], "wa": wa, "pays": pays, "genres": genres,
-     "photo_wa": photo_artiste(wa[0]["artist_id"]) if wa else "", "talents": talents(str(bornes["fin"])[:10])}
+     "photo_wa": photo_artiste(wa[0]["artist_id"], SEM_N1 - 1) if wa else "", "semaines_n1": SEM_N1, "talents": talents(str(bornes["fin"])[:10])}
 os.makedirs(os.path.join(ICI, "donnees"), exist_ok=True)
 sortie = os.path.join(ICI, "donnees", f"s{int(SEMAINE.split('W')[1])}.json")
 json.dump(D, open(sortie, "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)

@@ -178,6 +178,20 @@ def _magazines_accueil() -> list:
         return []
 
 
+def _hero_infos(entries: list) -> dict:
+    """Bande sous le carrousel de l'accueil (06/12/2026, avis de direction artistique) : ce qui a bougé cette semaine.
+    n1 : le N°1 et s'il garde sa place ; hausse : la plus forte progression ; entree : la meilleure nouvelle entrée."""
+    if not entries:
+        return {}
+    n1 = entries[0]
+    hausses = [(int(e["previous_position"]) - int(e["position"]), e) for e in entries[1:]
+               if e.get("previous_position") not in (None, "") and int(e["previous_position"]) > int(e["position"])]
+    nouvelles = [e for e in entries if e.get("previous_position") in (None, "")]
+    gain, monte = max(hausses, key=lambda x: (x[0], -int(x[1]["position"])), default=(0, None))
+    return {"n1": n1, "n1_garde": str(n1.get("previous_position") or "") == "1", "hausse": monte, "gain": gain,
+            "entree": min(nouvelles, key=lambda e: int(e["position"]), default=None)}
+
+
 def home(request):
     requested = req_str(request, "pays").lower()
     regional = requested in ("", "wa")
@@ -196,12 +210,12 @@ def home(request):
         r = None if regional else repos.latest_run(int(country["id"]), code, "week")
         highlights[code] = {
             "run": r,
-            "entries": repos.entries(int(r["id"]), 3) if r else [],
-            "live": [] if r else live_chart.build(country["id"], None, 3, code, int(country["chart_size"]))["rows"],
+            "entries": repos.entries(int(r["id"]), 5) if r else [],   # 5 au lieu de 3 (06/12/2026 : moins de vide sous la liste)
+            "live": [] if r else live_chart.build(country["id"], None, 5, code, int(country["chart_size"]))["rows"],
         }
     return render(request, "home", {
         "country": country, "regional": regional, "chartCode": chart_code, "run": run, "entries": entries, "live": live,
-        "periodType": period_type, "highlights": highlights, "aside": aside(country), "numberOnes": repos.number_ones(), "officialTops": repos.official_tops(tous_pays=True) if regional and period_type == "week" else [],
+        "periodType": period_type, "highlights": highlights, "heroInfos": _hero_infos(entries) if period_type == "week" else {}, "aside": aside(country), "numberOnes": repos.number_ones(), "officialTops": repos.official_tops(tous_pays=True) if regional and period_type == "week" else [],
         "hotArtists": repos.hot_artists(None if regional else int(country["id"])),
         "homeNews": _une(repos.news_latest(8, None if regional else int(country["id"]))),
         "artistNews": _artist_news(), "magazines": _magazines_accueil(), "verifies": __import__("core.verifies", fromlist=["liste"]).liste(18),
