@@ -207,8 +207,9 @@ def refus(msg, adresse: str) -> str | None:
     return None
 
 
-def traiter(jours: int = 2, appliquer: bool = True) -> list:
-    """Lit les messages des `jours` derniers jours (sans les marquer comme lus) et répond aux nouveaux."""
+def traiter(jours: int = 2, appliquer: bool = True, marquer: bool = False) -> list:
+    """Lit les messages des `jours` derniers jours (sans les marquer comme lus) et répond aux nouveaux.
+    marquer : au démarrage, note les messages déjà reçus comme traités SANS rien envoyer (pas de réponse aux anciens)."""
     from datetime import date, timedelta
 
     from core import mail
@@ -228,7 +229,7 @@ def traiter(jours: int = 2, appliquer: bool = True) -> list:
                 continue
             nom, adresse = parseaddr(_dec(msg.get("Reply-To") or msg.get("From")))
             sujet, corps = _dec(msg.get("Subject")), _corps(msg)
-            motif = refus(msg, adresse)
+            motif = "reçu avant l'activation" if marquer else refus(msg, adresse)
             cat, lg = categorie(sujet, corps), langue(f"{sujet} {corps[:2000]}")
             envoye = False
             if not motif and appliquer:
