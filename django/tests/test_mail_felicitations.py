@@ -9,7 +9,7 @@ ARTISTE = {"id": 1, "name": "Nexarito", "slug": "nexarito", "image_url": "https:
 
 @pytest.fixture(autouse=True)
 def sans_base(monkeypatch):
-    monkeypatch.setattr(F, "magazine", lambda: {"titre": "Cauri Hebdo, semaine 49 : « INFERNO » de Peruzzi en tête de l'Afrique de l'Ouest",
+    monkeypatch.setattr(F, "magazine", lambda: {"titre": "Cauri Charts Magazine N°49", "numero": 49,
                                                 "lien": "https://www.cauricharts.com/actualites/x", "image": "https://www.cauricharts.com/media/social/c.jpg"})
 
 
@@ -21,7 +21,7 @@ def test_contenu(lg):
                     "fiche.jpg?format=post&amp;apercu=1", "dossier.pdf", "/newsletter", "media/social/c.jpg", "https://exemple.com/p.jpg"):
         assert morceau in html, morceau
     assert "telecharger=1" in texte
-    assert ("“INFERNO” by Peruzzi tops West Africa" in html) == (lg == "en")
+    assert ("Cauri Charts Magazine No. 49" in html) == (lg == "en")
     assert ("/en/artiste/nexarito" in html) == (lg == "en")
 
 

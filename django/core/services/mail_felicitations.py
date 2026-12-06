@@ -3,7 +3,7 @@ revendiqué une fiche, quand l'équipe pose le badge vérifié depuis Admin > Me
 
 Mascotte « Artiste vérifié » en grand, logo, carte de l'artiste (photo, nom, badge), ce qui change, les visuels de la
 fiche prêts à reposter (story et post) avec le dossier de presse, l'invitation à partager la fiche et nos contenus, le
-magazine de la semaine (Cauri Hebdo) et l'invitation à s'abonner à la newsletter. Cadre commun de la newsletter
+dernier numéro du Cauri Charts Magazine et l'invitation à s'abonner à la newsletter. Cadre commun de la newsletter
 (lettre_html.coquille) : tableaux et styles en ligne, lisibles dans Gmail, Outlook et Apple Mail ; images en JPEG ou PNG.
 Rien de commercial, pas de nom du fondateur, aucune inscription automatique à la newsletter (RGPD : une simple invitation).
 """
@@ -18,16 +18,19 @@ def langue_de(artiste: dict) -> str:
 
 
 def magazine() -> dict | None:
-    """Le dernier Cauri Hebdo : couverture du carrousel (sinon l'image de l'article), titre et lien."""
-    art = db.one("""SELECT title, slug, image_path FROM news WHERE external_guid LIKE 'cauri-hebdo-%%' AND status = 'published'
-                    ORDER BY published_at DESC LIMIT 1""")
-    if not art:
+    """Le dernier numéro du Cauri Charts Magazine (page « Magazine » du site) : couverture, titre, lien et PDF.
+    06/12/2026 : c'était l'article Cauri Hebdo, « ce n'est pas le magazine » (fondateur)."""
+    from core import documents as D
+    try:
+        nums = D.numeros()
+    except Exception:  # noqa: BLE001
         return None
-    b = L.base()
-    couv = db.value("""SELECT image_square FROM social_posts WHERE theme = 'hebdo' AND image_square IS NOT NULL
-                       ORDER BY slot_date DESC, id DESC LIMIT 1""")
-    image = f"{b}/media/social/{couv}" if couv else (f"{b}/media/news/{art['image_path']}" if art.get("image_path") else None)
-    return {"titre": art["title"], "lien": f"{b}/actualites/{art['slug']}", "image": image}
+    if not nums:
+        return None
+    n = nums[0]
+    www = lambda u: str(u or "").replace("://cauricharts.com", "://www.cauricharts.com")   # noqa: E731 (images non redirigées)
+    return {"numero": n.get("numero"), "titre": n["titre"], "lien": www(n["url"]), "pdf": www(n.get("pdf")),
+            "image": www((n.get("images") or [None])[0])}
 
 
 def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, str]:
@@ -42,10 +45,8 @@ def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, s
     dossier = f"{pre}/dossier.pdf"
     newsletter = f"{b}{'/en' if en else ''}/newsletter"
     mag = magazine()
-    if mag and en:   # le titre de l'article est en français : version anglaise du même titre
-        import re
-        r = re.match(r"Cauri Hebdo, semaine (\d+) : « (.+?) » (?:de |d’|d')(.+?) en tête", mag["titre"])
-        mag["titre"] = f"Cauri Hebdo, week {r.group(1)}: “{r.group(2)}” by {r.group(3)} tops West Africa" if r else "Cauri Hebdo"
+    if mag and en:
+        mag["titre"] = f"Cauri Charts Magazine No. {mag['numero']}" if mag.get("numero") else "Cauri Charts Magazine"
     if en:
         objet = f"Congratulations! {nom} is now verified on Cauri Charts"
         salut = f"Hi {prenom}," if prenom else "Hi,"
@@ -60,7 +61,8 @@ def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, s
         partage = ("Post your visuals and tag @cauricharts on Instagram and TikTok: we repost the best ones. "
                    "Send your profile link to your fans, so they can follow your rankings week after week.")
         b_fiche = "See my profile"
-        t_mag, mag_txt = "This week's magazine", "Cauri Hebdo: the podium, the Top 10, the countries and who's rising. A new issue every Sunday."
+        t_mag, mag_txt = "This week's magazine", ("The Top 20 West Africa, the charts of every country with each No. 1 in "
+                                                  "pictures, and the genre charts. A new issue every Friday.")
         b_mag = "Read the magazine"
         t_news, news_txt = "Never miss a ranking", ("Subscribe to our free newsletter: every Friday, the official No. 1 in each "
                                                    "country, the regional Top 5 and free wallpapers.")
@@ -82,8 +84,9 @@ def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, s
         partage = ("Publiez vos visuels en identifiant @cauricharts sur Instagram et TikTok : nous repartageons les plus beaux. "
                    "Envoyez le lien de votre fiche à vos fans, pour qu’ils suivent vos classements semaine après semaine.")
         b_fiche = "Voir ma fiche"
-        t_mag, mag_txt = "Le magazine de la semaine", "Cauri Hebdo : le podium, le Top 10, les pays et ceux qui montent. Un nouveau numéro chaque dimanche."
-        b_mag = "Lire le magazine"
+        t_mag, mag_txt = "Le magazine de la semaine", ("Le Top 20 Afrique de l’Ouest, les classements de chaque pays avec les N°1 "
+                                                     "en photo et les classements par genre. Un nouveau numéro chaque vendredi.")
+        b_mag = "Feuilleter le magazine"
         t_news, news_txt = "Ne ratez plus aucun classement", ("Abonnez-vous à notre newsletter gratuite : chaque vendredi, les N°1 "
                                                              "officiels de chaque pays, le Top 5 régional et des fonds d’écran offerts.")
         b_news = "Je m’abonne à la newsletter"
@@ -127,7 +130,7 @@ def contenu(prenom: str, artiste: dict, langue: str = "fr") -> tuple[str, str, s
     if mag:
         img = (f'<td class="col" width="200" valign="top" style="padding:0 18px 12px 0"><a href="{L._e(mag["lien"])}"><img src="{L._e(mag["image"])}" width="200" alt="" '
                f'style="display:block;width:100%;max-width:200px;height:auto;border-radius:12px;border:0"></a></td>') if mag.get("image") else ""
-        mag_html = f"""{L._section(t_mag, "Cauri Hebdo")}
+        mag_html = f"""{L._section(t_mag, "Cauri Charts Magazine")}
 <tr><td class="p" style="padding:8px 32px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>{img}
 <td class="col" valign="top"><p style="margin:0 0 8px;{P};font-weight:700">{L._e(mag["titre"])}</p>
 <p style="margin:0 0 16px;font-family:{L.POLICE};font-size:15px;line-height:23px;color:{L.GRIS}">{L._e(mag_txt)}</p>

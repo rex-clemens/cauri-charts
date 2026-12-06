@@ -2030,3 +2030,72 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
   .vif, .vif.est-pop, .vif__onde { animation: none !important; transition-duration: .01s !important; }
   .vif:active { transform: none; }
 }
+
+/* ==========================================================================================================
+   06/12/2026 (fondateur) : plus aucun texte souligné qui sert de bouton sur le site. Un seul bouton « lien » :
+   pastille nette aux couleurs Cauri, qui se soulève au survol avec un reflet qui passe, flèche qui glisse,
+   léger enfoncement au clic. Variante claire sur les fonds sombres ou violets. Mouvement coupé si l'appareil
+   demande moins d'animations.
+   ========================================================================================================== */
+.link-arrow, .acc-link, .page-liste__plus, .artistes__pages a, .regne__depuis a, .top-band__more a, .bandeau-annonce a, .consent__lien {
+    --lb-fg: #5B2BD6; --lb-bg: #FFFFFF; --lb-bd: #E2D8FB; --lb-bg-h: #F5F0FF; --lb-ombre: rgba(91, 43, 214, .18);
+    position: relative; overflow: hidden; isolation: isolate;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: 999px; border: 1.5px solid var(--lb-bd);
+    background: var(--lb-bg); color: var(--lb-fg);
+    font-weight: 700; font-size: .9rem; line-height: 1.2; letter-spacing: .01em;
+    text-decoration: none !important; white-space: nowrap; cursor: pointer;
+    box-shadow: 0 1px 2px rgba(27, 17, 80, .06);
+    transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), box-shadow .25s ease, background-color .25s ease, border-color .25s ease, color .2s ease;
+}
+/* le reflet qui traverse le bouton au survol */
+.link-arrow::before, .acc-link::before, .page-liste__plus::before, .artistes__pages a::before, .regne__depuis a::before,
+.top-band__more a::before, .bandeau-annonce a::before, .consent__lien::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .55) 50%, transparent 70%);
+    transform: translateX(-120%); transition: transform .6s ease;
+}
+.link-arrow:hover, .acc-link:hover, .page-liste__plus:hover, .artistes__pages a:hover, .regne__depuis a:hover,
+.top-band__more a:hover, .bandeau-annonce a:hover, .consent__lien:hover,
+.link-arrow:focus-visible, .acc-link:focus-visible, .page-liste__plus:focus-visible, .artistes__pages a:focus-visible,
+.regne__depuis a:focus-visible, .top-band__more a:focus-visible, .bandeau-annonce a:focus-visible, .consent__lien:focus-visible {
+    transform: translateY(-2px); background-color: var(--lb-bg-h); border-color: var(--lb-fg); color: var(--lb-fg);
+    box-shadow: 0 8px 20px -6px var(--lb-ombre);
+}
+.link-arrow:hover::before, .acc-link:hover::before, .page-liste__plus:hover::before, .artistes__pages a:hover::before,
+.regne__depuis a:hover::before, .top-band__more a:hover::before, .bandeau-annonce a:hover::before, .consent__lien:hover::before { transform: translateX(120%); }
+.link-arrow:active, .acc-link:active, .page-liste__plus:active, .artistes__pages a:active, .regne__depuis a:active,
+.top-band__more a:active, .bandeau-annonce a:active, .consent__lien:active { transform: translateY(0) scale(.97); box-shadow: 0 2px 6px -2px var(--lb-ombre); }
+.link-arrow:focus-visible, .acc-link:focus-visible, .page-liste__plus:focus-visible, .artistes__pages a:focus-visible,
+.regne__depuis a:focus-visible, .top-band__more a:focus-visible, .bandeau-annonce a:focus-visible, .consent__lien:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--lb-fg) 35%, transparent); outline-offset: 2px;
+}
+/* la flèche glisse */
+.link-arrow::after { display: inline-block; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.link-arrow:hover::after, .link-arrow:focus-visible::after { transform: translateX(4px); }
+/* « Image carrée », « Image story » : petite flèche de téléchargement qui rebondit */
+.acc-link::after { content: "↓"; display: inline-block; font-weight: 800; transition: transform .3s cubic-bezier(.34, 1.56, .64, 1); }
+.acc-link:hover::after { transform: translateY(2px); }
+.acc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+/* fonds sombres ou violets : bouton clair translucide */
+.bandeau-annonce a, .pied--nuit .link-arrow, .acc-fin__card--violet .link-arrow {
+    --lb-fg: #FFFFFF; --lb-bg: rgba(255, 255, 255, .14); --lb-bd: rgba(255, 255, 255, .45); --lb-bg-h: rgba(255, 255, 255, .26); --lb-ombre: rgba(0, 0, 0, .35);
+}
+.bandeau-annonce a { padding: 4px 12px; font-size: .85rem; margin-left: 6px; }
+.pied--nuit .pied__sources .link-arrow { color: #FFFFFF; }
+/* bouton plein (bloc méthode) */
+.method-block .link-arrow { --lb-fg: #FFFFFF; --lb-bg: #7A3CF5; --lb-bd: #7A3CF5; --lb-bg-h: #6A2BE6; background-image: linear-gradient(135deg, #8B52FF, #5B2BD6); }
+.method-block .link-arrow:hover { color: #fff; }
+/* petits boutons dans les listes */
+.page-liste__plus, .regne__depuis a { padding: 6px 13px; font-size: .8rem; }
+.artistes__pages { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.consent__lien { padding: 8px 16px; }
+/* les vrais boutons du site prennent le même petit rebond */
+.button { transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), box-shadow .25s ease, background-color .2s ease, color .2s ease, border-color .2s ease; }
+.button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -8px rgba(91, 43, 214, .35); }
+.button:active { transform: translateY(0) scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+    .link-arrow, .acc-link, .page-liste__plus, .artistes__pages a, .regne__depuis a, .top-band__more a, .bandeau-annonce a, .consent__lien, .button,
+    .link-arrow::before, .acc-link::before, .page-liste__plus::before, .artistes__pages a::before, .regne__depuis a::before,
+    .top-band__more a::before, .bandeau-annonce a::before, .consent__lien::before, .link-arrow::after, .acc-link::after { transition: none !important; transform: none !important; }
+}
