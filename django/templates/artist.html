@@ -46,7 +46,7 @@
         <div class="stat-tile stat-tile--accent">
             <dt>{{ t('artist.stat_best') }}</dt>
             <dd>{{ '#' ~ best.best|int if best else '—' }}</dd>
-            {% if best %}<small>{{ SOURCES[best.source] ~ ' · ' ~ country_name(best.country) }}</small>{% endif %}
+            {% if best %}<small>{{ (best.chart_name or SOURCES.get(best.source, best.source)) ~ ' · ' ~ (country_name(best.country) if best.country != 'WA' else tr('Afrique de l’Ouest')) }}</small>{% endif %}
         </div>
         <div class="stat-tile">
             <dt>{{ t('artist.stat_charts') }}</dt>
@@ -104,7 +104,8 @@
             {% for p in live.positions[:12] %}
                 <tr>
                     <td class="num"><strong>#{{ p.best|int }}</strong></td>
-                    <td><span class="source source--{{ 'youtube' if p.source.startswith('youtube') else p.source }}"><span class="source__name">{{ SOURCES[p.source] }}</span></span> {{ flag(p.country, 12) }} {{ country_name(p.country) }}</td>
+                    <td>{% if p.chart_name %}<span class="source source--cauri"><span class="source__name">{{ p.chart_name }}</span></span>{% else %}<span class="source source--{{ 'youtube' if p.source.startswith('youtube') else p.source }}"><span class="source__name">{{ SOURCES.get(p.source, p.source) }}</span></span>{% endif %}
+                        {% if p.country != 'WA' %}{{ flag(p.country, 12) }} {{ country_name(p.country) }}{% else %}{{ tr('Afrique de l’Ouest') }}{% endif %}</td>
                     <td><a href="{{ path('titre/' ~ p.track_slug) }}">{{ p.title }}</a></td>
                 </tr>
             {% endfor %}

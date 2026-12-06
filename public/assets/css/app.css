@@ -1937,3 +1937,6 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 .methode__plus > summary::before { content: "＋ "; }
 .methode__plus[open] > summary::before { content: "－ "; }
 .methode__plus > :not(summary) { padding: 0 14px 10px; }
+/* 06/12/2026 : nos propres classements dans les positions de la fiche artiste */
+.source--cauri { --src: #7A3CF5; }
+.source--cauri .source__name { color: #5B2BD6; font-weight: 700; }

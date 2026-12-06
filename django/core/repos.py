@@ -252,6 +252,18 @@ def artist_live(artist_id: int) -> dict:
            WHERE t.artist_id = ? AND o.observed_on >= CURRENT_DATE - 7
            GROUP BY o.source, c.code, t.id, t.title, t.slug
            ORDER BY MIN(o.position), o.source""", [artist_id])
+    # 06/12/2026 : nos propres classements de la dernière semaine publiée comptent aussi (Evelyndidit, 5e du Top R&B
+    # et 8e du Top Gospel du Nigeria, affichait « 0 classement » parce que seuls les tops des plateformes étaient lus)
+    cauri = db.all(
+        """WITH derniere AS (SELECT MAX(period_key) AS k FROM chart_runs WHERE period_type = 'week' AND status = 'published')
+           SELECT 'cauri:' || ct.code AS source, ct.name AS chart_name, COALESCE(c.code, 'WA') AS country, t.title,
+                  t.slug AS track_slug, MIN(e.position) AS best
+           FROM chart_entries e JOIN chart_runs r ON r.id = e.chart_run_id JOIN derniere d ON d.k = r.period_key
+           JOIN chart_types ct ON ct.id = r.chart_type_id JOIN tracks t ON t.id = e.track_id
+           LEFT JOIN countries c ON c.id = r.country_id
+           WHERE t.artist_id = ? AND r.period_type = 'week' AND r.status = 'published'
+           GROUP BY ct.code, ct.name, c.code, t.id, t.title, t.slug""", [artist_id])
+    positions = sorted(cauri + positions, key=lambda p: (int(p["best"]), not str(p["source"]).startswith("cauri:")))
     videos = db.all(
         """SELECT t.id AS track_id, p.url, p.kind,
                   (SELECT s.plays FROM snapshots s WHERE s.track_platform_id = p.id ORDER BY s.captured_on DESC LIMIT 1) AS views,

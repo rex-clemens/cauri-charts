@@ -222,8 +222,11 @@ def test_blob_ferme_depose_dans_la_base_et_donne_l_adresse_du_site(monkeypatch):
     monkeypatch.setattr(storage.requests, "put", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Vercel appelé")))
     url = storage._blob_put("media/social/a.jpg", b"x", "image/jpeg")
     assert vus == [("media/social/a.jpg", b"x", "image/jpeg")]
-    assert url.startswith("https://www.") and url.endswith("/media/social/a.jpg")
+    assert url == f"{storage.site_url()}/media/social/a.jpg"
     assert storage.blob_public_url() == storage.site_url()
+    # l'adresse du site garde toujours le www (indépendant de l'app.url de la machine de test : échec sur GitHub le 05/12)
+    monkeypatch.setattr(storage.conf, "get", lambda cle, *a, **k: "https://cauricharts.com" if cle == "app.url" else None)
+    assert storage.site_url() == "https://www.cauricharts.com"
 
 
 def test_menage_disque_efface_les_images_passageres_de_plus_de_15_jours(monkeypatch, tmp_path):
