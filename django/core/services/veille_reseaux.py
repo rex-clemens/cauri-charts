@@ -17,7 +17,11 @@ IG_ACTEUR = "apify~instagram-post-scraper"
 PRIX_TWEET, PRIX_POST = 0.00025, 0.0017
 COMPTES = {
     "x": ["notjustok", "AmeyawDebrah", "PulseNigeria247", "instablog9ja"],
-    "instagram": ["notjustok", "pulsenigeria247", "instablog9ja"],
+    # 06/12/2026 (fondateur) : pages de classements et de rap francophone (Côte d'Ivoire surtout). Un nom qui n'existe pas
+    # ne coûte rien (Apify ne facture que les posts rendus) : vérifier après la première lecture qui a bien répondu.
+    "instagram": ["notjustok", "pulsenigeria247", "instablog9ja",
+                  "topdumoment", "acharts", "htdesk", "midi.minuit", "traceafrique", "rapkingofficiel", "bestflowivoire",
+                  "mood_du_rap_ivoire"],
 }
 
 
