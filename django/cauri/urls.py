@@ -252,6 +252,7 @@ urlpatterns = [
     re_path(r"^admin/actu-artistes/(?P<eid>\d+)$", analytics_views.artist_news),
     re_path(r"^admin/analyses/export/(?P<what>[a-z]+)$", analytics_views.analyses_export),
     path("admin/messages", admin.messages),
+    path("admin/messages/spams", admin.messages_spams),
     re_path(r"^admin/messages/(?P<mid>\d+)$", admin.message_status),
     re_path(r"^admin/messages/(?P<mid>\d+)/artiste$", admin.message_artiste),
     re_path(r"^admin/messages/(?P<mid>\d+)/felicitations$", admin.message_felicitations),

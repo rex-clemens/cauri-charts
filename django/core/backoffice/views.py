@@ -235,14 +235,113 @@ def _revendication(m: dict) -> tuple:
     return a, (c.group(1) if c else None)
 
 
+# Démarchage reçu par les formulaires (« Results for cauricharts.com », « Design & Performance Review »…), en plus des
+# arnaques déjà repérées par les réponses automatiques (reponses_auto.SPAM).
+DEMARCHAGE = re.compile(r"(for cauricharts\.com|cauricharts\.com on |^results for|improve your website|design ?& ?performance|"
+                        r"seo services|simple orders|guest post|backlinks?|web ?design services)", re.I)
+ONGLETS = [("a_traiter", "À traiter"), ("code", "Code à vérifier"), ("fiches", "Demandes de fiche"),
+           ("spam", "Spams probables"), ("traites", "Traités"), ("tout", "Tout")]
+
+
+def _spam(m: dict) -> bool:
+    from core.services import reponses_auto
+    if str(m.get("subject") or "").startswith("Revendication"):
+        return False
+    return bool(reponses_auto.SPAM.search(f"{m.get('subject') or ''} {m.get('message') or ''}")
+                or DEMARCHAGE.search(m.get("subject") or ""))
+
+
+def _cartes() -> list:
+    """06/12/2026 (« on s'y perd ») : une carte par demande, avec un état clair. Les demandes de fiche envoyées
+    plusieurs fois (même fiche, même e-mail) n'en font qu'une ; « validée » et « vérifiée » viennent du journal des
+    actions de CETTE demande (et non du statut de l'artiste, déjà actif pour presque tous)."""
+    rows = db.all("SELECT * FROM contact_messages ORDER BY id DESC LIMIT 500")
+    faits = {}
+    for r in db.all("""SELECT action, created_at, (data::jsonb->>'message')::int AS mid FROM audit_log
+                       WHERE action IN ('artist.validate', 'artist.verify') AND data LIKE '%%"message"%%'"""):
+        faits.setdefault(r["mid"], {}).setdefault(r["action"], r["created_at"])
+    cartes, groupes = [], {}
+    for m in rows:
+        m["artiste"], m["code"] = _revendication(m)
+        a = m["artiste"]
+        if a:
+            cle = (a["slug"], str(m.get("email") or "").strip().lower())
+            if cle in groupes:   # doublon plus ancien : rattaché à la carte la plus récente
+                g = groupes[cle]
+                g["fois"] += 1; g["ids"].append(m["id"]); g["premier"] = m["created_at"]
+                g["codes"] |= {m["code"]} - {None}
+                continue
+            m.update(fois=1, ids=[m["id"]], premier=m["created_at"], codes={m["code"]} - {None})
+            groupes[cle] = m
+        cartes.append(m)
+    for m in cartes:
+        ids = m.get("ids") or [m["id"]]
+        dates = lambda act: min((faits[i][act] for i in ids if act in faits.get(i, {})), default=None)
+        m["valide_le"], m["verifie_le_dem"] = dates("artist.validate"), dates("artist.verify")
+        m["spam"] = _spam(m)
+        m["autres_codes"] = sorted((m.get("codes") or set()) - {m["code"]})
+        if m["artiste"]:
+            if m["verifie_le_dem"] or (m["artiste"]["verifie_le"] and m["valide_le"]):
+                m["etat"], m["etat_txt"] = "fini", "Terminé : validé et vérifié"
+            elif m["valide_le"]:
+                m["etat"], m["etat_txt"] = "code", "Validé : en attente du code"
+            elif m["status"] == "closed":
+                m["etat"], m["etat_txt"] = "ferme", "Fermé sans suite"
+            elif m["status"] == "answered":   # traité avant ce suivi (ou réponse écrite à la main)
+                m["etat"], m["etat_txt"] = "repondu", "Traité (réponse envoyée)"
+            else:
+                m["etat"], m["etat_txt"] = "nouveau", "À valider"
+        elif m["status"] == "answered":
+            m["etat"], m["etat_txt"] = "repondu", "Répondu"
+        elif m["status"] == "closed":
+            m["etat"], m["etat_txt"] = "ferme", "Fermé"
+        elif m["spam"]:
+            m["etat"], m["etat_txt"] = "spam", "Spam probable"
+        else:
+            m["etat"], m["etat_txt"] = "nouveau", "À traiter"
+    traitees = {}   # même fiche demandée avec un autre e-mail : on le signale sur la demande restée ouverte
+    for m in cartes:
+        if m["artiste"] and m["etat"] in ("fini", "code"):
+            traitees.setdefault(m["artiste"]["slug"], m)
+    for m in cartes:
+        autre = m["artiste"] and m["etat"] == "nouveau" and traitees.get(m["artiste"]["slug"])
+        m["deja"] = {"txt": autre["etat_txt"].split(" :")[0].lower(), "email": autre["email"], "id": autre["id"]} if autre else None
+    return cartes
+
+
+def _dans(m: dict, onglet: str) -> bool:
+    return {"a_traiter": m["etat"] == "nouveau", "code": m["etat"] == "code", "fiches": bool(m["artiste"]),
+            "spam": m["etat"] == "spam", "traites": m["etat"] in ("fini", "repondu", "ferme"), "tout": True}[onglet]
+
+
 @admin_view()
 def messages(request):
     from core import verifies
     verifies.creer_colonnes()
-    rows = db.all("SELECT * FROM contact_messages ORDER BY status = 'new' DESC, id DESC LIMIT 200")
-    for m in rows:   # 06/12/2026 : demandes de fiche, valider l'artiste et poser le badge depuis ici
-        m["artiste"], m["code"] = _revendication(m)
-    return admin_render(request, "messages", {"rows": rows})
+    cartes = _cartes()
+    voir = req_str(request, "voir", "a_traiter")
+    voir = voir if voir in dict(ONGLETS) else "a_traiter"
+    onglets = [(k, nom, sum(1 for m in cartes if _dans(m, k))) for k, nom in ONGLETS]
+    return admin_render(request, "messages", {"rows": [m for m in cartes if _dans(m, voir)], "voir": voir, "onglets": onglets})
+
+
+@admin_view()
+def messages_spams(request):
+    """Ferme d'un coup les spams probables encore « nouveaux » (rien n'est supprimé : ils restent dans « Tout »)."""
+    if request.method != "POST":
+        return redirect(path("admin/messages"))
+    ids = [m["id"] for m in _cartes() if m["etat"] == "spam"]
+    if ids:
+        db.run(f"UPDATE contact_messages SET status = 'closed' WHERE id IN ({','.join(str(int(i)) for i in ids)})")
+        audit.log(uid(request), "message.spams", "contact_message", None, None, {"ids": ids}, ip(request))
+    return back(request, path("admin/messages") + "?voir=spam", "success", f"{len(ids)} spam(s) fermé(s).")
+
+
+def _meme_demande(m: dict, a: dict) -> list:
+    """Les identifiants de toutes les copies d'une demande de fiche (même fiche, même e-mail)."""
+    return [r["id"] for r in db.all("""SELECT id FROM contact_messages WHERE subject LIKE 'Revendication%%'
+                                       AND lower(trim(email)) = lower(trim(?)) AND message LIKE ?""",
+                                    [m["email"], f"%Fiche : /artiste/{a['slug']} %"])] or [m["id"]]
 
 
 @admin_view()
@@ -269,9 +368,9 @@ def message_artiste(request, mid: str):
         prenom = (m.get("name") or "").strip().split(" ")[0][:40]
         objet, texte, html = mail_felicitations.contenu(prenom, a, mail_felicitations.langue_de(a), "valide", _code)
         envoye = mail.send_html(m["email"], objet, texte, html, reply_to="contact@cauricharts.com")
-        db.update("contact_messages", {"status": "answered"}, "id = :id", {"id": int(mid)})
+        db.run(f"UPDATE contact_messages SET status = 'answered' WHERE id IN ({','.join(str(int(i)) for i in _meme_demande(m, a))})")
         audit.log(uid(request), "artist.validate", "artist", a["id"], None, {"message": int(mid), "mail": envoye}, ip(request))
-        return back(request, to, "success" if envoye else "error",
+        return back(request, path("admin/messages") + f"?voir=code#m{int(mid)}", "success" if envoye else "error",
                     f"Demande de {a['name']} validée. " + (f"E-mail de validation envoyé à {m['email']}." if envoye
                                                            else "L'e-mail n'est PAS parti : vérifiez les réglages d'envoi."))
     if action == "verifier":
@@ -283,9 +382,9 @@ def message_artiste(request, mid: str):
         prenom = (m.get("name") or "").strip().split(" ")[0][:40]
         objet, texte, html = mail_felicitations.contenu(prenom, a, mail_felicitations.langue_de(a))
         envoye = mail.send_html(m["email"], objet, texte, html, reply_to="contact@cauricharts.com")
-        db.update("contact_messages", {"status": "answered"}, "id = :id", {"id": int(mid)})
+        db.run(f"UPDATE contact_messages SET status = 'answered' WHERE id IN ({','.join(str(int(i)) for i in _meme_demande(m, a))})")
         audit.log(uid(request), "artist.verify", "artist", a["id"], None, {"message": int(mid), "mail": envoye}, ip(request))
-        return back(request, to, "success" if envoye else "error",
+        return back(request, path("admin/messages") + f"?voir=traites#m{int(mid)}", "success" if envoye else "error",
                     f"Badge vérifié posé pour {a['name']}. " + (f"E-mail de félicitations envoyé à {m['email']}." if envoye
                                                                 else "L'e-mail n'est PAS parti : vérifiez les réglages d'envoi."))
     return back(request, to, "error", "Action inconnue.")
@@ -309,9 +408,12 @@ def message_felicitations(request, mid: str):
 def message_status(request, mid: str):
     status = req_str(request, "status")
     if status in ("new", "answered", "closed"):
-        db.update("contact_messages", {"status": status}, "id = :id", {"id": int(mid)})
-        audit.log(uid(request), "message.status", "contact_message", int(mid), None, {"status": status}, ip(request))
-    return back(request, path("admin/messages"))
+        m = db.one("SELECT * FROM contact_messages WHERE id = ?", [int(mid)]) or {}
+        a, _code = _revendication(m)
+        ids = _meme_demande(m, a) if a else [int(mid)]
+        db.run(f"UPDATE contact_messages SET status = ? WHERE id IN ({','.join(str(int(i)) for i in ids)})", [status])
+        audit.log(uid(request), "message.status", "contact_message", int(mid), None, {"status": status, "ids": ids}, ip(request))
+    return back(request, path("admin/messages") + "?voir=" + (req_str(request, "voir") or "a_traiter"))
 
 
 # ---------------------------------------------------------------- classements
