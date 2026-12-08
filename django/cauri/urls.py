@@ -247,6 +247,7 @@ urlpatterns = [
     path("admin/controles", analytics_views.controles),
     path("admin/actu-artistes", analytics_views.artist_news),
     path("admin/veille", analytics_views.veille),
+    re_path(r"^admin/veille/(?P<aid>\d+)$", analytics_views.veille_fiche),
     path("admin/distinctions", analytics_views.distinctions),
     path("admin/show", show_admin.show),
     re_path(r"^admin/distinctions/(?P<did>\d+)$", analytics_views.distinctions),

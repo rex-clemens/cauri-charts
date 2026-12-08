@@ -25,6 +25,7 @@
             <td class="nowrap">
                 <form method="post" action="{{ path('admin/veille', {'onglet': onglet}) }}" class="inline-form">{{ csrf_field() }}
                     <input type="hidden" name="id" value="{{ a.id }}">
+                    <a class="button button--small" href="{{ path('admin/veille/' ~ a.id) }}">{{ {'pret': 'Voir l’analyse', 'publie': 'Publiée', 'en_cours': 'En cours…', 'bloque': 'Analyse bloquée', 'echec': 'Échec : refaire'}.get(a.chronique_etat, 'Rédiger l’analyse') }}</a>
                     {% if a.statut != 'traite' %}<button class="button button--small" name="action" value="traite" type="submit">Traité</button>{% endif %}
                     {% if a.statut != 'ignore' %}<button class="button button--small button--ghost" name="action" value="ignore" type="submit">Ignorer</button>{% endif %}
                     {% if a.statut != 'nouveau' %}<button class="button button--small button--ghost" name="action" value="nouveau" type="submit">À traiter</button>{% endif %}

@@ -1,0 +1,178 @@
+"""Le Chroniqueur : l'agent rédacteur de Cauri Charts (demande du fondateur, 09/12/2026 : « poser un regard analytique
+et critique basé sur ses données et créer des posts »).
+
+À partir d'une alerte de la veille (core.services.veille) et de NOS chiffres sur l'artiste (classements, meilleures
+places, vues et abonnés YouTube), il écrit :
+  - un article d'analyse : « Les faits » (sourcés), « Ce que disent les chiffres » (nos données), « Notre regard » (l'avis
+    de la rédaction, assumé comme un avis, jamais présenté comme un fait) ;
+  - une légende de post pour Instagram, Facebook et TikTok ;
+  - un script de vidéo courte (6 plans de 3 à 5 s : texte à l'écran + image conseillée).
+Le brouillon passe ensuite devant le comité de rédaction (redaction.relire : vérité, fraîcheur, qualité). Rien n'est
+publié seul : le fondateur relit dans Admin > Veille, corrige, puis publie.
+"""
+from __future__ import annotations
+
+import json
+import threading
+from datetime import datetime, timezone
+
+from core import db
+from core.services.platforms import log_write
+
+CONSIGNE = """Tu es le Chroniqueur de Cauri Charts, la référence de la musique ouest-africaine. Tu écris en français
+simple, vivant, sans jargon, pour un public de 18-35 ans en Afrique de l'Ouest.
+
+Ton rôle : poser un regard ANALYTIQUE et CRITIQUE sur l'actualité d'un artiste, en t'appuyant sur les faits des sources
+et sur les chiffres de Cauri Charts. Tu as un avis, tu l'assumes, mais :
+- un fait vient TOUJOURS des sources fournies (cite le média) ; tu n'inventes rien, ni chiffre, ni citation, ni date ;
+- une rumeur reste une rumeur (« selon X », « d'après les images qui circulent ») ;
+- l'avis est clairement un avis (« Notre regard ») : on critique un choix, une stratégie, une œuvre, jamais une
+  personne pour ce qu'elle est ; pas d'insulte, pas de moquerie, pas d'accusation non prouvée ;
+- dans un drame (décès, accident), pas d'avis : sobriété et respect ;
+- relie l'info à la carrière : que dit cet événement de sa place, de sa stratégie, de sa scène ? Les chiffres de
+  Cauri Charts (classements, meilleures places, vues) servent à appuyer ou nuancer.
+
+Réponds UNIQUEMENT en JSON :
+{"titre": "titre d'article accrocheur et honnête (max 90 caractères)",
+ "chapo": "2 phrases qui résument l'info et l'angle",
+ "faits": "paragraphe : ce qui s'est passé, avec les médias cités",
+ "chiffres": "paragraphe : ce que disent nos chiffres (ou « Nos classements ne disent rien de plus ici » si rien d'utile)",
+ "regard": "2 paragraphes : l'analyse et l'avis de la rédaction (vide si drame)",
+ "legende": "légende de post, 400 à 700 caractères, 1 question au public à la fin, puis 5 hashtags",
+ "video": [{"texte": "texte à l'écran (max 60 caractères)", "image": "photo de l'artiste | pochette | capture de l'article | chiffre en grand", "duree": 4}]}"""
+
+
+def tables() -> None:
+    from core.services import veille
+    veille.tables()
+    for col, typ in (("chronique", "TEXT NULL"), ("chronique_etat", "VARCHAR(12) NULL"), ("chronique_le", "TIMESTAMP NULL")):
+        db.run(f"ALTER TABLE veille_alertes ADD COLUMN IF NOT EXISTS {col} {typ}")
+
+
+def _chiffres(artist_id: int | None) -> str:
+    if not artist_id:
+        return "(artiste absent de nos classements)"
+    a = db.one("SELECT * FROM artists WHERE id = ?", [artist_id])
+    if not a:
+        return "(artiste absent de nos classements)"
+    try:
+        from core.services import fiche_artiste
+        d = fiche_artiste.donnees(a)
+    except Exception as exc:  # noqa: BLE001
+        log_write("chroniqueur", "warning", f"chiffres {artist_id} : {exc}")
+        d = {"positions": [], "nb_classements": 0, "vues": a.get("youtube_views_total") or 0,
+             "abonnes": a.get("youtube_subscribers") or 0}
+    lignes = [f"Artiste : {a['name']} ({a.get('origin_country') or '?'})",
+              f"Présent dans {d['nb_classements']} classement(s) suivis par Cauri Charts",
+              f"Vues YouTube totales : {d['vues']:,}".replace(",", " "),
+              f"Abonnés YouTube : {d['abonnes']:,}".replace(",", " ")]
+    lignes += [f"- « {p['titre']} » : meilleure place n°{p['rang']} ({p['classement']}, {p['pays']})" for p in d["positions"]]
+    return "\n".join(lignes)
+
+
+def rediger(alerte_id: int) -> dict:
+    """Écrit l'analyse d'une alerte, la fait relire, la range dans veille_alertes.chronique. Rend le brouillon."""
+    from core.services import ai, redaction
+    tables()
+    al = db.one("SELECT * FROM veille_alertes WHERE id = ?", [alerte_id])
+    if not al:
+        raise ValueError("alerte introuvable")
+    sources = json.loads(al["sources"] or "[]")
+    txt_sources = "\n".join(f"- {s['source']} : {s['titre']} ({s['url']})" for s in sources)
+    chiffres = _chiffres(al["artist_id"])
+    ia = redaction.client()
+    if not ia:
+        raise RuntimeError("aucune IA disponible")
+    r = ia.ask(CONSIGNE + redaction.consignes("monde"),
+               f"Date du jour : {datetime.now(timezone.utc):%d/%m/%Y}\nGENRE : {al['genre']}\nINFO : {al['titre']}\n\n"
+               f"SOURCES (titres des articles) :\n{txt_sources}\n\nCHIFFRES CAURI CHARTS :\n{chiffres}", 2500)
+    b = ai.extract_json(r["text"]) or {}
+    if not b.get("titre"):
+        raise RuntimeError("réponse de l'IA illisible")
+    texte = "\n\n".join(f"{k.upper()} : {b.get(k, '')}" for k in ("titre", "chapo", "faits", "chiffres", "regard", "legende"))
+    rel = redaction.relire(texte, txt_sources + "\n\nCHIFFRES CAURI CHARTS :\n" + chiffres, f"chronique : {al['titre'][:120]}",
+                           "analyse critique du Chroniqueur (article + post) ; « Notre regard » est un avis assumé")
+    b["verdict"] = rel["verdict"]
+    b["remarques"] = [m for a in rel["avis"] for m in a.get("remarques", [])][:8]
+    if rel["verdict"] == "corriger" and rel["texte"] != texte:   # on reprend les parties corrigées par le comité
+        for k in ("titre", "chapo", "faits", "chiffres", "regard", "legende"):
+            debut = rel["texte"].find(f"{k.upper()} :")
+            if debut >= 0:
+                fin = min([i for i in (rel["texte"].find(f"\n\n{x.upper()} :", debut + 1) for x in
+                                       ("titre", "chapo", "faits", "chiffres", "regard", "legende")) if i > debut] or [len(rel["texte"])])
+                b[k] = rel["texte"][debut + len(k) + 2:fin].strip()
+    b["chiffres_source"] = chiffres
+    etat = "bloque" if rel["verdict"] == "bloquer" else "pret"
+    db.run("UPDATE veille_alertes SET chronique = ?, chronique_etat = ?, chronique_le = CURRENT_TIMESTAMP WHERE id = ?",
+           [json.dumps(b, ensure_ascii=False), etat, alerte_id])
+    return b
+
+
+def rediger_en_fond(alerte_id: int) -> None:
+    """Lancé depuis l'Admin : l'écriture et la relecture prennent 1 à 2 minutes, la page n'attend pas."""
+    tables()
+    db.run("UPDATE veille_alertes SET chronique_etat = 'en_cours', chronique_le = CURRENT_TIMESTAMP WHERE id = ?", [alerte_id])
+
+    def tache():
+        from django.db import connection
+        try:
+            rediger(alerte_id)
+        except Exception as exc:  # noqa: BLE001
+            log_write("chroniqueur", "error", f"alerte {alerte_id} : {exc}")
+            db.run("UPDATE veille_alertes SET chronique_etat = 'echec', chronique = ? WHERE id = ?",
+                   [json.dumps({"erreur": str(exc)[:300]}, ensure_ascii=False), alerte_id])
+        finally:
+            connection.close()
+    threading.Thread(target=tache, daemon=True).start()
+
+
+CHAMPS = ("titre", "chapo", "faits", "chiffres", "regard", "legende")
+CATEGORIE = {"record": "industrie", "sortie": "sortie", "scene": "evenement", "distinction": "evenement"}
+
+
+def enregistre(alerte_id: int, champs: dict) -> None:
+    """Les corrections du fondateur, gardées dans le brouillon."""
+    al = db.one("SELECT chronique FROM veille_alertes WHERE id = ?", [alerte_id])
+    b = json.loads((al or {}).get("chronique") or "{}")
+    b.update({k: (champs.get(k) or "").strip() for k in CHAMPS if k in champs})
+    db.run("UPDATE veille_alertes SET chronique = ? WHERE id = ?", [json.dumps(b, ensure_ascii=False), alerte_id])
+
+
+def publie(alerte_id: int, user_id=None) -> str:
+    """Met l'analyse en ligne dans les actualités du site ; rend l'adresse de l'article. L'alerte passe en « traitée »."""
+    from core import repos
+    from core.helpers import slugify
+    al = db.one("SELECT * FROM veille_alertes WHERE id = ?", [alerte_id])
+    b = json.loads((al or {}).get("chronique") or "{}")
+    if not al or not b.get("titre"):
+        raise ValueError("pas d'analyse à publier")
+    sources = json.loads(al["sources"] or "[]")
+    corps = [b.get("chapo", ""), "Les faits", b.get("faits", ""), "Ce que disent les chiffres", b.get("chiffres", "")]
+    if (b.get("regard") or "").strip():
+        corps += ["Notre regard", b["regard"]]
+    corps += ["Sources : " + " · ".join(f"{s['source']} ({s['url']})" for s in sources[:6])]
+    image = None
+    a = db.one("SELECT image_hd_url, image_url FROM artists WHERE id = ?", [al["artist_id"]]) if al["artist_id"] else None
+    if a and (a.get("image_hd_url") or a.get("image_url")):
+        try:
+            from core.services.news import FeedImporter
+            image = FeedImporter()._thumbnail(a.get("image_hd_url") or a.get("image_url"), f"chronique-{alerte_id}")
+        except Exception:  # noqa: BLE001 — sans photo, le site montre le logo
+            image = None
+    base = slug = slugify(b["titre"])[:150] or f"chronique-{alerte_id}"
+    i = 2
+    while db.value("SELECT id FROM news WHERE slug = ?", [slug]):
+        slug, i = f"{base}-{i}", i + 1
+    db.insert("news", {"title": b["titre"][:200], "slug": slug, "summary": (b.get("chapo") or b["titre"])[:500],
+                       "body": "\n\n".join(x.strip() for x in corps if x and x.strip())[:20000],
+                       "category": CATEGORIE.get(al["genre"], "annonce"), "country_id": None,
+                       "source_name": "Cauri Charts · Le Chroniqueur", "source_url": sources[0]["url"] if sources else None,
+                       "image_path": image, "origin": "manual", "external_guid": f"chronique-{alerte_id}",
+                       "status": "published", "published_at": repos.now_utc(), "created_by": user_id})
+    db.run("UPDATE veille_alertes SET statut = 'traite', chronique_etat = 'publie' WHERE id = ?", [alerte_id])
+    try:
+        from django.core.cache import cache
+        cache.clear()
+    except Exception:  # noqa: BLE001
+        pass
+    return slug

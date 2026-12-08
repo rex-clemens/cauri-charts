@@ -34,7 +34,17 @@ GN_EN = "https://news.google.com/rss/search?hl=en-NG&gl=NG&ceid=NG:en&q="
 ANGLO = {"NG", "GH", "LR", "SL", "GM"}
 NB_ARTISTES = 150
 PAR_RECHERCHE = 6
-SEUIL_ALERTE = 60   # note à partir de laquelle le téléphone du fondateur sonne
+SEUIL_ALERTE = 70   # note à partir de laquelle le téléphone du fondateur sonne
+SONNE_GENRES = {"clash", "drame", "record", "distinction"}   # une simple actu ou une sortie ne fait jamais sonner
+SONNE_MAX = 3       # par passage (le 1er passage du 09/12 en avait envoyé 163)
+
+# Noms d'artistes qui sont aussi des mots ou des marques (Flavour = goût, Ruger = fusil, Spyro = jeu vidéo) : l'article
+# n'est gardé que s'il parle aussi de musique.
+HOMONYMES = {"flavour", "ruger", "spyro", "magic", "kizz", "bella", "mercy", "tiwa", "simi", "zlatan", "tekno",
+             "toofan", "dip", "wally", "tamsir", "teni", "falz", "vector"}
+CONTEXTE_MUSIQUE = re.compile(r"\b(music|musique|musicien\w*|singer|chanteu\w*|rapper|rappeu\w*|artiste?s?|afrobeats?|"
+                              r"amapiano|album|song|songs|single|concert|clip|streams?|charts?|classement|feat|featuring|"
+                              r"tournée|awards?|grammy|headies)\b", re.I)
 
 LARGES = [
     (GN_FR, '("rappeur ivoirien" OR "chanteur ivoirien" OR "chanteuse ivoirienne" OR "artiste ivoirien" OR '
@@ -122,16 +132,31 @@ POIDS = {g: p for g, _, p in GENRES} | {"actu": 10}
 
 
 def note(g: str, nb_sources: int, rang: int | None) -> int:
+    """Une « actu » sans genre regroupe des articles sans lien entre eux : ses sources comptent peu (max 40)."""
     place = 20 if rang and rang <= 20 else 10 if rang and rang <= 60 else 0
+    if g == "actu":
+        return 10 + 5 * (min(nb_sources, 3) - 1) + place
     return min(100, POIDS.get(g, 10) + 10 * (min(nb_sources, 5) - 1) + place)
 
 
-def rattache(titre: str, liste: list) -> dict | None:
-    """L'artiste nommé dans le titre (le nom le plus long d'abord : « Didi B » avant « Didi »)."""
+def _sans_accents(s: str) -> str:
+    return unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode()
+
+
+def rattache(titre: str, liste: list, resume: str = "") -> dict | None:
+    """L'artiste nommé dans le titre (le nom le plus long d'abord : « Didi B » avant « Didi »), écrit avec sa majuscule
+    (« bold flavour » n'est pas Flavour) ; pour un nom qui est aussi un mot courant, il faut en plus un mot de musique."""
     t = f" {_plat(titre)} "
+    brut = _sans_accents(titre)
     for a in sorted(liste, key=lambda a: -len(a["cle"])):
-        if a["cle"] and f" {a['cle']} " in t:
-            return a
+        if not a["cle"] or f" {a['cle']} " not in t:
+            continue
+        nom = _sans_accents(a["name"])
+        if nom[:1].isalpha() and not re.search(r"(?<![A-Za-z])" + re.escape(nom[:1].upper() + nom[1:]), brut)                 and not re.search(r"(?<![A-Za-z])" + re.escape(nom.upper()), brut):
+            continue
+        if a["cle"] in HOMONYMES and not CONTEXTE_MUSIQUE.search(f"{titre} {resume}"):
+            continue
+        return a
     return None
 
 
@@ -158,10 +183,11 @@ def passe() -> dict:
             if (d and d < limite) or it.get("url") in vus:
                 continue
             vus.add(it.get("url"))
-            articles.append({"titre": titre.strip(), "url": it.get("url"), "source": source.strip(), "date": d})
+            articles.append({"titre": titre.strip(), "url": it.get("url"), "source": source.strip(), "date": d,
+                             "resume": it.get("summary") or ""})
     nouvelles, alertes, sonne = 0, 0, []
     for art in articles:
-        a = rattache(art["titre"], liste)
+        a = rattache(art["titre"], liste, art["resume"])
         if not a:
             continue
         g = genre(art["titre"])
@@ -188,8 +214,9 @@ def passe() -> dict:
                    [json.dumps(sources, ensure_ascii=False), len(sources), imp, ligne["id"]])
             nouvelles += 1
             ligne = {**ligne, "importance": imp, "nb_sources": len(sources)}
-        if ligne and not ligne["notifie"] and ligne["importance"] >= SEUIL_ALERTE and ligne["statut"] == "nouveau":
+        if ligne and not ligne["notifie"] and ligne["importance"] >= SEUIL_ALERTE and ligne["statut"] == "nouveau"                 and ligne["genre"] in SONNE_GENRES and ligne["id"] not in {x["id"] for x in sonne}:
             sonne.append(ligne)
+    sonne = sorted(sonne, key=lambda x: -x["importance"])[:SONNE_MAX]
     for ligne in sonne:
         try:
             from core.services import notif

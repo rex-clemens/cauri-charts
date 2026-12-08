@@ -234,6 +234,8 @@ def veille(request):
     from core.helpers import path
     from core.services import veille as V
     from core.views import req_str
+    from core.services import chroniqueur
+    chroniqueur.tables()
     onglet = request.GET.get("onglet", "nouveau")
     if onglet not in ("nouveau", "traite", "ignore", "tout"):
         onglet = "nouveau"
@@ -249,3 +251,38 @@ def veille(request):
         return back(request, path("admin/veille", {"onglet": onglet}) if onglet != "nouveau" else path("admin/veille"))
     return admin_render(request, "veille", {"title": "Veille", "rows": V.liste_admin(onglet), "onglet": onglet,
                                                  "compte": V.compte()})
+
+
+@admin_view()
+def veille_fiche(request, aid: str):
+    """Admin > Veille > une alerte : faire écrire l'analyse par le Chroniqueur, la corriger, la publier sur le site."""
+    import json as _json
+    from core.backoffice.views import back, uid
+    from core.helpers import path
+    from core.services import chroniqueur as C
+    from core.services import veille as V
+    from core.views import req_str
+    C.tables()
+    ici = path(f"admin/veille/{int(aid)}")
+    al = db.one("SELECT * FROM veille_alertes WHERE id = ?", [int(aid)])
+    if not al:
+        return back(request, path("admin/veille"), "error", "Alerte introuvable.")
+    if request.method == "POST":
+        action = req_str(request, "action")
+        if action == "rediger":
+            C.rediger_en_fond(al["id"])
+            return back(request, ici, "success", "Le Chroniqueur écrit (1 à 2 minutes). Rechargez la page.")
+        if action in ("enregistrer", "publier"):
+            C.enregistre(al["id"], {k: req_str(request, k) for k in C.CHAMPS})
+            if action == "enregistrer":
+                return back(request, ici, "success", "Corrections enregistrées.")
+            try:
+                slug = C.publie(al["id"], uid(request))
+            except ValueError as exc:
+                return back(request, ici, "error", str(exc))
+            return back(request, ici, "success", f"Publié sur le site : /actualites/{slug}")
+        return back(request, ici)
+    b = _json.loads(al.get("chronique") or "{}")
+    return admin_render(request, "veille-fiche", {"title": f"Veille · {al['artiste']}", "a": al, "b": b,
+                                                  "sources": _json.loads(al["sources"] or "[]"),
+                                                  "libelle": V.LIBELLES.get(al["genre"], al["genre"])})
