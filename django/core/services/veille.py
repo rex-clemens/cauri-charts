@@ -139,6 +139,9 @@ def note(g: str, nb_sources: int, rang: int | None) -> int:
     return min(100, POIDS.get(g, 10) + 10 * (min(nb_sources, 5) - 1) + place)
 
 
+HORS_SUJET = re.compile(r"game awards|video ?game|jeu vidéo|jeux vidéo|playstation|\bxbox\b|nintendo|\bps5\b|steam deck", re.I)
+
+
 def _sans_accents(s: str) -> str:
     return unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode()
 
@@ -146,6 +149,8 @@ def _sans_accents(s: str) -> str:
 def rattache(titre: str, liste: list, resume: str = "") -> dict | None:
     """L'artiste nommé dans le titre (le nom le plus long d'abord : « Didi B » avant « Didi »), écrit avec sa majuscule
     (« bold flavour » n'est pas Flavour) ; pour un nom qui est aussi un mot courant, il faut en plus un mot de musique."""
+    if HORS_SUJET.search(f"{titre} {resume}"):
+        return None
     t = f" {_plat(titre)} "
     brut = _sans_accents(titre)
     for a in sorted(liste, key=lambda a: -len(a["cle"])):
