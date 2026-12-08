@@ -229,7 +229,7 @@ def passe() -> dict:
         except Exception as exc:  # noqa: BLE001 — une notification ratée ne bloque pas la garde
             log_write("veille", "warning", f"notification : {exc}")
         db.run("UPDATE veille_alertes SET notifie = TRUE WHERE id = ?", [ligne["id"]])
-    try:   # le Chroniqueur écrit, publie ce qui peut l'être, et prévient le fondateur sur Telegram (en fond)
+    try:   # le Chroniqueur écrit, publie ce qui peut l'être, et prévient le fondateur dans le Studio (en fond)
         from core.services import chroniqueur
         chroniqueur.tables()
         chroniqueur.automatique([x["id"] for x in sonne])

@@ -946,7 +946,7 @@ async function veille() {
     catch (e) { b.disabled = false; b.textContent = e.message.slice(0, 40); } });
   if (l.some(a => a.etat === 'en_cours')) veilleMinuteur = setTimeout(() => { if (vue === 'veille') veille(); }, 8000);
 }
-// lien direct depuis Telegram : …/studio/…#veille
+// lien direct depuis une notification : …/studio/…#veille
 if (location.hash === '#veille') setTimeout(() => va('veille'), 300);
 async function idees() {
   let d; try { d = await get('/idees'); } catch (e) { return; }
