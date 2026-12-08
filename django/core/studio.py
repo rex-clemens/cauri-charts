@@ -1736,7 +1736,7 @@ def collage(request, chemin):
 
 def veille(request, chemin):
     """Écran « Veille » : les alertes des 3 derniers jours (les plus importantes d'abord) et les analyses du Chroniqueur."""
-    import json as _json
+    import json as _js
     from core.services import chroniqueur, veille as V
     _verifie(chemin)
     if not _utilisateur(request):
@@ -1746,10 +1746,10 @@ def veille(request, chemin):
                        ORDER BY (chronique_etat IN ('pret', 'bloque')) DESC, statut = 'nouveau' DESC, importance DESC, cree_le DESC LIMIT 60""")
     out = []
     for r in lignes:
-        b = _json.loads(r.get("chronique") or "{}")
+        b = _js.loads(r.get("chronique") or "{}")
         out.append({"id": r["id"], "artiste": r["artiste"], "genre": V.LIBELLES.get(r["genre"], r["genre"]), "titre": r["titre"],
                     "note": r["importance"], "statut": r["statut"], "etat": r.get("chronique_etat") or "",
-                    "sources": [{"nom": s["source"], "url": s["url"]} for s in _json.loads(r["sources"] or "[]")][:6],
+                    "sources": [{"nom": s["source"], "url": s["url"]} for s in _js.loads(r["sources"] or "[]")][:6],
                     "analyse": {k: b.get(k, "") for k in chroniqueur.CHAMPS} if b.get("titre") else None,
                     "remarques": b.get("remarques") or []})
     return _json({"alertes": out})
