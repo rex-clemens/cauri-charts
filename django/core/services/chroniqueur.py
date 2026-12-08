@@ -176,3 +176,69 @@ def publie(alerte_id: int, user_id=None) -> str:
     except Exception:  # noqa: BLE001
         pass
     return slug
+
+
+# ---------------------------------------------------------------- tout seul (demande du fondateur, 09/12/2026 :
+# « je ne vais pas aller chaque jour dans l'Admin, que ce soit automatique, et aussi dans mon Studio »)
+AUTO_PUBLIE = {"record", "distinction", "sortie", "scene"}   # clash et drame : toujours relus par le fondateur
+
+
+def telegram(texte: str) -> bool:
+    """Message privé au fondateur (TELEGRAM_ADMIN_CHAT_ID, jamais la chaîne publique)."""
+    import requests
+    from core import env
+    chat = env.get("TELEGRAM_ADMIN_CHAT_ID", "")
+    jeton = env.get("TELEGRAM_BOT_TOKEN", "") or env.get("TELEGRAM_FILES_BOT_TOKEN", "")
+    if not chat or not jeton:
+        return False
+    try:
+        r = requests.post(f"https://api.telegram.org/bot{jeton}/sendMessage", timeout=15,
+                          json={"chat_id": chat, "text": texte[:3900], "disable_web_page_preview": True})
+        return r.status_code == 200
+    except requests.RequestException:
+        return False
+
+
+def lien_studio() -> str:
+    from core import studio
+    from core.helpers import url
+    c = studio.chemin_secret()
+    return url(f"studio/{c}") + "#veille" if c else url("admin/veille")
+
+
+def automatique(alerte_ids: list) -> None:
+    """Pour chaque alerte forte : le Chroniqueur écrit ; publié seul si le genre le permet et que le comité valide ;
+    sinon brouillon dans le Studio. Un message Telegram dit ce qui a été fait. En fond : la garde n'attend pas."""
+    if not alerte_ids:
+        return
+
+    def tache():
+        from django.db import connection
+        from core.helpers import url
+        try:
+            for aid in alerte_ids:
+                al = db.one("SELECT * FROM veille_alertes WHERE id = ?", [aid])
+                if not al or al.get("chronique_etat") in ("pret", "publie", "en_cours"):
+                    continue
+                titre = f"🔔 {al['artiste']} · {al['titre']}"
+                try:
+                    db.run("UPDATE veille_alertes SET chronique_etat = 'en_cours' WHERE id = ?", [aid])
+                    b = rediger(aid)
+                except Exception as exc:  # noqa: BLE001
+                    db.run("UPDATE veille_alertes SET chronique_etat = 'echec' WHERE id = ?", [aid])
+                    log_write("chroniqueur", "error", f"auto {aid} : {exc}")
+                    telegram(f"{titre}\n\nLe Chroniqueur n'a pas pu écrire ({str(exc)[:120]}). À voir : {lien_studio()}")
+                    continue
+                if al["genre"] in AUTO_PUBLIE and b.get("verdict") != "bloquer":
+                    try:
+                        slug = publie(aid)
+                        telegram(f"{titre}\n\n✅ Analyse publiée sur le site : {url('actualites/' + slug)}\n\n"
+                                 f"Légende prête pour les réseaux dans le Studio : {lien_studio()}")
+                        continue
+                    except Exception as exc:  # noqa: BLE001
+                        log_write("chroniqueur", "error", f"publication auto {aid} : {exc}")
+                raison = "bloqué par le comité de rédaction" if b.get("verdict") == "bloquer" else "sujet sensible, à relire"
+                telegram(f"{titre}\n\n✍️ Analyse prête ({raison}) : relis et publie d'un geste dans le Studio : {lien_studio()}")
+        finally:
+            connection.close()
+    threading.Thread(target=tache, daemon=True).start()

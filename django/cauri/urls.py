@@ -65,6 +65,8 @@ urlpatterns = [
     re_path(S + r"/vedette/modele$", studio.vedette_modele),
     re_path(S + r"/vedette/(?P<ident>[0-9]+)/publier$", studio.vedette_publier),
     re_path(S + r"/alertes/(?P<ident>[0-9]+)/vue$", studio.alerte_vue),
+    re_path(S + r"/veille$", studio.veille),
+    re_path(S + r"/veille/(?P<ident>[0-9]{1,9})$", studio.veille_action),
     re_path(S + r"/banque/(?P<ident>[0-9]+)$", studio.banque_artiste),
     re_path(S + r"/banque/photo/(?P<ident>[0-9]+)/retirer$", studio.banque_retirer),
     re_path(S + r"/job/(?P<ident>\d+)/apercu$", studio.apercu_job),

@@ -218,13 +218,18 @@ def passe() -> dict:
             sonne.append(ligne)
     sonne = sorted(sonne, key=lambda x: -x["importance"])[:SONNE_MAX]
     for ligne in sonne:
-        try:
+        try:   # le téléphone (appli Studio), si un appareil y est abonné
             from core.services import notif
-            notif.envoie(f"Veille · {ligne['artiste']}", f"{LIBELLES.get(ligne['genre'], '')} : {ligne['titre']} "
-                         f"({ligne['nb_sources']} source{'s' if ligne['nb_sources'] > 1 else ''})", etiquette=f"veille-{ligne['id']}")
+            notif.envoie(f"Veille · {ligne['artiste']}", f"{LIBELLES.get(ligne['genre'], '')} : {ligne['titre']}", etiquette=f"veille-{ligne['id']}")
         except Exception as exc:  # noqa: BLE001 — une notification ratée ne bloque pas la garde
             log_write("veille", "warning", f"notification : {exc}")
         db.run("UPDATE veille_alertes SET notifie = TRUE WHERE id = ?", [ligne["id"]])
+    try:   # le Chroniqueur écrit, publie ce qui peut l'être, et prévient le fondateur sur Telegram (en fond)
+        from core.services import chroniqueur
+        chroniqueur.tables()
+        chroniqueur.automatique([x["id"] for x in sonne])
+    except Exception as exc:  # noqa: BLE001
+        log_write("veille", "warning", f"chroniqueur : {exc}")
     resume = {"recherches": len(flux), "vides": sum(1 for x in flux if not x), "articles": len(articles),
               "nouvelles_sources": nouvelles, "nouvelles_alertes": alertes, "notifiees": len(sonne)}
     log_write("veille", "info", json.dumps(resume))

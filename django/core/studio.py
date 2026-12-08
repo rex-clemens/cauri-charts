@@ -1732,3 +1732,51 @@ def collage(request, chemin):
     db.update("studio_jobs", {"params": json.dumps(params, ensure_ascii=False), "statut": "pret", "vignette": f"studio-{jid}-vignette.jpg"},
               "id = :id", {"id": jid})
     return _json({"id": jid})
+
+
+def veille(request, chemin):
+    """Écran « Veille » : les alertes des 3 derniers jours (les plus importantes d'abord) et les analyses du Chroniqueur."""
+    import json as _json
+    from core.services import chroniqueur, veille as V
+    _verifie(chemin)
+    if not _utilisateur(request):
+        return _json({"erreur": "connexion requise"}, 401)
+    chroniqueur.tables()
+    lignes = db.all("""SELECT * FROM veille_alertes WHERE statut <> 'ignore' AND cree_le >= CURRENT_TIMESTAMP - INTERVAL '3 days'
+                       ORDER BY (chronique_etat IN ('pret', 'bloque')) DESC, statut = 'nouveau' DESC, importance DESC, cree_le DESC LIMIT 60""")
+    out = []
+    for r in lignes:
+        b = _json.loads(r.get("chronique") or "{}")
+        out.append({"id": r["id"], "artiste": r["artiste"], "genre": V.LIBELLES.get(r["genre"], r["genre"]), "titre": r["titre"],
+                    "note": r["importance"], "statut": r["statut"], "etat": r.get("chronique_etat") or "",
+                    "sources": [{"nom": s["source"], "url": s["url"]} for s in _json.loads(r["sources"] or "[]")][:6],
+                    "analyse": {k: b.get(k, "") for k in chroniqueur.CHAMPS} if b.get("titre") else None,
+                    "remarques": b.get("remarques") or []})
+    return _json({"alertes": out})
+
+
+def veille_action(request, chemin, ident):
+    """rediger · publier (avec les corrections envoyées) · ignorer · traite."""
+    from core.services import chroniqueur
+    _verifie(chemin)
+    u = _utilisateur(request)
+    if not u or request.method != "POST":
+        return _json({"erreur": "connexion requise"}, 401)
+    c = _corps(request)
+    action, aid = str(c.get("action") or ""), int(ident)
+    if action == "rediger":
+        chroniqueur.rediger_en_fond(aid)
+        return _json({"ok": True, "message": "Le Chroniqueur écrit (1 à 2 minutes)."})
+    if action == "publier":
+        if isinstance(c.get("analyse"), dict):
+            chroniqueur.enregistre(aid, c["analyse"])
+        try:
+            slug = chroniqueur.publie(aid, u.get("id"))
+        except ValueError as exc:
+            return _json({"erreur": str(exc)}, 400)
+        from core.helpers import url
+        return _json({"ok": True, "lien": url("actualites/" + slug)})
+    if action in ("ignore", "traite"):
+        db.run("UPDATE veille_alertes SET statut = ?, maj_le = CURRENT_TIMESTAMP WHERE id = ?", [action, aid])
+        return _json({"ok": True})
+    return _json({"erreur": "action inconnue"}, 400)

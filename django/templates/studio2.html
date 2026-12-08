@@ -308,6 +308,14 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
       <div id="alertes"><div class="vide">Chargement…</div></div>
     </section>
 
+    <!-- VEILLE (09/12/2026) : ce qui se passe autour des artistes et les analyses du Chroniqueur -->
+    <section class="vue" id="v-veille">
+      <button class="retour" data-nav="accueil"><svg class="i"><use href="#i-gauche"/></svg>Accueil</button>
+      <h1>Veille</h1>
+      <p class="sous">Clash, record, drame, sortie… repérés toutes les 2 h. Les records et distinctions se publient seuls ; les sujets sensibles t'attendent ici.</p>
+      <div id="veille"><div class="vide">Chargement…</div></div>
+    </section>
+
     <!-- CALENDRIER (Studio v3, 23/11/2026) : posts automatiques et posts du Studio, d'hier à J+7 -->
     <section class="vue" id="v-calendrier">
       <h1>Calendrier</h1>
@@ -654,6 +662,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
   <h2>Plus</h2>
   <button class="choix" data-plus="historique"><span class="pastille"><svg class="i"><use href="#i-dossier"/></svg></span><span><b>Historique</b><small>Tous tes projets, publiés ou en échec</small></span></button>
   <a class="choix" href="{{ base }}/live" style="text-decoration:none;color:inherit"><span class="pastille"><svg class="i"><use href="#i-live"/></svg></span><span><b>Live TikTok</b><small>La régie de la Nuit Cauri Charts</small></span></a>
+  <button class="choix" data-plus="veille"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Veille</b><small>L'actu des artistes et les analyses du Chroniqueur</small></span></button>
   <button class="choix" data-plus="rappels"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Rappels</b><small>Artistes sans belle photo <span id="plus-nb-rappels"></span></small></span></button>
   <button class="choix" data-plus="outil"><span class="pastille"><svg class="i"><use href="#i-plus"/></svg></span><span><b>Créer mon propre outil</b><small>Une recette réutilisable</small></span></button>
   <button class="choix" data-plus="reglages"><span class="pastille"><svg class="i"><use href="#i-reglages"/></svg></span><span><b>Réglages</b><small>Empreinte, notifications, installation</small></span></button>
@@ -770,6 +779,7 @@ function va(nom) {
   if (nom === 'valider' || nom === 'historique') { filtre = nom === 'valider' ? 'À faire' : 'Tous'; montre('liste'); liste(); return; }
   if (nom === 'suggestions') { montre('suggestions'); idees(); return; }
   if (nom === 'rappels') { montre('rappels'); alertes(); return; }
+  if (nom === 'veille') { montre('veille'); veille(); return; }
   montre(nom);
 }
 $$('[data-nav]').forEach(b => b.onclick = () => { vibre(); va(b.dataset.nav); });
@@ -905,6 +915,39 @@ async function alertes() {
   $('#alertes').innerHTML += (r.alertes || []).map(a => `<button class="alerte" data-al="${a.id}" data-nom="${esc(a.nom)}"><svg class="i"><use href="#i-photo"/></svg><span><b>Photos à trouver : ${esc(a.nom)}</b><small>${esc(a.motif)}</small></span><em>Chercher</em></button>`).join('');
   $$('[data-al]').forEach(b => b.onclick = async () => { vibre(); await post('/alertes/' + b.dataset.al + '/vue').catch(() => {}); montre('banque'); ongletBanque('ajouter'); $('#ba-cherche').value = b.dataset.nom; $('#ba-cherche').dispatchEvent(new Event('input')); });
 }
+const VEILLE_ETAT = {pret: 'Analyse prête', bloque: 'Bloquée par le comité', publie: 'Publiée', en_cours: 'Le Chroniqueur écrit…', echec: 'Échec'};
+const CHAMPS_ANALYSE = [['titre', 'Titre', 1], ['chapo', 'Chapô', 3], ['faits', 'Les faits', 6], ['chiffres', 'Ce que disent les chiffres', 5], ['regard', 'Notre regard', 8], ['legende', 'Légende du post', 6]];
+let veilleMinuteur;
+async function veille() {
+  clearTimeout(veilleMinuteur);
+  let r; try { r = await get('/veille'); } catch (e) { return; }
+  const l = r.alertes || [];
+  if (!l.length) { $('#veille').innerHTML = '<div class="vide">Rien de neuf ces 3 derniers jours.</div>'; return; }
+  $('#veille').innerHTML = l.map(a => `<div class="idee" style="display:block">
+    <small>${esc(a.genre)} · note ${a.note}${a.etat ? ' · <b>' + esc(VEILLE_ETAT[a.etat] || a.etat) + '</b>' : ''}</small>
+    <div><b>${esc(a.artiste)}</b> — ${esc(a.titre)}</div>
+    <small>${a.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a>`).join(' · ')}</small>
+    ${a.analyse ? `<details style="margin-top:8px"><summary>${a.etat === 'publie' ? 'Voir l’analyse' : 'Relire et publier'}</summary>
+      ${a.remarques.length ? `<small>Comité : ${a.remarques.map(esc).join(' · ')}</small>` : ''}
+      ${CHAMPS_ANALYSE.map(([k, t, n]) => `<label style="display:block;margin-top:6px"><small>${t}</small><textarea data-ch="${k}" rows="${n}" style="width:100%">${esc(a.analyse[k] || '')}</textarea></label>`).join('')}
+      <button class="btn second" data-cp="${a.id}" style="margin-top:6px">Copier la légende</button>
+      ${a.etat !== 'publie' ? `<button class="btn" data-va="publier" data-id="${a.id}" style="margin-top:6px">Publier sur le site</button>` : ''}
+    </details>` : ''}
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+      ${!a.analyse && a.etat !== 'en_cours' ? `<button class="btn" data-va="rediger" data-id="${a.id}" style="padding:9px 14px">Rédiger l’analyse</button>` : ''}
+      ${a.analyse && a.etat !== 'en_cours' && a.etat !== 'publie' ? `<button class="btn second" data-va="rediger" data-id="${a.id}" style="padding:9px 14px">Réécrire</button>` : ''}
+      ${a.etat !== 'publie' ? `<button class="btn second" data-va="ignore" data-id="${a.id}" style="padding:9px 14px">Ignorer</button>` : ''}
+    </div></div>`).join('');
+  $$('[data-cp]').forEach(b => b.onclick = () => { vibre(); const t = b.closest('details').querySelector('[data-ch="legende"]').value; navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copiée ✓'; }); });
+  $$('[data-va]').forEach(b => b.onclick = async () => { vibre(); b.disabled = true;
+    const corps = {action: b.dataset.va};
+    if (b.dataset.va === 'publier') { corps.analyse = {}; b.closest('details').querySelectorAll('[data-ch]').forEach(t => corps.analyse[t.dataset.ch] = t.value); }
+    try { const j = await post('/veille/' + b.dataset.id, corps); if (j.lien) b.textContent = 'Publié ✓'; veille(); }
+    catch (e) { b.disabled = false; b.textContent = e.message.slice(0, 40); } });
+  if (l.some(a => a.etat === 'en_cours')) veilleMinuteur = setTimeout(() => { if (vue === 'veille') veille(); }, 8000);
+}
+// lien direct depuis Telegram : …/studio/…#veille
+if (location.hash === '#veille') setTimeout(() => va('veille'), 300);
 async function idees() {
   let d; try { d = await get('/idees'); } catch (e) { return; }
   const l = (d && d.idees) || [];
