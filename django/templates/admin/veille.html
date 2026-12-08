@@ -1,0 +1,38 @@
+<h1>Veille</h1>
+<p class="muted">Ce qui se passe autour des artistes : clash, combat, justice, drame, record, distinction, sortie, concert. Toutes les 2 h, la garde lit Google Actualités pour les 150 artistes les plus suivis de nos pays, sans filtre de sujet, plus des recherches larges (« rappeur ivoirien » + combat, record…). Les articles d’un même artiste, du même jour et du même genre forment une seule alerte. Les plus importantes sont en haut, et une alerte forte (note ≥ 60) arrive sur votre téléphone.</p>
+
+<nav class="tabs" aria-label="État">
+{% for k, l in [('nouveau', 'À traiter'), ('traite', 'Traitées'), ('ignore', 'Ignorées'), ('tout', 'Tout')] %}
+    <a class="tabs__item" href="{{ path('admin/veille', {'onglet': k}) }}" {{ Markup('aria-current="page"') if onglet == k }}>{{ l }}{% if k != 'tout' %} ({{ compte.get(k, 0) }}){% endif %}</a>
+{% endfor %}
+</nav>
+
+<form method="post" action="{{ path('admin/veille') }}" class="inline-form">{{ csrf_field() }}
+    <button class="button button--small" name="action" value="passe" type="submit">Lancer la garde maintenant</button>
+</form>
+
+{% if rows %}
+<table class="data-table">
+    <thead><tr><th>Note</th><th>Artiste</th><th>Genre</th><th>Info et sources</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+        <tr>
+            <td><strong>{{ a.importance }}</strong></td>
+            <td>{{ a.artiste }}</td>
+            <td>{{ a.libelle }}</td>
+            <td>{{ a.titre }}<br><small class="muted">{% for s in a.sources_l %}<a href="{{ s.url }}" target="_blank" rel="noopener" title="{{ s.titre }}">{{ s.source }}</a>{{ ' · ' if not loop.last }}{% endfor %}</small></td>
+            <td class="nowrap">{{ fmt_date((a.publie_le or a.cree_le)|string|truncate(10, True, '')) }}</td>
+            <td class="nowrap">
+                <form method="post" action="{{ path('admin/veille', {'onglet': onglet}) }}" class="inline-form">{{ csrf_field() }}
+                    <input type="hidden" name="id" value="{{ a.id }}">
+                    {% if a.statut != 'traite' %}<button class="button button--small" name="action" value="traite" type="submit">Traité</button>{% endif %}
+                    {% if a.statut != 'ignore' %}<button class="button button--small button--ghost" name="action" value="ignore" type="submit">Ignorer</button>{% endif %}
+                    {% if a.statut != 'nouveau' %}<button class="button button--small button--ghost" name="action" value="nouveau" type="submit">À traiter</button>{% endif %}
+                </form></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">Aucune alerte ici pour les 7 derniers jours.</p>
+{% endif %}

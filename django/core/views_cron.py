@@ -108,3 +108,17 @@ def _lance(edition: str) -> int:
     h = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     return requests.post(f"https://api.github.com/repos/{REPO}/actions/workflows/monde.yml/dispatches",
                          json={"ref": "main", "inputs": {"edition": edition}}, headers=h, timeout=20).status_code
+
+
+def veille(request):
+    """Garde des actus (core.services.veille), appelée toutes les 2 h par une tâche planifiée d'o2switch :
+    curl -s -H "Authorization: Bearer $CRON_SECRET" https://www.cauricharts.com/cron/veille"""
+    secret = env.get("CRON_SECRET", "")
+    if secret and request.headers.get("Authorization", "") != f"Bearer {secret}" and request.GET.get("cle") != secret:
+        return _reply("non autorisé", 401)
+    from core.services import veille as V
+    try:
+        r = V.passe()
+    except Exception as exc:  # noqa: BLE001
+        return _reply(f"échec : {exc}", 500)
+    return _reply(" · ".join(f"{k} {v}" for k, v in r.items()))

@@ -225,3 +225,27 @@ def controles(request):
                      ORDER BY ran_at DESC, level, agent LIMIT 300""")
     return admin_render(request, "controles", {"title": "Contrôles", "rows": rows,
                                                "counts": {lv: sum(1 for r in rows if r["level"] == lv) for lv in ("corrige", "alerte", "info")}})
+
+
+@admin_view()
+def veille(request):
+    """Admin > Veille : les alertes de la garde des actus (core.services.veille), les plus importantes d'abord."""
+    from core.backoffice.views import back
+    from core.helpers import path
+    from core.services import veille as V
+    from core.views import req_str
+    onglet = request.GET.get("onglet", "nouveau")
+    if onglet not in ("nouveau", "traite", "ignore", "tout"):
+        onglet = "nouveau"
+    if request.method == "POST":
+        action, aid = req_str(request, "action"), req_str(request, "id")
+        if action in ("traite", "ignore", "nouveau") and aid.isdigit():
+            V.tables()
+            db.run("UPDATE veille_alertes SET statut = ?, maj_le = CURRENT_TIMESTAMP WHERE id = ?", [action, int(aid)])
+        elif action == "passe":
+            r = V.passe()
+            return back(request, path("admin/veille"), "success",
+                        f"Garde passée : {r['articles']} articles lus, {r['nouvelles_alertes']} nouvelles alertes.")
+        return back(request, path("admin/veille", {"onglet": onglet}) if onglet != "nouveau" else path("admin/veille"))
+    return admin_render(request, "veille", {"title": "Veille", "rows": V.liste_admin(onglet), "onglet": onglet,
+                                                 "compte": V.compte()})
