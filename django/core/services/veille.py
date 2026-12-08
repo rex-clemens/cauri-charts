@@ -190,6 +190,24 @@ def passe() -> dict:
             vus.add(it.get("url"))
             articles.append({"titre": titre.strip(), "url": it.get("url"), "source": source.strip(), "date": d,
                              "resume": it.get("summary") or ""})
+    try:   # les pages de médias notées par le fondateur (Trace, Top du Moment, Mood du Rap Ivoire, NotJustOk, Pulse…),
+        # relevées chaque jour sur Instagram et X (core.services.veille_reseaux) : souvent les premières à parler d'un clash
+        from core.services import veille_reseaux
+        for it in veille_reseaux.items(48):
+            if it.get("url") and it["url"] not in vus:
+                vus.add(it["url"])
+                d = it.get("published_at") or it.get("date")
+                if isinstance(d, str):
+                    try:
+                        d = datetime.fromisoformat(d.replace("Z", "+00:00"))
+                    except ValueError:
+                        d = None
+                if d is not None and getattr(d, "tzinfo", None) is None:
+                    d = d.replace(tzinfo=timezone.utc)
+                articles.append({"titre": (it.get("title") or "").strip(), "url": it["url"], "source": it.get("source") or "Réseaux",
+                                 "date": d, "resume": it.get("summary") or ""})
+    except Exception as exc:  # noqa: BLE001 — la veille des réseaux ne bloque jamais la garde
+        log_write("veille", "warning", f"pages de médias : {exc}")
     nouvelles, alertes, sonne = 0, 0, []
     for art in articles:
         a = rattache(art["titre"], liste, art["resume"])
