@@ -45,7 +45,8 @@ Réponds UNIQUEMENT en JSON :
 def tables() -> None:
     from core.services import veille
     veille.tables()
-    for col, typ in (("chronique", "TEXT NULL"), ("chronique_etat", "VARCHAR(12) NULL"), ("chronique_le", "TIMESTAMP NULL")):
+    for col, typ in (("chronique", "TEXT NULL"), ("chronique_etat", "VARCHAR(12) NULL"), ("chronique_le", "TIMESTAMP NULL"),
+                     ("studio_job", "BIGINT NULL")):
         db.run(f"ALTER TABLE veille_alertes ADD COLUMN IF NOT EXISTS {col} {typ}")
 
 
@@ -170,6 +171,15 @@ def publie(alerte_id: int, user_id=None) -> str:
                        "image_path": image, "origin": "manual", "external_guid": f"chronique-{alerte_id}",
                        "status": "published", "published_at": repos.now_utc(), "created_by": user_id})
     db.run("UPDATE veille_alertes SET statut = 'traite', chronique_etat = 'publie' WHERE id = ?", [alerte_id])
+    if al.get("studio_job"):   # le projet Chronique du Studio passe en « Publié »
+        try:
+            from core.helpers import url
+            j = db.one("SELECT params FROM studio_jobs WHERE id = ?", [al["studio_job"]])
+            pj = json.loads((j or {}).get("params") or "{}")
+            pj["lien_article"] = url("actualites/" + slug)
+            db.run("UPDATE studio_jobs SET statut = 'envoye', params = ? WHERE id = ?", [json.dumps(pj, ensure_ascii=False), al["studio_job"]])
+        except Exception:  # noqa: BLE001
+            pass
     try:
         from django.core.cache import cache
         cache.clear()
@@ -183,19 +193,6 @@ def publie(alerte_id: int, user_id=None) -> str:
 AUTO_PUBLIE = {"record", "distinction", "sortie", "scene"}   # clash et drame : toujours relus par le fondateur
 
 
-def previent(texte: str) -> bool:
-    """Prévient le fondateur dans SON outil de travail : notification de l'appli Studio (jamais Telegram, qui est la
-    chaîne publique de Cauri — correction du fondateur, 09/12/2026)."""
-    try:
-        from core.services import notif
-        titre, _, corps = texte.partition("
-
-")
-        return notif.envoie(titre[:120], corps[:300] or titre, etiquette="veille") > 0
-    except Exception:  # noqa: BLE001
-        return False
-
-
 def lien_studio() -> str:
     from core import studio
     from core.helpers import url
@@ -203,9 +200,33 @@ def lien_studio() -> str:
     return url(f"studio/{c}") + "#veille" if c else url("admin/veille")
 
 
+def projet_studio(alerte_id: int, statut: str = "a_valider", lien_article: str = "") -> int:
+    """Le projet « Chronique » du Studio (09/12/2026 : le fondateur travaille dans son Studio, pas dans l'Admin) :
+    l'analyse, la légende et les sources, à relire dans « À valider » ; « Publier » la met en ligne sur le site."""
+    from core import studio
+    studio.creer_tables()
+    al = db.one("SELECT * FROM veille_alertes WHERE id = ?", [alerte_id])
+    b = json.loads((al or {}).get("chronique") or "{}")
+    if not al or not b.get("titre"):
+        raise ValueError("pas d'analyse")
+    params = {"type": "chronique", "alerte_id": alerte_id, "artiste": al["artiste"], "artiste_id": al["artist_id"],
+              "genre": al["genre"], "info": al["titre"], "verdict": b.get("verdict"), "remarques": b.get("remarques") or [],
+              "sources": [{"nom": x["source"], "url": x["url"]} for x in json.loads(al["sources"] or "[]")][:6],
+              "lien_article": lien_article, **{k: b.get(k, "") for k in CHAMPS}, "video_script": b.get("video") or []}
+    if al.get("studio_job"):
+        db.run("UPDATE studio_jobs SET params = ?, statut = ? WHERE id = ?", [json.dumps(params, ensure_ascii=False), statut, al["studio_job"]])
+        return int(al["studio_job"])
+    jid = db.insert("studio_jobs", {"lien": (params["sources"][0]["url"] if params["sources"] else "chronique")[:1000],
+                                    "params": json.dumps(params, ensure_ascii=False), "auteur": 1, "statut": statut})
+    db.run("UPDATE veille_alertes SET studio_job = ? WHERE id = ?", [jid, alerte_id])
+    return int(jid)
+
+
 def automatique(alerte_ids: list) -> None:
-    """Pour chaque alerte forte : le Chroniqueur écrit ; publié seul si le genre le permet et que le comité valide ;
-    sinon brouillon dans le Studio. Une notification du Studio dit ce qui a été fait. En fond : la garde n'attend pas."""
+    """Pour chaque alerte forte : le Chroniqueur écrit, puis un projet « Chronique » arrive dans le Studio (À valider),
+    avec une notification qui reste affichée comme celles de Buffer. Record, distinction, sortie et concert validés par
+    le comité sont déjà en ligne sur le site (le projet est alors « Publié », légende prête pour les réseaux) ; clash et
+    drame attendent le fondateur. En fond : la garde n'attend pas."""
     if not alerte_ids:
         return
 
@@ -217,25 +238,31 @@ def automatique(alerte_ids: list) -> None:
                 al = db.one("SELECT * FROM veille_alertes WHERE id = ?", [aid])
                 if not al or al.get("chronique_etat") in ("pret", "publie", "en_cours"):
                     continue
-                titre = f"🔔 {al['artiste']} · {al['titre']}"
                 try:
                     db.run("UPDATE veille_alertes SET chronique_etat = 'en_cours' WHERE id = ?", [aid])
                     b = rediger(aid)
                 except Exception as exc:  # noqa: BLE001
                     db.run("UPDATE veille_alertes SET chronique_etat = 'echec' WHERE id = ?", [aid])
                     log_write("chroniqueur", "error", f"auto {aid} : {exc}")
-                    previent(f"{titre}\n\nLe Chroniqueur n'a pas pu écrire ({str(exc)[:120]}). À voir : {lien_studio()}")
                     continue
+                lien, statut = "", "a_valider"
                 if al["genre"] in AUTO_PUBLIE and b.get("verdict") != "bloquer":
                     try:
-                        slug = publie(aid)
-                        previent(f"{titre}\n\n✅ Analyse publiée sur le site : {url('actualites/' + slug)}\n\n"
-                                 f"Légende prête pour les réseaux dans le Studio : {lien_studio()}")
-                        continue
+                        lien, statut = url("actualites/" + publie(aid)), "envoye"
                     except Exception as exc:  # noqa: BLE001
                         log_write("chroniqueur", "error", f"publication auto {aid} : {exc}")
-                raison = "bloqué par le comité de rédaction" if b.get("verdict") == "bloquer" else "sujet sensible, à relire"
-                previent(f"{titre}\n\n✍️ Analyse prête ({raison}) : relis et publie d'un geste dans le Studio : {lien_studio()}")
+                try:
+                    jid = projet_studio(aid, statut, lien)
+                except Exception as exc:  # noqa: BLE001
+                    log_write("chroniqueur", "error", f"projet Studio {aid} : {exc}")
+                    continue
+                try:
+                    from core.services import notif
+                    corps = (f"Publiée sur le site. Légende prête pour les réseaux." if statut == "envoye"
+                             else "Chronique prête : relis et publie.")
+                    notif.envoie(f"{al['artiste']} · {b.get('titre') or al['titre']}"[:120], corps, projet=jid, etiquette=f"chronique-{aid}")
+                except Exception as exc:  # noqa: BLE001
+                    log_write("chroniqueur", "warning", f"notification {aid} : {exc}")
         finally:
             connection.close()
     threading.Thread(target=tache, daemon=True).start()

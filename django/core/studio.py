@@ -1090,7 +1090,20 @@ def valider_job(request, chemin, ident):
     if not j or j["statut"] != "a_valider":
         return _json({"erreur": "rien à valider"}, 400)
     c = _corps(request)
-    p = _textes(json.loads(j["params"] or "{}"), c)
+    p = json.loads(j["params"] or "{}")
+    if p.get("type") == "chronique":   # Chronique du Chroniqueur (veille) : corrections gardées, puis en ligne sur le site
+        from core.services import chroniqueur
+        from core.helpers import url
+        textes = c.get("chronique") if isinstance(c.get("chronique"), dict) else {}
+        chroniqueur.enregistre(int(p["alerte_id"]), textes)
+        p.update({k: str(textes.get(k) or p.get(k) or "").strip() for k in chroniqueur.CHAMPS})
+        try:
+            p["lien_article"] = url("actualites/" + chroniqueur.publie(int(p["alerte_id"]))) if not p.get("lien_article") else p["lien_article"]
+        except ValueError as exc:
+            return _json({"erreur": str(exc)}, 400)
+        db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False), "statut": "envoye"}, "id = :id", {"id": j["id"]})
+        return _json({"ok": True, "lien": p["lien_article"]})
+    p = _textes(p, c)
     if isinstance(c.get("paroles"), list):   # vidéo paroles : lignes corrigées par le fondateur
         # écran resté ouvert sur une ancienne préparation (11/11/2026, « Gaou la ») : nombre de lignes différent, refusé
         if p.get("lignes") and len(c["paroles"]) != len(p["lignes"]):

@@ -795,6 +795,7 @@ const EN_COURS = ['attente', 'attente_pc', 'telechargement', 'analyse', 'montage
 const etat = s => ETATS[s] || [s, 'autre'];
 function nomProjet(j) {
   const p = j.params || {};
+  if (p.type === 'chronique') return [`${p.artiste || 'Artiste'} · ${p.titre || p.info || ''}`, 'Chronique'];
   if (p.type === 'paroles') return [`${p.titre || 'Vidéo paroles'}${p.artistes ? ' · ' + p.artistes : ''}`, 'Vidéo paroles'];
   if (p.type === 'raconte') return [`${p.artiste || 'Artiste'}${p.recit && p.recit.titre ? ' · ' + [p.recit.titre.haut, p.recit.titre.bas].join(' ').toLowerCase() : ''}`, 'Cauri raconte'];
   if (p.type === 'montage') return [`Montage · ${(p.elements || []).length} plan(s)${p.duree_finale ? ' · ' + p.duree_finale + ' s' : ''}`, 'Montage'];
@@ -1287,7 +1288,7 @@ async function ouvreProjet(id, sansHistorique, auto) {   // auto : relecture tou
     : j.vignette ? `<img src="${esc(j.vignette)}" alt="Aperçu">`
     : `<span style="opacity:.7;padding:20px;text-align:center">${EN_COURS.includes(j.statut) ? 'Fabrication en cours…' : ''}</span>`;
   if (ecran.dataset.vue !== vue_ecran) { ecran.innerHTML = vue_ecran; ecran.dataset.vue = vue_ecran; }   // la vidéo ou l'image ne se recharge plus pour rien
-  if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
+  if (p.type === 'chronique') projetChronique(j); else if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
   if (j.video && ['pret', 'envoye'].includes(j.statut)) {   // 06/12/2026 : publier soi-même quand Buffer bloque
     bouton('Télécharger la vidéo', () => telechargeVideo(j.video, nom));
     const leg = p.legende_fr || p.legende || '';
@@ -1359,6 +1360,24 @@ async function choixSequences(job, hab) {
       boite.scrollLeft = 0;
     };
   }
+}
+
+// ---- projet : Chronique (analyse du Chroniqueur à partir de la veille, 09/12/2026)
+const CHAMPS_CHRONIQUE = [['titre', 'Titre', 0], ['chapo', 'Chapô', 1], ['faits', 'Les faits', 1], ['chiffres', 'Ce que disent les chiffres', 1], ['regard', 'Notre regard (vide pour un drame)', 1], ['legende', 'Légende du post', 1]];
+function projetChronique(j) {
+  const p = j.params || {}, id = j.id, edite = j.statut === 'a_valider';
+  $('#pj-corps').innerHTML = `<div class="carte"><h2>L’info</h2><p class="msg">${esc(p.info || '')}</p>
+      <p class="msg">${(p.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a>`).join(' · ')}</p>
+      ${p.verdict === 'bloquer' ? '<p class="msg" style="color:#b91c1c">Le comité de rédaction a bloqué ce texte : corrige avant de publier.</p>' : ''}
+      ${(p.remarques || []).length ? `<p class="msg"><small>Comité : ${(p.remarques || []).map(esc).join(' · ')}</small></p>` : ''}</div>
+    <div class="carte"><h2>La chronique</h2>${CHAMPS_CHRONIQUE.map(([k, t, l]) => champ('ch-' + k, t, p[k] || '', l)).join('')}</div>
+    ${(p.video_script || []).length ? `<div class="carte"><h2>Idée de vidéo courte</h2><ol>${p.video_script.map(x => `<li>${esc(x.texte || '')} <small>· ${esc(x.image || '')}</small></li>`).join('')}</ol></div>` : ''}`;
+  if (!edite) $$('#pj-corps input, #pj-corps textarea').forEach(x => x.disabled = true);
+  if (edite) bouton('Publier sur le site', async () => {
+    const t = {}; CHAMPS_CHRONIQUE.forEach(([k]) => t[k] = $('#ch-' + k).value);
+    try { const r = await post('/job/' + id + '/valider', {chronique: t}); msg('#pj-msg', 'En ligne : ' + r.lien); ouvreProjet(id); } catch (e) { msg('#pj-msg', e.message, false); } });
+  bouton('Copier la légende', async () => { await navigator.clipboard.writeText(($('#ch-legende') || {}).value || p.legende || ''); msg('#pj-msg', 'Légende copiée : colle-la dans Instagram, Facebook ou TikTok.'); }, !edite ? false : true);
+  if (p.lien_article) bouton('Voir l’article', () => window.open(p.lien_article, '_blank'), true);
 }
 
 // ---- projet : vidéo de clip
