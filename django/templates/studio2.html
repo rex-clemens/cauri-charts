@@ -33,6 +33,14 @@ a { color: var(--violet-fonce) }
 svg.i { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
 main { flex: 1; min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 110px; max-width: 1180px }
 .vue { display: none } .vue.vu { display: block }
+.onglets-v { margin: -4px 0 14px } .outil small.ex { color: var(--violet-fonce); font-style: italic }
+.visite { position: fixed; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); background: var(--carte); border-radius: 22px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3) }
+.visite .n { font-size: 12px; font-weight: 700; color: var(--violet-fonce); letter-spacing: .06em; text-transform: uppercase } .visite h2 { margin: 6px 0 8px } .visite p { margin: 0 0 18px; color: var(--doux); line-height: 1.45 }
+.visite .bas { display: flex; gap: 10px; justify-content: space-between; align-items: center } .visite .passer { border: 0; background: none; color: var(--faible); font-weight: 600 }
+.voile-visite { position: fixed; inset: 0; background: rgba(18,18,31,.55); z-index: 60 }
+body.en-visite .barre-bas, body.en-visite .menu { z-index: 61 }
+.visite .croix { position: absolute; top: 12px; right: 14px; border: 0; background: none; font-size: 22px; color: var(--faible) }
+.montre-moi { position: relative; z-index: 62 !important; box-shadow: 0 0 0 4px var(--violet); border-radius: 14px; background: var(--carte) !important }
 h1 { margin: 0 0 4px; font: 700 26px/1.2 Unbounded, sans-serif; text-wrap: balance }
 h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
 .sous { color: var(--faible); margin: 0 0 22px; max-width: 62ch }
@@ -279,12 +287,11 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
 <div class="app">
   <nav class="menu" aria-label="Menu du Studio">
     <div class="marque"><div class="c">C</div><div><b>Cauri Studio</b><span>{{ nom.split(' ')[0] if nom else '' }}</span></div></div>
-    <button data-nav="accueil" class="actif"><svg class="i"><use href="#i-accueil"/></svg>Aujourd'hui</button>
-    <button data-nav="valider"><svg class="i"><use href="#i-tache"/></svg>À valider<span class="badge" hidden data-badge-valider></span></button>
+    <button data-nav="accueil" class="actif"><svg class="i"><use href="#i-accueil"/></svg>Accueil</button>
     <button data-nav="creer"><svg class="i"><use href="#i-plus"/></svg>Créer</button>
-    <button data-nav="calendrier"><svg class="i"><use href="#i-calendrier"/></svg>Calendrier</button>
+    <button data-nav="actu"><svg class="i"><use href="#i-cloche"/></svg>Actu</button>
+    <button data-nav="posts"><svg class="i"><use href="#i-tache"/></svg>Mes posts<span class="badge" hidden data-badge-valider></span></button>
     <button data-nav="banque"><svg class="i"><use href="#i-photo"/></svg>Médias<span class="badge" hidden data-badge></span></button>
-    <button data-nav="historique"><svg class="i"><use href="#i-dossier"/></svg>Historique</button>
     <a class="lien-menu" href="{{ base }}/live"><svg class="i"><use href="#i-live"/></svg>Live TikTok</a>
     <button data-nav="reglages"><svg class="i"><use href="#i-reglages"/></svg>Réglages</button>
   </nav>
@@ -293,17 +300,17 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <!-- ACCUEIL -->
     <section class="vue vu" id="v-accueil">
       <div class="tete"><div><h1>Bonjour {{ nom.split(' ')[0] if nom else '' }}</h1><p class="sous" id="acc-date"></p></div>
-        <button class="rond" id="ouvre-plus" aria-label="Plus d'options"><svg class="i"><use href="#i-points"/></svg></button></div>
+        <button class="rond" id="ouvre-plus" aria-label="Plus d'options" title="Plus : live, photos manquantes, réglages"><svg class="i"><use href="#i-points"/></svg></button></div>
       <!-- Studio v3 (23/11/2026) : coller un lien, le Studio devine l'outil -->
       <div class="carte colle">
         <div class="ligne-champ"><input id="colle" type="url" inputmode="url" placeholder="Colle un lien : clip, post, profil…" autocomplete="off" autocapitalize="off" aria-label="Lien à publier">
           <button class="btn" id="colle-btn" type="button"><svg class="i"><use href="#i-lien"/></svg>Coller</button></div>
         <div class="devine" id="devine" hidden><p id="devine-txt"></p><div class="puces" id="devine-outils" style="margin:0"></div></div>
       </div>
-      <div class="bloc-t"><h2>À valider</h2><button class="lien" data-voir="valider">Tout voir</button></div>
+      <div class="bloc-t"><h2>À valider</h2><button class="lien" data-voir="valider">Mes posts</button></div>
       <div class="rail" id="rail-valider"><div class="vide">Chargement…</div></div>
       <div id="acc-erreurs"></div>
-      <div class="bloc-t"><h2>Part aujourd'hui</h2><button class="lien" data-voir="calendrier">Calendrier</button></div>
+      <div class="bloc-t"><h2>Part aujourd'hui</h2><button class="lien" data-voir="calendrier">Programmés</button></div>
       <div class="carte" id="acc-auj"><div class="vide">Chargement…</div></div>
       <div class="bloc-t"><h2>Idées du jour</h2><button class="lien" data-voir="suggestions">Tout voir</button></div>
       <div class="carte" id="acc-idees"><div class="vide">Chargement…</div></div>
@@ -319,8 +326,9 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     </section>
 
     <section class="vue" id="v-liste">
-      <button class="retour" data-nav="accueil"><svg class="i"><use href="#i-gauche"/></svg>Accueil</button>
-      <h1 id="liste-titre">Projets</h1>
+      <h1>Mes posts</h1>
+      <div class="puces onglets-v" id="ong-posts"></div>
+      <h2 id="liste-titre" hidden>Projets</h2>
       <p class="sous" id="liste-sous"></p>
       <div class="puces" id="filtres"></div>
       <div class="liste" id="projets"><div class="vide">Chargement…</div></div>
@@ -334,16 +342,17 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     </section>
 
     <section class="vue" id="v-rappels">
-      <button class="retour" data-nav="accueil"><svg class="i"><use href="#i-gauche"/></svg>Accueil</button>
-      <h1>Rappels</h1>
+      <button class="retour" data-nav="banque"><svg class="i"><use href="#i-gauche"/></svg>Médias</button>
+      <h1>Photos manquantes</h1>
       <p class="sous">Les artistes qui n'ont pas encore de belle photo : touche pour en chercher.</p>
       <div id="alertes"><div class="vide">Chargement…</div></div>
     </section>
 
     <!-- CHRONIQUES (09/12/2026) : toutes les chroniques, recherche, tri, filtres -->
     <section class="vue" id="v-chroniques">
-      <button class="retour" data-nav="accueil"><svg class="i"><use href="#i-gauche"/></svg>Accueil</button>
-      <h1>Chroniques</h1>
+      <h1>Actu</h1>
+      <div class="puces onglets-v"><button class="puce" data-voir="veille">Nouvelles</button><button class="puce on" data-voir="chroniques">Chroniques</button></div>
+      <p class="sous">Les analyses écrites par le Chroniqueur : chercher, trier, publier.</p>
       <input class="ch-cherche" id="ch-cherche" type="search" placeholder="Chercher un artiste, un mot du titre…" autocomplete="off">
       <div class="ch-barre"><div class="vl-filtres" id="ch-filtres"></div>
         <select id="ch-tri"><option value="recent">Plus récentes</option><option value="ancien">Plus anciennes</option><option value="artiste">Artiste A → Z</option><option value="genre">Par genre</option></select></div>
@@ -352,17 +361,18 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
 
     <!-- VEILLE (09/12/2026) : ce qui se passe autour des artistes et les analyses du Chroniqueur -->
     <section class="vue" id="v-veille">
-      <button class="retour" data-nav="accueil"><svg class="i"><use href="#i-gauche"/></svg>Accueil</button>
-      <h1>Veille</h1>
-      <p class="sous">Ce qui se passe autour des artistes, repéré toutes les 2 h.</p>
+      <h1>Actu</h1>
+      <div class="puces onglets-v"><button class="puce on" data-voir="veille">Nouvelles</button><button class="puce" data-voir="chroniques">Chroniques</button></div>
+      <p class="sous">Ce qui se passe autour des artistes, repéré toutes les 2 heures. « Écrire la chronique » en fait une analyse prête à publier.</p>
       <div class="vl-filtres" id="veille-filtres"></div>
       <div id="veille"><div class="vide">Chargement…</div></div>
     </section>
 
     <!-- CALENDRIER (Studio v3, 23/11/2026) : posts automatiques et posts du Studio, d'hier à J+7 -->
     <section class="vue" id="v-calendrier">
-      <h1>Calendrier</h1>
-      <p class="sous">Tout ce qui part : classements, Histoire vraie, Cauri Monde et tes posts du Studio. Heures en GMT.</p>
+      <h1>Mes posts</h1>
+      <div class="puces onglets-v"><button class="puce" data-voir="valider">À valider</button><button class="puce on" data-voir="calendrier">Programmés</button><button class="puce" data-voir="historique">Tout</button></div>
+      <p class="sous">Tout ce qui part, les posts automatiques comme les tiens. Heures de Lomé.</p>
       <div class="puces" id="cal-jours"></div>
       <div class="carte" id="cal-liste"><div class="vide">Chargement…</div></div>
     </section>
@@ -370,19 +380,19 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <!-- CRÉER -->
     <section class="vue" id="v-creer">
       <h1>Créer</h1>
-      <p class="sous">Choisis ce que tu veux publier. Chaque outil te guide étape par étape. Astuce : colle simplement un lien sur « Aujourd'hui ».</p>
+      <p class="sous">Choisis ce que tu veux publier. Chaque outil te guide étape par étape. Le plus simple : colle un lien sur l'Accueil, le Studio choisit l'outil pour toi.</p>
       <div class="outils" id="outils"></div>
       <div class="carte">
-        <button class="plus" id="plus-outil" aria-expanded="false"><span>Créer mon propre outil</span><svg class="i"><use href="#i-bas"/></svg></button>
+        <button class="plus" id="plus-outil" aria-expanded="false"><span>Créer un raccourci (un outil déjà réglé)</span><svg class="i"><use href="#i-bas"/></svg></button>
         <div id="constructeur" hidden style="margin-top:14px">
-          <p class="msg" style="margin:0 0 12px">Une recette = un outil de départ, ses étapes et un réglage par défaut. Elle apparaît ensuite dans tes outils.</p>
+          <p class="msg" style="margin:0 0 12px">Un raccourci = un outil de départ déjà réglé (étapes, artiste). Il apparaît ensuite dans « Mes raccourcis ».</p>
           <label class="champ">Nom de l'outil<input id="co-nom" placeholder="Ex. : N°1 de la semaine en paroles"></label>
-          <label class="champ">Outil de départ<select id="co-base"><option value="paroles">Vidéo paroles</option><option value="clip">Vidéo de clip</option><option value="annonce">Annonce</option><option value="vedette">Mettre en valeur</option></select></label>
-          <div class="champ" style="margin-bottom:6px">Étapes · touche une brique pour l'ajouter</div>
+          <label class="champ">Outil de départ<select id="co-base"><option value="paroles">Vidéo paroles</option><option value="clip">Vidéo de clip</option><option value="annonce">Actu en images</option><option value="vedette">Visuel d'artiste</option></select></label>
+          <div class="champ" style="margin-bottom:6px">Étapes · touche une étape pour l'ajouter</div>
           <div class="puces" id="co-briques"></div>
           <div id="co-etapes"></div>
           <label class="champ">Artiste par défaut (facultatif)<input id="co-artiste" placeholder="Ex. : Didi B"></label>
-          <button class="btn large" id="co-enregistrer">Enregistrer l'outil</button>
+          <button class="btn large" id="co-enregistrer">Enregistrer le raccourci</button>
           <p class="msg" id="co-msg"></p>
         </div>
       </div>
@@ -470,7 +480,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <!-- OUTIL : CAURI RACONTE (13/11/2026) -->
     <section class="vue" id="v-raconte">
       <button class="retour" data-nav="creer"><svg class="i"><use href="#i-gauche"/></svg>Créer</button>
-      <h1>Cauri raconte</h1>
+      <h1>Documentaire</h1>
       <div class="etapes" id="ra-etapes"><span></span></div>
       <div data-etape="1">
         <p class="sous">Un documentaire de 3 à 5 minutes sur un artiste : ses images de toutes les époques, ses projets en musique, ses mythes et ses contrats, de vrais chiffres. Tu relis le texte avant la fabrication.</p>
@@ -488,7 +498,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <!-- OUTIL : ANNONCE -->
     <section class="vue" id="v-annonce">
       <button class="retour" data-nav="creer"><svg class="i"><use href="#i-gauche"/></svg>Créer</button>
-      <h1>Annonce</h1>
+      <h1>Actu en images</h1>
       <div class="etapes" id="an-etapes"><span></span><span></span></div>
       <div data-etape="1">
         <p class="sous">Les images : la première devient la couverture Cauri.</p>
@@ -517,7 +527,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <!-- OUTIL : METTRE EN VALEUR -->
     <section class="vue" id="v-vedette">
       <button class="retour" data-nav="creer"><svg class="i"><use href="#i-gauche"/></svg>Créer</button>
-      <h1>Mettre en valeur</h1>
+      <h1>Visuel d'artiste</h1>
       <div class="etapes" id="ve-etapes"><span></span><span></span><span></span></div>
       <div data-etape="1">
         <p class="sous">Quel artiste ?</p>
@@ -622,7 +632,8 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <section class="vue" id="v-banque">
       <h1>Médias</h1>
       <p class="sous">Tes photos, vidéos et sons, rangés en dossiers. Récupère-les depuis un lien ou ton téléphone, télécharge-les quand tu veux.</p>
-      <div class="onglets" role="tablist"><button class="on" data-onglet="dossiers">Dossiers</button><button data-onglet="ajouter">Trier des photos</button><button data-onglet="trier">À trier <span data-badge-tri></span></button></div>
+      <div class="onglets" role="tablist"><button class="on" data-onglet="dossiers">Dossiers</button><button data-onglet="ajouter">Ajouter des photos</button><button data-onglet="trier">À trier <span data-badge-tri></span></button></div>
+      <button class="lien" data-voir="rappels" style="margin:0 0 12px">Photos manquantes <span id="bq-nb-rappels"></span></button>
       <div data-panneau="ajouter" hidden>
         <div class="carte">
           <label class="champ">Artiste<input id="ba-cherche" placeholder="Chercher un artiste suivi…" autocomplete="off"></label>
@@ -688,6 +699,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
         <p class="msg" id="rg-notif-msg"></p></div>
       <div class="carte" id="reg-notif"><h2>Notifications</h2><p class="msg" id="reg-notif-txt" style="margin:0 0 10px">…</p>
         <button class="btn" id="reg-notif-btn" hidden>Activer sur ce téléphone</button></div>
+      <div class="carte"><h2>Visite guidée</h2><p class="msg" style="margin:0 0 10px">Le tour du Studio en 5 étapes, comme la première fois.</p><button class="btn second" id="rg-tuto">Revoir la visite</button></div>
       <div class="carte"><h2>Installer l'appli</h2><p class="msg" style="margin:0">iPhone : Safari, Partager, « Sur l'écran d'accueil ». Android : Chrome, menu ⋮, « Installer l'application ».</p></div>
       <button class="btn second" id="rg-sortie">Se déconnecter</button>
     </section>
@@ -695,24 +707,21 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
 </div>
 
 <nav class="barre-bas" aria-label="Navigation">
-  <button data-nav="accueil" class="actif"><svg class="i"><use href="#i-accueil"/></svg>Aujourd'hui</button>
-  <button data-nav="valider"><svg class="i"><use href="#i-tache"/></svg>À valider<span class="badge" hidden data-badge-valider></span></button>
+  <button data-nav="accueil" class="actif"><svg class="i"><use href="#i-accueil"/></svg>Accueil</button>
+  <button data-nav="posts"><svg class="i"><use href="#i-tache"/></svg>Mes posts<span class="badge" hidden data-badge-valider></span></button>
   <button data-nav="creer" class="central" aria-label="Créer"><span class="o"><svg class="i"><use href="#i-plus"/></svg></span></button>
-  <button data-nav="calendrier"><svg class="i"><use href="#i-calendrier"/></svg>Calendrier</button>
+  <button data-nav="actu"><svg class="i"><use href="#i-cloche"/></svg>Actu</button>
   <button data-nav="banque"><svg class="i"><use href="#i-photo"/></svg>Médias<span class="badge" hidden data-badge></span></button>
 </nav>
 
 <!-- menu « Plus » (Studio v3) -->
 <div class="feuille menu-plus" id="menu-plus" role="dialog" aria-modal="true" aria-label="Plus d'options" hidden>
   <h2>Plus</h2>
-  <button class="choix" data-plus="historique"><span class="pastille"><svg class="i"><use href="#i-dossier"/></svg></span><span><b>Historique</b><small>Tous tes projets, publiés ou en échec</small></span></button>
   <a class="choix" href="{{ base }}/live" style="text-decoration:none;color:inherit"><span class="pastille"><svg class="i"><use href="#i-live"/></svg></span><span><b>Live TikTok</b><small>La régie de la Nuit Cauri Charts</small></span></a>
-  <button class="choix" data-plus="chroniques"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Chroniques</b><small>Toutes les analyses : chercher, trier, publier</small></span></button>
-  <button class="choix" data-plus="veille"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Veille</b><small>L'actu des artistes et les analyses du Chroniqueur</small></span></button>
-  <button class="choix" data-plus="rappels"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Rappels</b><small>Artistes sans belle photo <span id="plus-nb-rappels"></span></small></span></button>
-  <button class="choix" data-plus="outil"><span class="pastille"><svg class="i"><use href="#i-plus"/></svg></span><span><b>Créer mon propre outil</b><small>Une recette réutilisable</small></span></button>
+  <button class="choix" data-plus="rappels"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Photos manquantes</b><small>Les artistes qui n'ont pas encore de belle photo <span id="plus-nb-rappels"></span></small></span></button>
+  <button class="choix" data-plus="tuto"><span class="pastille"><svg class="i"><use href="#i-idee"/></svg></span><span><b>Revoir la visite guidée</b><small>Le tour du Studio en 5 étapes</small></span></button>
   <button class="choix" data-plus="reglages"><span class="pastille"><svg class="i"><use href="#i-reglages"/></svg></span><span><b>Réglages</b><small>Empreinte, notifications, installation</small></span></button>
-  <a class="choix" href="{{ base }}?classique=1" style="text-decoration:none;color:inherit"><span class="pastille"><svg class="i"><use href="#i-video"/></svg></span><span><b>Ancien Studio</b><small>La première version, au cas où</small></span></a>
+  <a class="choix" href="{{ base }}?classique=1" style="text-decoration:none;color:inherit"><span class="pastille"><svg class="i"><use href="#i-video"/></svg></span><span><b>Version d'avant</b><small>L'ancienne présentation du Studio, au cas où</small></span></a>
   <button class="btn second large" id="plus-fermer">Fermer</button>
 </div>
 
@@ -728,7 +737,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <p class="msg err" id="tt-erreur" hidden></p>
     <div id="tt-champs">
       <label class="champ">Qui peut voir cette vidéo ?<select id="tt-vis"><option value="">Choisir…</option></select></label>
-      <p class="msg" style="margin:-8px 0 12px">Tant que TikTok n'a pas validé notre application, seul « Moi uniquement » passe par elle ; les autres choix passent par Buffer.</p>
+      <p class="msg" style="margin:-8px 0 12px">Tant que TikTok n'a pas validé notre application, seul « Moi uniquement » part en direct ; les autres choix partent par notre outil de secours, sans rien changer pour toi.</p>
       <button class="bascule" id="tt-com" role="switch" aria-checked="false" style="margin-bottom:10px"><i></i><span><b>Autoriser les commentaires</b></span></button>
       <button class="bascule" id="tt-duo" role="switch" aria-checked="false" style="margin-bottom:10px"><i></i><span><b>Autoriser les duos</b></span></button>
       <button class="bascule" id="tt-col" role="switch" aria-checked="false" style="margin-bottom:10px"><i></i><span><b>Autoriser les collages (Stitch)</b></span></button>
@@ -806,8 +815,9 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register(BASE + '/sw.j
 
 // ---------------- navigation
 let vue = 'accueil';
-const NAV = {liste: 'accueil', suggestions: 'accueil', rappels: 'accueil', accueil: 'accueil', creer: 'creer', clip: 'creer', paroles: 'creer', raconte: 'creer', annonce: 'creer', vedette: 'creer', montage: 'creer', collage: 'creer', projet: 'valider', banque: 'banque', reglages: 'reglages', calendrier: 'calendrier'};
-const navDe = nom => nom === 'liste' ? (filtre === 'À faire' ? 'valider' : 'historique') : NAV[nom];
+// Refonte 09/12/2026 : 5 entrées, Accueil · Créer · Actu · Mes posts · Médias
+const NAV = {liste: 'posts', suggestions: 'accueil', rappels: 'banque', accueil: 'accueil', creer: 'creer', clip: 'creer', paroles: 'creer', raconte: 'creer', annonce: 'creer', vedette: 'creer', montage: 'creer', collage: 'creer', projet: 'posts', banque: 'banque', reglages: 'reglages', calendrier: 'posts', veille: 'actu', chroniques: 'actu'};
+const navDe = nom => NAV[nom];
 // 10/11/2026 : le geste « retour » du téléphone revient à l'écran précédent du Studio ; sur l'accueil, il faut le refaire
 // pour quitter (« Refais le geste pour quitter »)
 function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.m); toast.m = setTimeout(() => el.hidden = true, ms || 2200); }
@@ -822,6 +832,8 @@ function montre(nom, sansHistorique) {
 }
 // « À valider » et « Historique » sont la même liste, filtrée (Studio v3)
 function va(nom) {
+  if (nom === 'posts') nom = 'valider';
+  if (nom === 'actu') nom = 'veille';
   if (nom === 'valider' || nom === 'historique') { filtre = nom === 'valider' ? 'À faire' : 'Tous'; montre('liste'); liste(); return; }
   if (nom === 'suggestions') { montre('suggestions'); idees(); return; }
   if (nom === 'rappels') { montre('rappels'); alertes(); return; }
@@ -844,11 +856,11 @@ function nomProjet(j) {
   const p = j.params || {};
   if (p.type === 'chronique') return [`${p.artiste || 'Artiste'} · ${p.titre || p.info || ''}`, 'Chronique'];
   if (p.type === 'paroles') return [`${p.titre || 'Vidéo paroles'}${p.artistes ? ' · ' + p.artistes : ''}`, 'Vidéo paroles'];
-  if (p.type === 'raconte') return [`${p.artiste || 'Artiste'}${p.recit && p.recit.titre ? ' · ' + [p.recit.titre.haut, p.recit.titre.bas].join(' ').toLowerCase() : ''}`, 'Cauri raconte'];
+  if (p.type === 'raconte') return [`${p.artiste || 'Artiste'}${p.recit && p.recit.titre ? ' · ' + [p.recit.titre.haut, p.recit.titre.bas].join(' ').toLowerCase() : ''}`, 'Documentaire'];
   if (p.type === 'montage') return [`Montage · ${(p.elements || []).length} plan(s)${p.duree_finale ? ' · ' + p.duree_finale + ' s' : ''}`, 'Montage'];
   if (p.type === 'photos' && p.collage) return [`Collage${p.artiste_nom ? ' · ' + p.artiste_nom : ''}`, 'Collage'];
   if (p.type === 'photos') return [p.accroche || `${p.artiste_nom || 'Photos'} · ${(p.photos || []).length} photo(s)`, 'Post photo'];
-  if (p.type === 'vedette') return [`${p.artiste_nom || 'Artiste'}${p.textes && p.textes.titre ? ' · ' + p.textes.titre : ''}`, 'Mise en valeur'];
+  if (p.type === 'vedette') return [`${p.artiste_nom || 'Artiste'}${p.textes && p.textes.titre ? ' · ' + p.textes.titre : ''}`, 'Visuel d\'artiste'];
   return [p.accroche || (j.lien || '').replace(/^https?:\/\/(www\.)?/, '').slice(0, 48) || 'Vidéo', 'Vidéo de clip'];
 }
 
@@ -878,7 +890,7 @@ async function accueil() {
   get('/calendrier').then(d => { const auj = jourISO(new Date()), maint = new Date(d.maintenant), l = (d.posts || []).filter(p => p.jour === auj);
     $('#acc-auj').innerHTML = l.length ? l.map(p => ligneHeure(p, maint)).join('') : '<div class="vide">Rien de programmé aujourd\'hui.</div>'; }).catch(() => { $('#acc-auj').innerHTML = '<div class="vide">Calendrier indisponible.</div>'; });
   get('/idees').then(d => { idees_ = (d && d.idees) || []; nb('suggestions', idees_.length); ideesAccueil(); }).catch(() => {});
-  get('/alertes').then(d => { alertes_ = (d && d.alertes) || []; nb('rappels', alertes_.length); $('#plus-nb-rappels').textContent = alertes_.length ? '(' + alertes_.length + ')' : ''; }).catch(() => {});
+  get('/alertes').then(d => { alertes_ = (d && d.alertes) || []; nb('rappels', alertes_.length); $('#plus-nb-rappels').textContent = alertes_.length ? '(' + alertes_.length + ')' : ''; $('#bq-nb-rappels').textContent = alertes_.length ? '(' + alertes_.length + ')' : ''; }).catch(() => {});
   etatNotif();
 }
 function ideesAccueil() {
@@ -912,7 +924,7 @@ function devine(lien) {
   if (/youtube\.com|youtu\.be|tiktok\.com|instagram\.com\/(reel|reels|tv)\/|facebook\.com\/.+\/videos\/|fb\.watch/.test(u)) return ['clip', 'Une vidéo : je coupe le meilleur passage et je l\'habille.'];
   return ['clip', 'Je ne reconnais pas ce site : on essaie en vidéo de clip.'];
 }
-const OUTILS_LIEN = {clip: 'Vidéo de clip', photo: 'Photo + titre', profil: 'Banque photos', paroles: 'Vidéo paroles', annonce: 'Annonce'};
+const OUTILS_LIEN = {clip: 'Vidéo de clip', photo: 'Photo + titre', profil: 'Banque photos', paroles: 'Vidéo paroles', annonce: 'Actu en images'};
 function proposeLien(lien) {
   lien = (lien || '').trim(); const m = lien.match(/https?:\/\/\S+/); if (!m) { $('#devine').hidden = true; return; }
   lien = m[0]; $('#colle').value = lien;
@@ -939,6 +951,7 @@ const fermePlus = () => { $('#menu-plus').hidden = true; $('#voile').hidden = tr
 $('#ouvre-plus').onclick = () => { vibre(); $('#menu-plus').hidden = false; $('#voile').hidden = false; $('#voile').onclick = fermePlus; };
 $('#plus-fermer').onclick = fermePlus;
 $$('[data-plus]').forEach(b => b.onclick = () => { vibre(); fermePlus(); const c = b.dataset.plus;
+  if (c === 'tuto') { visite(0); return; }
   if (c === 'outil') { montre('creer'); setTimeout(() => { if ($('#constructeur').hidden) $('#plus-outil').click(); $('#plus-outil').scrollIntoView({behavior: 'smooth'}); }, 100); }
   else va(c); });
 $$('[data-case]').forEach(b => b.onclick = () => { vibre(); const c = b.dataset.case;
@@ -948,8 +961,12 @@ async function liste() {
   const titres = {'À faire': ['À valider', 'Ce qui attend ta validation ou ta publication (7 derniers jours).'], 'En cours': ['En cours', 'En fabrication : tu peux fermer l\'appli, ils t\'attendront ici.'],
     'Tous': ['Historique', 'Tous tes projets, les plus récents d\'abord.'], 'Publiés': ['Historique', 'Les projets publiés.'], 'Échecs': ['Historique', 'Les projets en échec ou annulés.']};
   $('#liste-titre').textContent = titres[filtre][0]; $('#liste-sous').textContent = titres[filtre][1];
+  const ong = filtre === 'À faire' ? 'valider' : 'historique';
+  $('#ong-posts').innerHTML = [['valider', 'À valider'], ['calendrier', 'Programmés'], ['historique', 'Tout']].map(([k, t]) => `<button class="puce${k === ong ? ' on' : ''}" data-voir="${k}">${t}</button>`).join('');
+  $$('#ong-posts .puce').forEach(b => b.onclick = () => { vibre(); va(b.dataset.voir); });
   if (!jobs.length) { try { jobs = (await get('/historique')).jobs || []; } catch (e) {} }
-  $('#filtres').innerHTML = ['Tous', 'En cours', 'À faire', 'Publiés', 'Échecs'].map(f => `<button class="puce${f === filtre ? ' on' : ''}" data-f="${f}">${f}</button>`).join('');
+  $('#filtres').hidden = filtre === 'À faire';
+  $('#filtres').innerHTML = ['Tous', 'En cours', 'Publiés', 'Échecs'].map(f => `<button class="puce${f === filtre ? ' on' : ''}" data-f="${f}">${f === 'Tous' ? 'Sans filtre' : f}</button>`).join('');
   $$('#filtres .puce').forEach(b => b.onclick = () => { filtre = b.dataset.f; liste(); });
   const l = jobs.filter(garde);
   $('#projets').innerHTML = l.length ? l.map(j => { const [n, o] = nomProjet(j), e = etat(j.statut);
@@ -1029,27 +1046,56 @@ async function idees() {
     try { const j = await post('/idees/fabriquer', {cle: l[+b.dataset.idee].cle, droits: true}); ouvreProjet(j.id); } catch (e) { b.disabled = false; b.textContent = e.message.slice(0, 30); } });
 }
 
+
+// ---------------- VISITE GUIDÉE (refonte 09/12/2026) : 5 étapes la première fois, à revoir depuis Réglages ou « Plus »
+const VISITE = [
+  ['Bienvenue dans le Studio', 'Ici tu fabriques et tu publies les posts de Cauri Charts. Cinq endroits seulement, on les voit ensemble.', 'accueil'],
+  ['Accueil : colle un lien', 'Le plus simple : colle un lien (clip, post Instagram, profil). Le Studio devine quoi en faire et te guide.', 'accueil'],
+  ['Créer', 'Tous les outils, rangés en Vidéo, Image et En direct. Chacun montre un exemple de ce qu\'il fabrique.', 'creer'],
+  ['Actu', 'Ce qui se passe autour des artistes, et les chroniques prêtes à publier sur le site et les réseaux.', 'actu'],
+  ['Mes posts et Médias', 'Mes posts : ce qui attend ta validation, ce qui est programmé, tout ce qui est parti. Médias : les photos et vidéos des artistes.', 'posts']];
+function visite(i) {
+  $$('.montre-moi').forEach(x => x.classList.remove('montre-moi'));
+  $$('.visite, .voile-visite').forEach(x => x.remove()); document.body.classList.remove('en-visite');
+  try { localStorage.setItem('vu_tuto', '1'); } catch (e) {}
+  if (i >= VISITE.length) return;
+  document.body.classList.add('en-visite');
+  const [t, p, cible] = VISITE[i];
+  const voile = document.createElement('div'); voile.className = 'voile-visite'; document.body.appendChild(voile);
+  (cible === 'posts' ? ['posts', 'banque'] : [cible]).forEach(c => $$(`.barre-bas [data-nav="${c}"], .menu [data-nav="${c}"]`).forEach(b => b.classList.add('montre-moi')));
+  if (i === 1) { const c = $('.carte.colle'); if (vue === 'accueil' && c) c.classList.add('montre-moi'); }
+  const d = document.createElement('div'); d.className = 'visite'; d.setAttribute('role', 'dialog');
+  d.innerHTML = `<button class="croix" aria-label="Fermer la visite">×</button><div class="n">Étape ${i + 1} sur ${VISITE.length}</div><h2>${esc(t)}</h2><p>${esc(p)}</p>
+    <div class="bas"><button class="passer">${i ? 'Précédent' : 'Passer'}</button><button class="btn">${i === VISITE.length - 1 ? 'C\'est parti' : 'Suivant'}</button></div>`;
+  document.body.appendChild(d);
+  voile.onclick = d.querySelector('.croix').onclick = () => visite(VISITE.length);
+  d.querySelector('.btn').onclick = () => { vibre(); visite(i + 1); };
+  d.querySelector('.passer').onclick = () => { vibre(); visite(i ? i - 1 : VISITE.length); };
+}
+$('#rg-tuto').onclick = () => { montre('accueil'); visite(0); };
+try { if (!localStorage.getItem('vu_tuto')) setTimeout(() => { if (vue === 'accueil') visite(0); }, 900); } catch (e) {}
+
 // ---------------- CRÉER
 const OUTILS = [
-  {id: 'clip', nom: 'Vidéo de clip', l: 'V', fond: '#EDE4FF', encre: '#5B21B6', d: 'Un lien : le meilleur passage, habillé aux couleurs Cauri.'},
-  {id: 'raconte', nom: 'Cauri raconte', l: 'R', fond: '#EDE9FE', encre: '#4C1D95', d: 'La mascotte raconte un artiste : voix, clips officiels, vrais chiffres.'},
-  {id: 'paroles', nom: 'Vidéo paroles', l: 'P', fond: '#FFEDD5', encre: '#9A3412', d: 'Un son et une photo : les mots s\'allument au rythme de la voix.'},
-  {id: 'annonce', nom: 'Annonce', l: 'A', fond: '#E0F4FE', encre: '#075985', d: 'Une actu chaude en carrousel, avec la couverture Cauri.'},
-  {id: 'vedette', nom: 'Mettre en valeur', l: 'M', fond: '#DCFCE7', encre: '#166534', d: 'Les plus belles photos d\'un artiste, sur nos modèles de visuels.'},
-  {id: 'montage', nom: 'Montage', l: 'M', fond: '#E0E7FF', encre: '#3730A3', d: 'Photos et vidéos bout à bout, avec une chanson. Comme CapCut.'},
-  {id: 'collage', nom: 'Collage', l: 'C', fond: '#FCE7F3', encre: '#9D174D', d: 'Plusieurs photos en une seule image.'},
-  {id: 'photo', nom: 'Photo + titre', l: 'T', fond: '#FEF3C7', encre: '#92400E', d: 'Un post, une photo, un titre fort : le format qui fait le plus de vues.'},
-  {id: 'live', nom: 'Live TikTok', l: 'L', fond: '#FEE2E2', encre: '#991B1B', d: 'La régie du live : classement, clips, commentaires.'}];
+  {id: 'clip', nom: 'Vidéo de clip', l: 'V', fond: '#EDE4FF', encre: '#5B21B6', d: 'Un lien : le meilleur passage, habillé aux couleurs Cauri.', ex: 'Ex. : colle un clip YouTube, reçois 30 s prêtes pour TikTok'},
+  {id: 'raconte', nom: 'Documentaire', l: 'D', fond: '#EDE9FE', encre: '#4C1D95', d: 'Cauri raconte un artiste en 3 à 5 min : voix, clips officiels, vrais chiffres.', ex: 'Ex. : « Burna Boy, de Port Harcourt aux Grammys »'},
+  {id: 'paroles', nom: 'Vidéo paroles', l: 'P', fond: '#FFEDD5', encre: '#9A3412', d: 'Un son et une photo : les mots s\'allument au rythme de la voix.', ex: 'Ex. : le refrain du n°1 avec ses paroles à l\'écran'},
+  {id: 'annonce', nom: 'Actu en images', l: 'A', fond: '#E0F4FE', encre: '#075985', d: 'Une actu chaude en plusieurs images à faire défiler, avec la couverture Cauri.', ex: 'Ex. : « Nouvel album annoncé » en 4 images'},
+  {id: 'vedette', nom: 'Visuel d\'artiste', l: 'V', fond: '#DCFCE7', encre: '#166534', d: 'Les plus belles photos d\'un artiste, sur nos modèles de visuels.', ex: 'Ex. : une affiche de Didi B pour son anniversaire'},
+  {id: 'montage', nom: 'Montage', l: 'M', fond: '#E0E7FF', encre: '#3730A3', d: 'Photos et vidéos bout à bout, avec une chanson. Comme CapCut.', ex: 'Ex. : 6 photos d\'un concert sur le son du moment'},
+  {id: 'collage', nom: 'Collage', l: 'C', fond: '#FCE7F3', encre: '#9D174D', d: 'Plusieurs photos en une seule image.', ex: 'Ex. : 4 looks d\'une artiste côte à côte'},
+  {id: 'photo', nom: 'Photo + titre', l: 'T', fond: '#FEF3C7', encre: '#92400E', d: 'Un post, une photo, un titre fort : le format qui fait le plus de vues.', ex: 'Ex. : colle un post Instagram, choisis la photo, écris le titre'},
+  {id: 'live', nom: 'Live TikTok', l: 'L', fond: '#FEE2E2', encre: '#991B1B', d: 'La régie du live : classement, clips, commentaires.', ex: 'Ex. : la Nuit Cauri Charts en direct'}];
 // Studio v3 (23/11/2026) : outils rangés par ce qu'on publie
 const GROUPES = [['Vidéo', ['montage', 'clip', 'paroles', 'raconte']], ['Image', ['photo', 'collage', 'annonce', 'vedette']], ['En direct', ['live']]];
 const BRIQUES = ['Un titre du classement', 'Son du clip', 'Paroles', 'Photo de la banque', 'Couleurs du pays', 'Accroche IA', 'Version muette', 'Publier après validation'];
 let briques = ['Son du clip', 'Paroles', 'Photo de la banque', 'Publier après validation'];
 async function creer() {
   let maison = []; try { maison = (await get('/outils')).outils || []; } catch (e) {}
-  const carte = (o, attr) => `<button class="outil" ${attr}><span class="pastille" style="background:${o.fond};color:${o.encre}">${esc(o.l)}</span><b>${esc(o.nom)}</b><small>${esc(o.d)}</small></button>`;
+  const carte = (o, attr) => `<button class="outil" ${attr}><span class="pastille" style="background:${o.fond};color:${o.encre}">${esc(o.l)}</span><b>${esc(o.nom)}</b><small>${esc(o.d)}</small>${o.ex ? `<small class="ex">${esc(o.ex)}</small>` : ''}</button>`;
   $('#outils').style.display = 'block';
   $('#outils').innerHTML = GROUPES.map(([g, ids]) => `<div class="groupe-o">${g}</div><div class="outils" style="margin-bottom:18px">${ids.map(id => carte(OUTILS.find(o => o.id === id), `data-outil="${id}"`)).join('')}</div>`).join('')
-    + (maison.length ? `<div class="groupe-o">Mes recettes</div><div class="outils">` + maison.map(m => carte({nom: m.nom, l: '★', fond: '#12121F', encre: '#fff',
+    + (maison.length ? `<div class="groupe-o">Mes raccourcis</div><div class="outils">` + maison.map(m => carte({nom: m.nom, l: '★', fond: '#12121F', encre: '#fff',
     d: (m.etapes || []).join(' · ') || 'Ton outil'}, `data-outil="${esc(m.base)}" data-maison="${m.id}" data-reglages="${esc(JSON.stringify(m.reglages || {}))}"`)).join('') + '</div>' : '');
   $$('[data-outil]').forEach(b => b.onclick = () => { vibre(); const r = b.dataset.reglages ? JSON.parse(b.dataset.reglages) : {}; ouvreOutil(b.dataset.outil, r); });
   dessineBriques();
@@ -1063,7 +1109,7 @@ function dessineBriques() {
 replie($('#plus-outil'), $('#constructeur'));
 $('#co-enregistrer').onclick = async () => {
   try { await post('/outils', {nom: $('#co-nom').value, base: $('#co-base').value, etapes: briques, reglages: $('#co-artiste').value ? {artistes: $('#co-artiste').value} : {}});
-    msg('#co-msg', 'Outil enregistré : il est dans tes outils.', true); $('#co-nom').value = ''; creer(); } catch (e) { msg('#co-msg', e.message, false); }
+    msg('#co-msg', 'Raccourci enregistré : il est dans « Mes raccourcis ».', true); $('#co-nom').value = ''; creer(); } catch (e) { msg('#co-msg', e.message, false); }
 };
 function ouvreOutil(id, reglages) {
   if (id === 'live') { location.href = BASE + '/live'; return; }
@@ -1952,6 +1998,7 @@ $('#co2-creer').onclick = async () => {
 let dernierRetour = 0;
 history.replaceState({vue: 'racine'}, '', ''); history.pushState({vue: 'accueil'}, '', '');
 window.addEventListener('popstate', ev => {
+  if ($('.visite')) visite(VISITE.length);
   const st = ev.state || {};
   if (!$('#feuille').hidden) { $('#fe-annuler').click(); history.pushState({vue: vue, id: pj.id}, '', ''); return; }   // ferme d'abord la feuille
   if (st.vue === 'racine') {
