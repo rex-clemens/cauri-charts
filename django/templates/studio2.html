@@ -38,6 +38,7 @@ main { flex: 1; min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 110px; max-wi
 .bilan .pt { flex: 0 0 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff }
 .bilan .ok .pt { background: #16A34A } .bilan .ko .pt { background: #DC2626 } .bilan .at .pt { background: #A3A3B5 }
 .bilan small { display: block; color: var(--faible) } .bilan .ko small { color: #B91C1C }
+.heure[data-job] { cursor: pointer } .jour-t { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--violet-fonce); margin: 14px 0 6px }
 .heure .refus { display: block; color: #B91C1C; font-size: 12px; margin-top: 2px }
 .apercu-btn { margin: 0 0 12px } .tel-onglets { display: flex; gap: 6px; justify-content: center; margin: 0 0 10px }
 .tel { width: 270px; max-width: 100%; margin: 0 auto 14px; border: 9px solid #111; border-radius: 36px; overflow: hidden; background: #fff; color: #111; font-size: 12.5px; line-height: 1.35; box-shadow: 0 12px 30px rgba(0,0,0,.18) }
@@ -747,6 +748,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
   <h2 id="fe-titre">Publier</h2>
   <div id="fe-apercu"></div>
   <div class="champ" style="margin-bottom:6px">Sur quels réseaux · touche pour retirer</div>
+  <div id="fe-quand-zone"></div>
   <div class="puces" id="fe-reseaux"><button class="puce on" data-r="instagram">Instagram</button><button class="puce on" data-r="facebook">Facebook</button><button class="puce on" data-r="tiktok">TikTok</button><button class="puce on" data-r="telegram">Telegram</button></div>
   <!-- TikTok (exigé par TikTok avant toute publication par son API, 25/10/2026 ; remis dans le Studio v2 le 10/11) -->
   <div id="fe-tiktok" class="carte" hidden style="margin:0 0 14px">
@@ -892,8 +894,8 @@ const tuile = j => { const [n, o] = nomProjet(j), e = etat(j.statut), im = j.vig
   return `<button class="tuile" data-pj="${j.id}"><span class="im" style="background-image:url('${esc(im)}')"></span><span class="tx"><b>${esc(n)}</b><small style="color:var(--faible);font-size:12px">${esc(o)}</small><br><span class="etat e-${e[1]}">${esc(e[0])}</span></span></button>`; };
 const ligneHeure = (p, maint) => { const passe = p.due && new Date(p.due) < maint;
   const e = p.etat === 'parti' ? ['Parti · ' + p.reseaux.length, 'parti'] : p.etat === 'annule' ? ['Annulé', 'autre'] : [passe ? 'En retard ?' : 'Programmé', passe ? 'valider' : 'prog'];
-  return `<div class="heure${p.etat === 'parti' ? ' passe' : ''}"><span class="h">${esc(p.heure || '—')}</span><span class="im" style="background-image:url('${esc(p.image)}')"></span>
-    <span style="min-width:0"><b>${esc(p.titre)}</b><small>${esc(p.famille)}${p.video ? ' · vidéo' : ''}${p.reseaux.length ? ' · ' + esc(p.reseaux.map(x => NOMS_R[x] || x).join(', ')) : ''}</small>${(p.refus || []).map(x => `<span class="refus">✕ ${esc(NOMS_R[x.reseau] || x.reseau)} : ${esc(x.raison)}</span>`).join('')}</span><span class="etat e-${e[1]}">${esc(e[0])}</span></div>`; };
+  return `<div class="heure${p.etat === 'parti' ? ' passe' : ''}"${p.job ? ` data-job="${+p.job}"` : ''}><span class="h">${esc(p.heure || '—')}</span><span class="im" style="background-image:url('${esc(p.image)}')"></span>
+    <span style="min-width:0"><b>${esc(p.titre)}</b><small>${esc(p.famille)}${p.video ? ' · vidéo' : ''}${(p.reseaux.length ? p.reseaux : p.attendus || []).length ? ' · ' + esc((p.reseaux.length ? p.reseaux : p.attendus).map(x => NOMS_R[x] || x).join(', ')) : ''}</small>${(p.refus || []).map(x => `<span class="refus">✕ ${esc(NOMS_R[x.reseau] || x.reseau)} : ${esc(x.raison)}</span>`).join('')}</span><span class="etat e-${e[1]}">${esc(e[0])}</span></div>`; };
 const jourISO = d => d.toISOString().slice(0, 10);
 async function accueil() {
   $('#acc-date').textContent = new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
@@ -905,7 +907,8 @@ async function accueil() {
   $('#acc-erreurs').innerHTML = err.map(j => `<button class="alerte" data-pj="${j.id}" style="border-color:#FECACA;background:#FEF2F2;color:#991B1B"><svg class="i"><use href="#i-cloche"/></svg><span><b>Échec : ${esc(nomProjet(j)[0])}</b><small>${esc((j.erreur || '').slice(0, 90))}</small></span><em>Voir</em></button>`).join('');
   $$('#rail-valider [data-pj], #acc-erreurs [data-pj]').forEach(b => b.onclick = () => { vibre(); ouvreProjet(+b.dataset.pj); });
   get('/calendrier').then(d => { const auj = jourISO(new Date()), maint = new Date(d.maintenant), l = (d.posts || []).filter(p => p.jour === auj);
-    $('#acc-auj').innerHTML = l.length ? l.map(p => ligneHeure(p, maint)).join('') : '<div class="vide">Rien de programmé aujourd\'hui.</div>'; }).catch(() => { $('#acc-auj').innerHTML = '<div class="vide">Calendrier indisponible.</div>'; });
+    $('#acc-auj').innerHTML = l.length ? l.map(p => ligneHeure(p, maint)).join('') : '<div class="vide">Rien de programmé aujourd\'hui.</div>';
+    $$('#acc-auj [data-job]').forEach(b => b.onclick = () => { vibre(); ouvreProjet(+b.dataset.job); }); }).catch(() => { $('#acc-auj').innerHTML = '<div class="vide">Calendrier indisponible.</div>'; });
   get('/idees').then(d => { idees_ = (d && d.idees) || []; nb('suggestions', idees_.length); ideesAccueil(); }).catch(() => {});
   get('/alertes').then(d => { alertes_ = (d && d.alertes) || []; nb('rappels', alertes_.length); $('#plus-nb-rappels').textContent = alertes_.length ? '(' + alertes_.length + ')' : ''; $('#bq-nb-rappels').textContent = alertes_.length ? '(' + alertes_.length + ')' : ''; }).catch(() => {});
   etatNotif();
@@ -924,13 +927,16 @@ async function calendrier() {
   let d; try { d = await get('/calendrier'); } catch (e) { $('#cal-liste').innerHTML = '<div class="vide">Calendrier indisponible.</div>'; return; }
   const maint = new Date(d.maintenant), auj = jourISO(new Date()), jours = [...new Set((d.posts || []).map(p => p.jour))].sort();
   if (!jours.includes(auj)) jours.push(auj), jours.sort();
-  calJour = calJour && jours.includes(calJour) ? calJour : auj;
+  calJour = calJour === 'semaine' || (calJour && jours.includes(calJour)) ? calJour : auj;
   const nomJ = j => { const dt = new Date(j + 'T12:00:00Z'), diff = Math.round((new Date(j) - new Date(auj)) / 864e5);
     return diff === 0 ? 'Aujourd\'hui' : diff === 1 ? 'Demain' : diff === -1 ? 'Hier' : dt.toLocaleDateString('fr-FR', {weekday: 'short', day: 'numeric'}); };
-  $('#cal-jours').innerHTML = jours.map(j => `<button class="puce${j === calJour ? ' on' : ''}" data-j="${j}">${esc(nomJ(j))} <small>(${(d.posts || []).filter(p => p.jour === j).length})</small></button>`).join('');
+  $('#cal-jours').innerHTML = `<button class="puce${calJour === 'semaine' ? ' on' : ''}" data-j="semaine">Toute la semaine</button>` + jours.map(j => `<button class="puce${j === calJour ? ' on' : ''}" data-j="${j}">${esc(nomJ(j))} <small>(${(d.posts || []).filter(p => p.jour === j).length})</small></button>`).join('');
   $$('#cal-jours .puce').forEach(b => b.onclick = () => { vibre(); calJour = b.dataset.j; calendrier(); });
-  const l = (d.posts || []).filter(p => p.jour === calJour);
-  $('#cal-liste').innerHTML = l.length ? l.map(p => ligneHeure(p, maint)).join('') : '<div class="vide">Rien ce jour-là.</div>';
+  if (calJour === 'semaine') $('#cal-liste').innerHTML = jours.filter(j => j >= auj).map(j => { const l = (d.posts || []).filter(p => p.jour === j);
+      return `<div class="jour-t">${esc(nomJ(j))}</div>` + (l.length ? l.map(p => ligneHeure(p, maint)).join('') : '<div class="vide" style="padding:8px 0">Rien</div>'); }).join('');
+  else { const l = (d.posts || []).filter(p => p.jour === calJour);
+    $('#cal-liste').innerHTML = l.length ? l.map(p => ligneHeure(p, maint)).join('') : '<div class="vide">Rien ce jour-là.</div>'; }
+  $$('#cal-liste [data-job]').forEach(b => b.onclick = () => { vibre(); ouvreProjet(+b.dataset.job); });
 }
 
 // ---------------- COLLER UN LIEN : le Studio devine l'outil (Studio v3)
@@ -1375,7 +1381,7 @@ function bilanHTML(envoi) {
     ...(envoi.attente || []).map(x => `<div class="l at"><span class="pt">…</span><span><b>${esc(NOMS_R[x] || x)}</b><small>Pas confirmé par le réseau : vérifie dans l'appli</small></span></div>`)];
   return `<div class="carte"><h2>Où c'est parti</h2>${quand ? `<p class="msg" style="margin:-4px 0 10px">Envoyé le ${esc(quand)}</p>` : ''}<div class="bilan">${l.join('')}</div></div>`;
 }
-const resumeEnvoi = k => (k.recus || []).length ? 'Parti sur ' + k.recus.map(x => NOMS_R[x] || x).join(', ') + ((k.refus || []).length ? '. Refusé : ' + k.refus.join(' · ') : '.') : 'Rien n\'est parti.';
+const resumeEnvoi = k => k.programme ? 'Programmé pour ' + dateFr(k.programme) + '. Tu peux changer l\'heure ou annuler ici.' : (k.recus || []).length ? 'Parti sur ' + k.recus.map(x => NOMS_R[x] || x).join(', ') + ((k.refus || []).length ? '. Refusé : ' + k.refus.join(' · ') : '.') : 'Rien n\'est parti.';
 // aperçu : images (une ou plusieurs), vidéo éventuelle, légende ; trois onglets Instagram / TikTok / Facebook
 function coupe(t, n) { t = (t || '').trim(); return t.length > n ? [t.slice(0, n).replace(/\s+\S*$/, ''), true] : [t, false]; }
 function apercuTel(d, res) {
@@ -1405,6 +1411,40 @@ function apercuBouton(conteneur, donnees) {
     if (def && cpt) def.onscroll = () => { cpt.textContent = (Math.round(def.scrollLeft / def.clientWidth) + 1) + '/' + def.children.length; }; };
   btn.onclick = () => { vibre(); zone.hidden = !zone.hidden; btn.textContent = zone.hidden ? 'Voir comme sur le téléphone' : 'Cacher l\'aperçu'; if (!zone.hidden) dessine(); };
 }
+
+// ---------------- QUAND ? (refonte étape 3, 09/12/2026) : maintenant, ce soir, demain, ou jour et heure au choix (heure de Lomé = GMT)
+const dateFr = iso => new Date(iso).toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
+function quandHTML(id) {
+  return `<div class="champ" style="margin-bottom:6px">Quand ?</div><div class="puces" id="${id}"><button type="button" class="puce on" data-q="">Maintenant</button>`
+    + `<button type="button" class="puce" data-q="soir">Ce soir 19 h</button><button type="button" class="puce" data-q="demain">Demain midi</button><button type="button" class="puce" data-q="choisir">Choisir le jour…</button></div>`
+    + `<input type="datetime-local" id="${id}-dt" hidden style="margin:0 0 12px;width:100%;padding:10px;border-radius:12px;border:1px solid var(--trait2)">`;
+}
+function quandBranche(id) {
+  $$('#' + id + ' .puce').forEach(b => b.onclick = () => { vibre(); $$('#' + id + ' .puce').forEach(x => x.classList.toggle('on', x === b)); $('#' + id + '-dt').hidden = b.dataset.q !== 'choisir'; });
+}
+function quandValeur(id) {   // '' = maintenant ; sinon l'heure en ISO ; lève une erreur lisible
+  const q = ($('#' + id + ' .puce.on') || {dataset: {}}).dataset.q || '', d = new Date();
+  if (!q) return '';
+  if (q === 'soir') { d.setUTCHours(19, 0, 0, 0); if (d - Date.now() < 10 * 6e4) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString(); }
+  if (q === 'demain') { d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(12, 0, 0, 0); return d.toISOString(); }
+  const v = $('#' + id + '-dt').value; if (!v) throw new Error('Choisis le jour et l\'heure.');
+  const x = new Date(v); if (x - Date.now() < 6 * 6e4) throw new Error('Choisis une heure à venir (au moins dans 6 minutes).');
+  if (x - Date.now() > 30 * 864e5) throw new Error('Au plus 30 jours à l\'avance.');
+  return x.toISOString();
+}
+// carte « Programmé » dans un projet : changer l'heure, annuler
+function carteProgramme(j) {
+  const pr = (j.params || {}).programme; if (!pr) return;
+  $('#pj-corps').insertAdjacentHTML('afterbegin', `<div class="carte" id="pg-carte"><h2>Programmé</h2><p class="msg" style="margin:-4px 0 12px">Part le <b>${esc(dateFr(pr.quand))}</b> (heure de ton téléphone), sur ${esc(((pr.corps || {}).reseaux || []).map(x => NOMS_R[x] || x).join(', ') || 'tous les réseaux choisis')}.</p>
+    <div id="pg-change" hidden>${quandHTML('pg-quand')}<button class="btn" id="pg-ok" type="button">Enregistrer la nouvelle heure</button></div>
+    <div class="puces" style="margin:10px 0 0"><button class="puce" id="pg-deplacer" type="button">Changer l'heure</button><button class="puce" id="pg-annuler" type="button">Annuler la programmation</button></div>
+    <p class="msg" id="pg-msg"></p></div>`);
+  quandBranche('pg-quand'); $$('#pg-quand .puce')[0].remove(); $$('#pg-quand .puce')[0].classList.add('on');
+  $('#pg-deplacer').onclick = () => { vibre(); $('#pg-change').hidden = !$('#pg-change').hidden; };
+  $('#pg-ok').onclick = async () => { try { const r = await post('/job/' + j.id + '/programmation', {quand: quandValeur('pg-quand')}); toast('Nouvelle heure : ' + dateFr(r.programme)); ouvreProjet(j.id); } catch (e) { msg('#pg-msg', e.message, false); } };
+  $('#pg-annuler').onclick = async () => { if (!confirm('Annuler la programmation ? Le projet reste prêt, rien ne part.')) return;
+    try { await post('/job/' + j.id + '/programmation', {quand: null}); toast('Programmation annulée'); ouvreProjet(j.id); } catch (e) { msg('#pg-msg', e.message, false); } };
+}
 let APERCU = null;   // données de l'aperçu pour la feuille « Publier » (mises juste avant demandeReseaux)
 
 // ---------------- feuille de publication (réseaux + façon de publier)
@@ -1419,6 +1459,7 @@ function demandeReseaux(titre, choix, defaut, video) {
   return new Promise(ok => {
     $('#fe-titre').textContent = titre;
     const ap = APERCU; APERCU = null;
+    $('#fe-quand-zone').innerHTML = ap ? quandHTML('fe-quand') : ''; if (ap) quandBranche('fe-quand');
     if (ap) apercuBouton($('#fe-apercu'), () => ap); else $('#fe-apercu').innerHTML = '';
     let memo = null; try { memo = JSON.parse(localStorage.getItem('studio-reseaux') || 'null'); } catch (e) {}   // derniers réseaux choisis (v3)
     const d = defaut || (Array.isArray(memo) && memo.length ? memo : ['instagram', 'facebook', 'tiktok', 'telegram']);
@@ -1430,8 +1471,9 @@ function demandeReseaux(titre, choix, defaut, video) {
     $$('#fe-choix [data-c]').forEach(b => b.onclick = () => { const r = $$('#fe-reseaux .puce.on').map(x => x.dataset.r);
       if (!r.length) { b.querySelector('small').textContent = 'Choisis au moins un réseau.'; return; }
       let tiktok = null; try { tiktok = reglagesTiktok(/notif|muette/.test(b.dataset.c)); } catch (e) { b.querySelector('small').textContent = e.message; return; }
+      let quand = ''; try { quand = ap ? quandValeur('fe-quand') : ''; } catch (e) { b.querySelector('small').textContent = e.message; return; }
       try { localStorage.setItem('studio-reseaux', JSON.stringify(r)); } catch (e) {}
-      vibre(); ferme({choix: b.dataset.c, reseaux: r, tiktok}); });
+      vibre(); ferme({choix: b.dataset.c, reseaux: r, tiktok, quand}); });
     $('#fe-annuler').onclick = $('#voile').onclick = () => ferme(null);
     $('#voile').hidden = $('#feuille').hidden = false;
   });
@@ -1469,6 +1511,7 @@ async function ouvreProjet(id, sansHistorique, auto) {   // auto : relecture tou
   if (ecran.dataset.vue !== vue_ecran) { ecran.innerHTML = vue_ecran; ecran.dataset.vue = vue_ecran; }   // la vidéo ou l'image ne se recharge plus pour rien
   if (p.type === 'chronique') projetChronique(j); else if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
   if (p.envoi) $('#pj-corps').insertAdjacentHTML('afterbegin', bilanHTML(p.envoi));
+  carteProgramme(j);
   if (j.video && ['pret', 'envoye'].includes(j.statut)) {   // 06/12/2026 : publier soi-même quand Buffer bloque
     bouton('Télécharger la vidéo', () => telechargeVideo(j.video, nom));
     const leg = p.legende_fr || p.legende || '';
@@ -1564,8 +1607,9 @@ function projetChronique(j) {
   if ((j.affiches || []).length) {
     $('#pj-corps').insertAdjacentHTML('beforeend', `<div class="carte"><h2>Publier sur les réseaux</h2>
       <p class="msg"><small>Les affiches cochées partent ensemble, à faire défiler, dans l'ordre affiché.${p.reseaux_post ? '<br><b>Déjà publiée sur les réseaux.</b>' : ''}</small></p><div id="ch-apercu"></div>
-      <div class="puces" id="ch-res">${[['instagram', 'Instagram', 1], ['facebook', 'Facebook', 1], ['tiktok', 'TikTok', 1], ['telegram', 'Telegram', 0]].map(([k, t, on]) => `<button class="puce${on ? ' on' : ''}" data-r="${k}">${t}</button>`).join('')}</div></div>`);
+      <div class="puces" id="ch-res" style="margin-bottom:12px">${[['instagram', 'Instagram', 1], ['facebook', 'Facebook', 1], ['tiktok', 'TikTok', 1], ['telegram', 'Telegram', 0]].map(([k, t, on]) => `<button class="puce${on ? ' on' : ''}" data-r="${k}">${t}</button>`).join('')}</div></div>`);
     $$('#ch-res .puce').forEach(b => b.onclick = () => { vibre(); b.classList.toggle('on'); });
+    $('#ch-res').insertAdjacentHTML('afterend', quandHTML('ch-quand')); quandBranche('ch-quand');
     apercuBouton($('#ch-apercu'), () => ({images: $$('[data-afc]').filter(x => x.checked).map(x => x.closest('figure').querySelector('img').src),
       legende: ($('#ch-legende') || {}).value || p.legende || ''}));
     $$('[data-afc]').forEach(x => x.onchange = () => x.closest('figure').classList.toggle('off', !x.checked));
@@ -1573,8 +1617,9 @@ function projetChronique(j) {
       const affiches = $$('[data-afc]').filter(x => x.checked).map(x => x.dataset.afc), reseaux = $$('#ch-res .puce.on').map(b => b.dataset.r);
       if (!affiches.length) return msg('#pj-msg', 'Coche au moins une affiche.', false);
       if (!reseaux.length) return msg('#pj-msg', 'Choisis au moins un réseau.', false);
-      try { const r = await post('/job/' + id + '/reseaux', {affiches, reseaux, legende: ($('#ch-legende') || {}).value || p.legende || '', forcer});
-        msg('#pj-msg', resumeEnvoi(r), !r.refus.length); setTimeout(() => ouvreProjet(id), 1500); }
+      let quand = ''; try { quand = quandValeur('ch-quand'); } catch (e) { return msg('#pj-msg', e.message, false); }
+      try { const r = await post('/job/' + id + '/reseaux', {affiches, reseaux, legende: ($('#ch-legende') || {}).value || p.legende || '', forcer, quand});
+        msg('#pj-msg', resumeEnvoi(r), !(r.refus || []).length); setTimeout(() => ouvreProjet(id), 1500); }
       catch (e) { if (/déjà partie/.test(e.message) && confirm(e.message + '\n\nRepublier quand même ?')) return envoie(true); msg('#pj-msg', e.message, false); } };
     bouton('Publier sur les réseaux', () => envoie(false), true);
   }
@@ -1628,7 +1673,7 @@ function projetClip(j) {
       const ig = $('#cp-ig').value.trim(), tt = $('#cp-tt').value.trim();
       if (p.artiste && ((ig && ig !== $('#cp-ig').dataset.avant) || (tt && tt !== $('#cp-tt').dataset.avant))) await post('/artiste-profil', {nom: p.artiste, instagram: ig, tiktok: tt});
       const k = await post('/job/' + j.id + '/envoyer', {accroche: $('#cp-accroche').value, legende_fr: $('#cp-fr').value, legende_en: $('#cp-en').value, credit: $('#cp-credit').value,
-        artiste: p.artiste || '', notifier: c.choix === 'notif', reseaux: c.reseaux, forcer: !!forcer, legende_mode: choisie('#cp-mode').m || 'complete', tiktok: c.tiktok});
+        artiste: p.artiste || '', notifier: c.choix === 'notif', reseaux: c.reseaux, forcer: !!forcer, legende_mode: choisie('#cp-mode').m || 'complete', tiktok: c.tiktok, quand: c.quand});
       msg('#pj-msg', resumeEnvoi(k), !(k.refus || []).length);
       setTimeout(() => ouvreProjet(j.id), 1500);
     };
@@ -1654,9 +1699,9 @@ function projetParoles(j) {
       {id: 'avec', titre: 'Avec le son', sous: 'La vidéo et sa chanson, publiée dans 2 minutes.', icone: 'envoi'},
       {id: 'muette', titre: 'Muette : j\'ajoute le son officiel', sous: 'Notification Instagram / TikTok : choisis le son dans leur bibliothèque, au même passage.', icone: 'musique'}], null, true);
     if (!c) return;
-    const k = await post('/job/' + id + '/envoyer', {son: c.choix, reseaux: c.reseaux, forcer: !!forcer, tiktok: c.tiktok, accroche: `${p.titre} · ${p.artistes}`,
+    const k = await post('/job/' + id + '/envoyer', {son: c.choix, reseaux: c.reseaux, forcer: !!forcer, tiktok: c.tiktok, quand: c.quand, accroche: `${p.titre} · ${p.artistes}`,
       legende_fr: legP});
-    msg('#pj-msg', resumeEnvoi(k) + (c.choix === 'muette' ? ' Ouvre la notification d\'Instagram ou de TikTok pour ajouter le son.' : ''), !(k.refus || []).length);
+    msg('#pj-msg', resumeEnvoi(k) + (c.choix === 'muette' && !k.programme ? ' Ouvre la notification d\'Instagram ou de TikTok pour ajouter le son.' : ''), !(k.refus || []).length);
     setTimeout(() => ouvreProjet(id), 1500);
   });
 }

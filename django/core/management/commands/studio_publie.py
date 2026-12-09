@@ -29,7 +29,8 @@ class Command(BaseCommand):
             if o["job"]:
                 jobs = db.all("SELECT * FROM studio_jobs WHERE id = ? AND statut = 'pret'", [o["job"]])
             else:
-                jobs = db.all("SELECT * FROM studio_jobs WHERE statut = 'pret' AND video IS NOT NULL ORDER BY id")
+                jobs = db.all("SELECT * FROM studio_jobs WHERE statut = 'pret' AND video IS NOT NULL "
+                              "AND params NOT LIKE ? ORDER BY id", ['%"programme": {%'])   # programmés : le réveil les envoie
 
             if not jobs:
                 out("Aucun job prêt à publier.")

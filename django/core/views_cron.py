@@ -63,6 +63,11 @@ def monde(request):
             storage.menage_disque()   # images des actualités et des posts : 15 jours, puis effacées
         except Exception:  # noqa: BLE001
             pass
+        try:   # 09/12/2026 : les posts du Studio programmés pour plus tard partent à leur heure
+            from core import studio
+            studio.envoie_programmes()
+        except Exception:  # noqa: BLE001
+            pass
         try:   # le vendredi soir, le classement part tout seul même si GitHub oublie sa tâche planifiée
             _publication_vendredi()
         except Exception:  # noqa: BLE001 — le guet de Cauri Monde continue quoi qu'il arrive

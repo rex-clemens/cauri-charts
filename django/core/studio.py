@@ -536,6 +536,105 @@ def _refus_texte(envoi: dict) -> list:
     return [f"{RESEAUX_NOMS.get(x['reseau'], x['reseau'])} : {x['raison']}" for x in envoi["refus"]]
 
 
+# ---------------- publier plus tard (refonte étape 3, 09/12/2026)
+# Le post choisi pour plus tard est gardé dans le projet (params["programme"] : heure, réglages de l'envoi) ; le réveil
+# de 10 min (/cron/monde?q=flash) l'envoie à son heure par le même chemin qu'un envoi immédiat (Meta en direct, etc.).
+def _quand(c: dict):
+    """L'heure demandée ; None = maintenant. Une heure illisible, passée ou trop proche lève ValueError (jamais envoyée tout de suite)."""
+    q = str(c.get("quand") or "").strip()
+    if not q:
+        return None
+    try:
+        d = datetime.fromisoformat(q.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("heure illisible : choisis-la de nouveau") from None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    if d <= datetime.now(timezone.utc) + timedelta(minutes=4):
+        raise ValueError("choisis une heure à venir (au moins dans 5 minutes)")
+    return d
+
+
+def _programme(j: dict, p: dict, c: dict, genre: str, quand) -> object:
+    if quand > datetime.now(timezone.utc) + timedelta(days=30):
+        return _json({"erreur": "on programme au plus 30 jours à l'avance"}, 400)
+    corps = {k: v for k, v in c.items() if k != "quand"}
+    p["programme"] = {"quand": quand.isoformat(), "corps": corps, "genre": genre}
+    db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False)}, "id = :id", {"id": j["id"]})
+    return _json({"ok": True, "programme": quand.isoformat()})
+
+
+def programmation(request, chemin, ident):
+    """POST {"quand": iso} : changer l'heure ; POST {"quand": null} : annuler la programmation (le projet reste prêt)."""
+    _verifie(chemin)
+    if request.method != "POST" or not _utilisateur(request):
+        return _json({"erreur": "connexion requise"}, 401)
+    j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
+    if not j:
+        raise Http404
+    p = j["params"] if isinstance(j["params"], dict) else json.loads(j["params"] or "{}")
+    pr = p.get("programme")
+    if not pr:
+        return _json({"erreur": "ce projet n'est pas programmé (il est peut-être déjà parti)"}, 409)
+    c = _corps(request)
+    deja = _json({"erreur": "trop tard : l'envoi vient de partir"}, 409)
+    if c.get("quand"):
+        try:
+            quand = _quand(c)
+        except ValueError as exc:
+            return _json({"erreur": str(exc)}, 400)
+        if quand > datetime.now(timezone.utc) + timedelta(days=30):
+            return _json({"erreur": "on programme au plus 30 jours à l'avance"}, 400)
+        pr["quand"] = quand.isoformat()
+    else:
+        p.pop("programme", None)
+    n = db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False)}, "id = :id AND params LIKE :m",
+                  {"id": j["id"], "m": '%"programme": {%'})
+    if not n:
+        return deja
+    return _json({"ok": True, "programme": pr["quand"]} if c.get("quand") else {"ok": True})
+
+
+def envoie_programmes(limite: int = 2) -> list:
+    """Appelée toutes les 10 min par le réveil : envoie les projets arrivés à leur heure (5 au plus par passage)."""
+    maintenant = datetime.now(timezone.utc)
+    faits = []
+    for j in db.all("SELECT * FROM studio_jobs WHERE params LIKE ? ORDER BY id LIMIT 100", ['%"programme": {%']):
+        p = j["params"] if isinstance(j["params"], dict) else json.loads(j["params"] or "{}")
+        pr = p.get("programme") or {}
+        try:
+            quand = datetime.fromisoformat(pr["quand"])
+        except (KeyError, ValueError):
+            continue
+        if quand > maintenant + timedelta(minutes=5):
+            continue
+        # d'abord retirer la programmation, seulement si personne ne l'a fait entre-temps : jamais deux envois
+        p.pop("programme", None)
+        if not db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False)}, "id = :id AND params LIKE :m",
+                         {"id": j["id"], "m": '%"programme": {%'}):
+            continue
+        try:
+            if pr.get("genre") == "chronique":
+                rep = chronique_reseaux(None, None, j["id"], pr.get("corps") or {})
+            else:
+                rep = _envoyer(None, j["id"], pr.get("corps") or {})
+            d = json.loads(rep.content)
+        except Exception as exc:  # noqa: BLE001
+            d = {"erreur": str(exc)[:300]}
+        if d.get("erreur"):
+            j2 = db.one("SELECT * FROM studio_jobs WHERE id = ?", [j["id"]])
+            p2 = j2["params"] if isinstance(j2["params"], dict) else json.loads(j2["params"] or "{}")
+            p2["envoi"] = d.get("envoi") or {"le": maintenant.isoformat(), "recus": [], "attente": [],
+                                             "refus": [{"reseau": "tous", "raison": _raison(d["erreur"])}]}
+            db.update("studio_jobs", {"params": json.dumps(p2, ensure_ascii=False)}, "id = :id", {"id": j["id"]})
+            from core.services.platforms import log_write
+            log_write("studio", "warning", f"Studio : envoi programmé de la tâche {j['id']} refusé : {d['erreur'][:200]}")
+        faits.append(f"{j['id']} {'refusé' if d.get('erreur') else 'envoyé'}")
+        if len(faits) >= limite:
+            break
+    return faits
+
+
 def calendrier(request, chemin):
     """Studio v3 (23/11/2026) : tout ce qui part, automatique ou fait dans le Studio, d'hier à J+7, avec l'heure,
     l'image et l'état (programmé / parti, d'après le journal des envois)."""
@@ -567,7 +666,22 @@ def calendrier(request, chemin):
                     "image": f"{base}/media/social/{r['image_square']}" if r.get("image_square") else "",
                     "video": bool(r.get("video")), "etat": "parti" if reseaux else ("annule" if r["status"] in ("rejected", "cancelled") else "programme"),
                     "reseaux": reseaux, "notifier": bool(f.get("notifier")),
-                    "refus": [x for x in (f.get("envoi") or {}).get("refus", []) if x.get("reseau") not in reseaux]})
+                    "refus": [x for x in (f.get("envoi") or {}).get("refus", []) if x.get("reseau") not in reseaux],
+                    "job": f.get("studio_job")})
+    for j in db.all("SELECT * FROM studio_jobs WHERE params LIKE ? ORDER BY id DESC LIMIT 100", ['%"programme": {%']):
+        pub = _job_public(j)
+        p = pub["params"]
+        pr = p.get("programme") or {}
+        q = str(pr.get("quand") or "")
+        if not q or not (debut <= q[:10] <= fin):
+            continue
+        aff = pub.get("affiches") or []
+        corps = pr.get("corps") or {}
+        titre = p.get("accroche") or corps.get("accroche") or (f"{p.get('artiste') or ''} · {p.get('titre') or ''}".strip(" ·")) or "Projet du Studio"
+        out.append({"id": None, "job": j["id"], "jour": q[:10], "heure": q[11:16], "due": q, "famille": "Studio, programmé",
+                    "studio": True, "titre": titre[:160], "image": pub.get("vignette") or (aff[0]["feed"] if aff else ""),
+                    "video": bool(pub.get("video")), "etat": "programme", "reseaux": [], "attendus": corps.get("reseaux") or [],
+                    "notifier": False, "refus": [], "programme": True})
     out.sort(key=lambda x: (x["jour"], x["heure"] or "99"))
     return _json({"posts": out, "maintenant": datetime.now(timezone.utc).isoformat()})
 
@@ -685,15 +799,15 @@ def envoyer(request, chemin, ident):
         return _json({"erreur": f"envoi impossible : {detail}"}, 500)
 
 
-def _envoyer(request, ident):
-    u = _utilisateur(request)
-    if not u or request.method != "POST":
+def _envoyer(request, ident, corps=None):
+    u = _utilisateur(request) if corps is None else True   # corps donné : envoi programmé, lancé par le réveil
+    if not u or (corps is None and request.method != "POST"):
         return _json({"erreur": "connexion requise"}, 401)
     j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
     if not j or j["statut"] not in ("pret", "envoye") or not j.get("video"):
         return _json({"erreur": "vidéo pas prête"}, 400)
     p = j["params"] if isinstance(j["params"], dict) else json.loads(j["params"] or "{}")
-    c = _corps(request)
+    c = corps if corps is not None else _corps(request)
     accroche = str(c.get("accroche") or p.get("accroche") or "").strip()
     fr = str(c.get("legende_fr") or p.get("legende_fr") or accroche).strip()
     en = str(c.get("legende_en") or p.get("legende_en") or "").strip()
@@ -728,6 +842,13 @@ def _envoyer(request, ident):
                                 "touche « Republier quand même ».", "deja_tiktok": True}, 409)
     if c.get("forcer"):
         deja_tiktok = False
+    try:
+        quand = _quand(c) if corps is None else None
+    except ValueError as exc:
+        return _json({"erreur": str(exc)}, 400)
+    if quand:   # refonte étape 3 : publier plus tard, le réveil de 10 min l'enverra
+        return _programme(j, p, c, "clip", quand)
+    p.pop("programme", None)   # envoi immédiat : une programmation en cours est remplacée (pas de second envoi)
     if tiktok_direct:   # TikTok part par sa propre API avec les réglages de l'écran ; Buffer ne s'en occupe plus
         reseaux = [r for r in (reseaux or ["instagram", "facebook", "tiktok", "telegram"]) if r != "tiktok"]
     # vidéo paroles (10/11/2026) : « son » = « avec » (la vidéo et sa chanson) ou « muette » (notification : le son
@@ -1882,22 +2003,23 @@ def chroniques(request, chemin):
     return _json({"chroniques": out})
 
 
-def chronique_reseaux(request, chemin, ident):
+def chronique_reseaux(request, chemin, ident, corps=None):
     """Publie la chronique sur les réseaux avec les affiches choisies (carrousel) : Instagram et Facebook en direct par
     l'API Meta (Buffer en secours), TikTok toujours par Buffer ; Telegram seulement s'il est coché."""
     from datetime import datetime, timedelta, timezone
-    _verifie(chemin)
-    if request.method != "POST":
-        return _json({"erreur": "méthode"}, 405)
-    if not _utilisateur(request):
-        return _json({"erreur": "connexion requise"}, 401)
+    if corps is None:
+        _verifie(chemin)
+        if request.method != "POST":
+            return _json({"erreur": "méthode"}, 405)
+        if not _utilisateur(request):
+            return _json({"erreur": "connexion requise"}, 401)
     j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
     if not j:
         return _json({"erreur": "projet introuvable"}, 404)
     p = json.loads(j["params"] or "{}")
     if p.get("type") != "chronique":
         return _json({"erreur": "ce projet n'est pas une chronique"}, 400)
-    c = _corps(request)
+    c = corps if corps is not None else _corps(request)
     if p.get("reseaux_post") and not c.get("forcer"):
         return _json({"erreur": "Cette chronique est déjà partie sur les réseaux. Touche « Republier quand même » si tu as supprimé l'ancien post.",
                       "deja": True}, 409)
@@ -1908,6 +2030,13 @@ def chronique_reseaux(request, chemin, ident):
     reseaux = [r for r in (c.get("reseaux") or []) if r in PLATEFORMES_POST]
     if not reseaux:
         return _json({"erreur": "coche au moins une plateforme"}, 400)
+    try:
+        quand = _quand(c) if corps is None else None
+    except ValueError as exc:
+        return _json({"erreur": str(exc)}, 400)
+    if quand:   # refonte étape 3 : publier plus tard
+        return _programme(j, p, c, "chronique", quand)
+    p.pop("programme", None)   # envoi immédiat : une programmation en cours est remplacée
     legende = str(c.get("legende") or p.get("legende") or "").strip()
     titre = str(p.get("titre") or p.get("info") or "Chronique")[:160]
     maintenant = datetime.now(timezone.utc)
