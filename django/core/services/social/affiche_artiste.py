@@ -4,6 +4,7 @@ de nos vraies données ; le fondateur touche celle qu'il veut et publie (légend
 Les affiches sont celles des chroniques (affiches.py), validées par le fondateur."""
 import io
 import random
+import re
 
 from core import db
 from core.services.platforms import log_write
@@ -28,6 +29,8 @@ def textes(artist_id: int, occasion: str = "record") -> dict:
         sous = "Toute l'équipe Cauri Charts lui souhaite un joyeux anniversaire"
     else:
         sous = tp.get("bas") or (f"« {titre_son} » cartonne" if titre_son else "Dans nos classements cette semaine")
+    # pas de guillemets « » : coupés en fin de ligne, le » se retrouvait seul en tête de la ligne suivante (09/12/2026)
+    sous = re.sub(r"«\s*(.+?)\s*»", r"\1", sous)
     v = {"artiste": nom, "titre": nom, "titre_court": nom[:90], "mots_forts": [nom] if nom else [],
          "etiquette": OCCASIONS[occasion][:24], "sous_titre": sous,
          "chiffre": tp.get("chiffre") or "", "chiffre_legende": "auditeurs Spotify par mois" if tp.get("chiffre") else "",
