@@ -239,24 +239,48 @@ def passe() -> dict:
             ligne = {**ligne, "importance": imp, "nb_sources": len(sources)}
         if ligne and not ligne["notifie"] and ligne["importance"] >= SEUIL_ALERTE and ligne["statut"] == "nouveau"                 and ligne["genre"] in SONNE_GENRES and ligne["id"] not in {x["id"] for x in sonne}:
             sonne.append(ligne)
+    reseaux = {}
+    try:   # comptes Instagram et TikTok des artistes (Bright Data, une lecture par jour) : pics de vues, bonds
+        # d'abonnés, annonces faites par l'artiste lui-même
+        from core.services import reseaux_artistes
+        reseaux = reseaux_artistes.cycle(liste)
+        sonne += [x for x in reseaux.pop("a_sonner", []) if x["id"] not in {y["id"] for y in sonne}]
+    except Exception as exc:  # noqa: BLE001 — la veille des réseaux ne bloque jamais la garde
+        log_write("veille", "warning", f"réseaux des artistes : {exc}")
     sonne = sorted(sonne, key=lambda x: -x["importance"])[:SONNE_MAX]
-    for ligne in sonne:
-        try:   # le téléphone (appli Studio), si un appareil y est abonné
-            from core.services import notif
-            notif.envoie(f"Veille · {ligne['artiste']}", f"{LIBELLES.get(ligne['genre'], '')} : {ligne['titre']}", etiquette=f"veille-{ligne['id']}")
-        except Exception as exc:  # noqa: BLE001 — une notification ratée ne bloque pas la garde
-            log_write("veille", "warning", f"notification : {exc}")
-        db.run("UPDATE veille_alertes SET notifie = TRUE WHERE id = ?", [ligne["id"]])
-    try:   # le Chroniqueur écrit, publie ce qui peut l'être, et prévient le fondateur dans le Studio (en fond)
-        from core.services import chroniqueur
-        chroniqueur.tables()
-        chroniqueur.automatique([x["id"] for x in sonne])
-    except Exception as exc:  # noqa: BLE001
-        log_write("veille", "warning", f"chroniqueur : {exc}")
+    sonner(sonne)
     resume = {"recherches": len(flux), "vides": sum(1 for x in flux if not x), "articles": len(articles),
-              "nouvelles_sources": nouvelles, "nouvelles_alertes": alertes, "notifiees": len(sonne)}
+              "nouvelles_sources": nouvelles, "nouvelles_alertes": alertes, "notifiees": len(sonne), **reseaux}
     log_write("veille", "info", json.dumps(resume))
     return resume
+
+
+def sonner(lignes: list) -> None:
+    """Alertes fortes : le Chroniqueur écrit, un projet « Chronique » arrive dans le Studio avec UNE notification qui
+    ouvre le projet (avant le 09/12, une 2e notification partait dès la détection : doublon)."""
+    for ligne in lignes:
+        db.run("UPDATE veille_alertes SET notifie = TRUE WHERE id = ?", [ligne["id"]])
+    try:
+        from core.services import chroniqueur
+        chroniqueur.tables()
+        chroniqueur.automatique([x["id"] for x in lignes])
+    except Exception as exc:  # noqa: BLE001
+        log_write("veille", "warning", f"chroniqueur : {exc}")
+
+
+def ajoute(a: dict, g: str, titre: str, source: dict, date=None, suffixe: str = "") -> dict | None:
+    """Une alerte venue d'ailleurs que Google Actualités (réseaux des artistes) ; rend la ligne si elle est nouvelle."""
+    tables()
+    jour = (date or datetime.now(timezone.utc)).date().isoformat()
+    cle = f"{a['id']}-{g}-{jour}{('-' + suffixe) if suffixe else ''}"[:120]
+    if db.value("SELECT id FROM veille_alertes WHERE cle = ?", [cle]):
+        return None
+    imp = note(g, 1, a.get("rang"))
+    db.run("""INSERT INTO veille_alertes (cle, artist_id, artiste, genre, titre, sources, nb_sources, importance, publie_le)
+              VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT (cle) DO NOTHING""",
+           [cle, a["id"], a["name"], g, titre[:500], json.dumps([source], ensure_ascii=False), imp,
+            date.replace(tzinfo=None) if date else None])
+    return db.one("SELECT * FROM veille_alertes WHERE cle = ?", [cle])
 
 
 def liste_admin(statut: str = "nouveau", jours: int = 7) -> list:
