@@ -508,3 +508,83 @@ def depuis_lockup(photo, lignes: list, fmt: str = "feed"):
     if n == "partage" and not artiste:
         n = "chiffre"
     return _format(AFFICHES[n](v, [im]).convert("RGB"), fmt)
+
+
+# ---------- liste des tops (09/12/2026 : style « Numéro », cadre vert, gros chiffres) ----------
+VERT = (0, 220, 130)
+
+
+def classement(lignes: list, titre: str, sous_titre: str, fmt: str = "feed") -> Image.Image:
+    """lignes : [{"position", "title", "artist_name", "image"}] (8 en 4:5, 10 en 9:16). Le n°1 en grand avec sa photo,
+    puis une ligne par titre : gros numéro vert, photo carrée, titre en capitales, artiste. En story, tout reste au-dessus
+    de l'interface d'Instagram (y ≤ 1400 sur 1920)."""
+    from core.services.social.pourtoi import FORMATS
+    w, h = FORMATS.get(fmt, FORMATS["feed"])
+    u = w / 1080
+    story = fmt == "story"
+    c = Image.new("RGB", (w, h), (12, 12, 14))
+    d = ImageDraw.Draw(c)
+    b = int(18 * u)
+    d.rectangle([0, 0, w - 1, h - 1], outline=VERT, width=b)
+    m = int(60 * u)
+    y = int((190 if story else 58) * u)
+    ft = ajuste(d, maj(titre), AN, int(96 * u), w - 2 * m - 300 * u)
+    d.text((m, y), maj(titre), font=ft, fill=BL)
+    logo(c, w - m, y + int(8 * u), int(62 * u), droite=True)
+    y += int(ft.size * 1.3)
+    fs = ajuste(d, sous_titre or "", SY, int(30 * u), w - 2 * m)
+    d.text((m, y), sous_titre or "", font=fs, fill=VERT)
+    y += int(fs.size * 1.6)
+    lignes = list(lignes)[:10 if story else 8]
+    if not lignes:
+        return c
+    # n°1 : bandeau photo
+    p1 = lignes[0]
+    hb = int((290 if story else 300) * u)
+    im = _photo(p1.get("image"))
+    if im is not None:
+        ph = ImageOps.fit(im, (w - 2 * m, hb), centering=(0.5, 0.25))
+        g = Image.new("L", ph.size)
+        gd = ImageDraw.Draw(g)
+        for x in range(ph.width):
+            gd.line([(x, 0), (x, ph.height)], fill=int(max(0, 1 - x / ph.width * 1.6) * 215))
+        ph.paste((0, 0, 0), mask=g)
+        c.paste(ph, (m, y))
+    else:
+        d.rectangle([m, y, w - m, y + hb], fill=(28, 28, 32))
+    d = ImageDraw.Draw(c)
+    fn = f(DG, int(hb * 0.95))
+    d.text((m + int(18 * u), y + hb - int(10 * u)), str(p1.get("position", 1)), font=fn, fill=VERT, anchor="ls",
+           stroke_width=int(5 * u), stroke_fill=NO)
+    xt = m + int(18 * u) + d.textlength(str(p1.get("position", 1)), font=fn) + int(26 * u)
+    zone = w - m - xt - int(20 * u)
+    f1, l1 = bloc(d, maj(p1.get("title")), AN, int(78 * u), zone, 2, int(36 * u))
+    fa = ajuste(d, p1.get("artist_name") or "", AB, int(34 * u), zone)
+    yt = y + hb - int(30 * u) - fa.size * 1.6 - len(l1) * f1.size * 1.15
+    for ligne in l1:
+        d.text((xt, yt), ligne, font=f1, fill=BL)
+        yt += f1.size * 1.15
+    d.text((xt, yt + int(14 * u)), p1.get("artist_name") or "", font=fa, fill=JA)
+    y += hb + int(18 * u)
+    # les suivants
+    bas = int((1400 if story else h / u - 70) * u)
+    reste = lignes[1:]
+    hl = int(min(104 * u, (bas - y) / max(1, len(reste))))
+    for r in reste:
+        fnum = f(AN, int(hl * 0.78))
+        d.text((m + int(70 * u), y + hl / 2), str(r.get("position", "")), font=fnum, fill=VERT, anchor="rm")
+        dd = int(hl * 0.78)
+        im = C._image(r.get("image"))   # petite vignette : pas d'agrandissement IA (lent)
+        im = im.convert("RGB") if im is not None else None
+        if im is not None:
+            c.paste(ImageOps.fit(im, (dd, dd), centering=(0.5, 0.3)), (m + int(90 * u), int(y + (hl - dd) / 2)))
+        x = m + int(90 * u) + dd + int(22 * u)
+        ftt = ajuste(d, maj(r.get("title")), AN, int(hl * 0.42), w - m - x)
+        d.text((x, y + hl * 0.1), maj(r.get("title")), font=ftt, fill=BL)
+        fa = ajuste(d, r.get("artist_name") or "", SY, int(hl * 0.27), w - m - x)
+        d.text((x, y + hl * 0.1 + ftt.size * 1.32), r.get("artist_name") or "", font=fa, fill=(175, 175, 185))
+        y += hl
+        d.line([(m, y - 1), (w - m, y - 1)], fill=(40, 40, 46), width=max(1, int(u)))
+    fsite = f(SY, int(26 * u))
+    d.text((w - m, h - int((440 if story else 40) * u)), "cauricharts.com", font=fsite, fill=(150, 150, 160), anchor="rs")
+    return c

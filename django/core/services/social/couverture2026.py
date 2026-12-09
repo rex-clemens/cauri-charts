@@ -941,6 +941,12 @@ def revelation(photo, reponse: str, faits: list, question: str = "", source: str
 def classement(lignes: list, titre: str, sous_titre: str, fmt: str = "feed", theme: str | None = None) -> Image.Image:
     """Liste du classement (style 2026) : dégradé violet profond, n°1 dans une pastille blanche, photos rondes.
     lignes : [{"position", "title", "artist_name", "image"}] (8 au plus en 4:5, 10 en 9:16)."""
+    if not theme and fmt in ("feed", "story"):   # 09/12/2026 : liste style « Numéro » (affiches.py), l'ancienne en secours
+        try:
+            from core.services.social import affiches
+            return affiches.classement(lignes, titre, sous_titre, fmt)
+        except Exception as exc:  # noqa: BLE001
+            log_write("social", "warning", f"affiche classement : {exc}")
     w, h = FORMATS.get(fmt, FORMATS["feed"])
     u = w / 1080
     vice = theme == "vice"
