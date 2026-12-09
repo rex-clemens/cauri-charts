@@ -701,12 +701,6 @@ def actu(photo, etiquette: str, titre: str, surligne: list | None = None, chapo:
 
 def texte(etiquette: str, titre: str, corps: str, pied: str = "", photo=None, fmt: str = "feed", couleur=VIOLET) -> Image.Image:
     """Diapositive de lecture : la photo floutée et assombrie en fond (ou le projecteur), étiquette, titre, texte, sources."""
-    if fmt in ("feed", "story"):   # 09/12/2026 : nouveau style (affiches.py), l'ancien en secours
-        try:
-            from core.services.social import affiches
-            return affiches._natif(affiches.texte_post(etiquette, titre, corps, pied, photo, fmt == "story").convert("RGB"), fmt)
-        except Exception as exc:  # noqa: BLE001
-            log_write("social", "warning", f"affiche {exc}")
     w, h = FORMATS.get(fmt, FORMATS["feed"])
     u = w / 1080
     im = _image(photo)
@@ -861,12 +855,6 @@ def revelation(photo, reponse: str, faits: list, question: str = "", source: str
     """2e et dernière image des « Le saviez-vous ? » (22/11/2026, « 2 images : l'accroche, puis l'explication ») : la photo
     NETTE de l'artiste en plein cadre, une carte de verre blanche en bas avec « LA RÉPONSE », la réponse en grand,
     les faits numérotés, la question au public en violet. Remplace les 3-4 diapos de texte sur fond sombre."""
-    if fmt in ("feed", "story"):   # 09/12/2026 : nouveau style (affiches.py), l'ancien en secours
-        try:
-            from core.services.social import affiches
-            return affiches._natif(affiches.revelation_post(photo, reponse, faits, question, source, fmt == "story").convert("RGB"), fmt)
-        except Exception as exc:  # noqa: BLE001
-            log_write("social", "warning", f"affiche {exc}")
     w, h = FORMATS.get(fmt, FORMATS["feed"])
     u = w / 1080
     im = _image(photo)
@@ -1015,12 +1003,6 @@ def classement(lignes: list, titre: str, sous_titre: str, fmt: str = "feed", the
 
 def citation(photo, phrase: str, auteur: str, contexte: str = "", fmt: str = "feed", note: str = "") -> Image.Image:
     """Citation (style 2026) : la photo plein cadre assombrie, la phrase en grand entre guillemets, l'auteur en pastille."""
-    if fmt in ("feed", "story"):   # 09/12/2026 : nouveau style (affiches.py), l'ancien en secours
-        try:
-            from core.services.social import affiches
-            return affiches._natif(affiches.citation_post(photo, phrase, auteur, contexte, note, fmt == "story").convert("RGB"), fmt)
-        except Exception as exc:  # noqa: BLE001
-            log_write("social", "warning", f"affiche {exc}")
     w, h = FORMATS.get(fmt, FORMATS["feed"])
     u = w / 1080
     im = _image_nette(photo)
