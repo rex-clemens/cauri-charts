@@ -2177,25 +2177,48 @@ def chronique_reseaux(request, chemin, ident, corps=None):
                                      "image_square": choisies[0], "image_story": choisies[0],
                                      "carousel": json.dumps(choisies), "status": "approved",
                                      "facts": json.dumps(faits, ensure_ascii=False)})
-    post = db.one("SELECT * FROM social_posts WHERE id = ?", [pid])
-    from core.services import buffer
-    resultat = ""
-    if faits["reseaux"]:
-        try:
-            resultat = buffer.schedule(post, maintenant + timedelta(minutes=2))
-        except Exception as exc:  # noqa: BLE001
-            resultat = f"échec ({exc})"
-    if "telegram" in reseaux:
-        from core.services import telegram
-        try:
-            resultat = ", ".join(x for x in (resultat, "telegram : " + telegram.send_post(post)) if x)
-        except Exception as exc:  # noqa: BLE001
-            resultat = ", ".join(x for x in (resultat, f"telegram : échec ({exc})") if x)
-    envoi = _bilan(pid, resultat, reseaux)
-    if not envoi["recus"]:
-        db.run("DELETE FROM social_posts WHERE id = ?", [pid])
-        return _json({"erreur": "aucun réseau n'a accepté la chronique. " + " · ".join(_refus_texte(envoi)), "envoi": envoi}, 502)
-    p["reseaux_post"] = pid
-    p["envoi"] = envoi
+    # 09/12/2026 (« Failed to fetch ») : un carrousel chez Meta prend plus de temps que le serveur n'en laisse à une page ;
+    # l'envoi part en arrière-plan, le résultat de chaque réseau arrive dans le projet (« Où c'est parti »)
+    p["reseaux_post"] = pid   # pris tout de suite : un second toucher ne fait pas un second envoi
+    p.pop("envoi", None)
     db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False)}, "id = :id", {"id": j["id"]})
-    return _json({"ok": True, "post_id": pid, "recus": envoi["recus"], "refus": _refus_texte(envoi), "envoi": envoi})
+    _chronique_envoi_fond(j["id"], pid, faits["reseaux"], "telegram" in reseaux, reseaux, maintenant)
+    return _json({"ok": True, "post_id": pid, "en_cours": True})
+
+
+def _chronique_envoi_fond(jid: int, pid: int, vers_buffer: list, telegram_: bool, demandes: list, maintenant) -> None:
+    import threading
+
+    def tache():
+        from django.db import connection
+        try:
+            post = db.one("SELECT * FROM social_posts WHERE id = ?", [pid])
+            from core.services import buffer
+            resultat = ""
+            if vers_buffer:
+                try:
+                    resultat = buffer.schedule(post, maintenant + timedelta(minutes=2))
+                except Exception as exc:  # noqa: BLE001
+                    resultat = f"échec ({exc})"
+            if telegram_:
+                from core.services import telegram
+                try:
+                    resultat = ", ".join(x for x in (resultat, "telegram : " + telegram.send_post(post)) if x)
+                except Exception as exc:  # noqa: BLE001
+                    resultat = ", ".join(x for x in (resultat, f"telegram : échec ({exc})") if x)
+            envoi = _bilan(pid, resultat, demandes)
+            j = db.one("SELECT params FROM studio_jobs WHERE id = ?", [jid])
+            p = j["params"] if isinstance(j["params"], dict) else json.loads(j["params"] or "{}")
+            p["envoi"] = envoi
+            if not envoi["recus"]:   # rien n'est parti : on peut réessayer proprement
+                db.run("DELETE FROM social_posts WHERE id = ?", [pid])
+                p.pop("reseaux_post", None)
+                from core.services.platforms import log_write
+                log_write("studio", "error", f"chronique (projet {jid}) : aucun réseau n'a accepté : {str(resultat)[:300]}")
+            db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False)}, "id = :id", {"id": jid})
+        except Exception as exc:  # noqa: BLE001
+            from core.services.platforms import log_write
+            log_write("studio", "error", f"chronique (projet {jid}) : envoi en arrière-plan : {exc}")
+        finally:
+            connection.close()
+    threading.Thread(target=tache, daemon=True).start()

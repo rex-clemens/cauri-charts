@@ -1413,7 +1413,7 @@ function bilanHTML(envoi) {
     ...(envoi.attente || []).map(x => `<div class="l at"><span class="pt">…</span><span><b>${esc(NOMS_R[x] || x)}</b><small>Pas confirmé par le réseau : vérifie dans l'appli</small></span></div>`)];
   return `<div class="carte"><h2>Où c'est parti</h2>${quand ? `<p class="msg" style="margin:-4px 0 10px">Envoyé le ${esc(quand)}</p>` : ''}<div class="bilan">${l.join('')}</div></div>`;
 }
-const resumeEnvoi = k => k.programme ? 'Programmé pour ' + dateFr(k.programme) + '. Tu peux changer l\'heure ou annuler ici.' : (k.recus || []).length ? 'Parti sur ' + k.recus.map(x => NOMS_R[x] || x).join(', ') + ((k.refus || []).length ? '. Refusé : ' + k.refus.join(' · ') : '.') : 'Rien n\'est parti.';
+const resumeEnvoi = k => k.en_cours ? 'Envoi en cours… Le résultat de chaque réseau s’affiche ici dans une à deux minutes.' : k.programme ? 'Programmé pour ' + dateFr(k.programme) + '. Tu peux changer l\'heure ou annuler ici.' : (k.recus || []).length ? 'Parti sur ' + k.recus.map(x => NOMS_R[x] || x).join(', ') + ((k.refus || []).length ? '. Refusé : ' + k.refus.join(' · ') : '.') : 'Rien n\'est parti.';
 // aperçu : images (une ou plusieurs), vidéo éventuelle, légende ; trois onglets Instagram / TikTok / Facebook
 function coupe(t, n) { t = (t || '').trim(); return t.length > n ? [t.slice(0, n).replace(/\s+\S*$/, ''), true] : [t, false]; }
 function apercuTel(d, res) {
@@ -1618,6 +1618,10 @@ async function ouvreProjet(id, sansHistorique, auto) {   // auto : relecture tou
   if (p.envoi) $('#pj-corps').insertAdjacentHTML('afterbegin', bilanHTML(p.envoi));
   carteProgramme(j);
   carteChiffres(j);
+  if (p.reseaux_post && !p.envoi && (p.type === 'chronique' || p.type === 'affiche')) {   // envoi en arrière-plan : on attend le résultat
+    msg('#pj-msg', 'Envoi en cours… Le résultat de chaque réseau s’affiche ici dans une à deux minutes.', true);
+    pj.minuteur = setTimeout(() => { if (vue === 'projet' && pj.id === j.id) ouvreProjet(j.id, true, true); }, 5000);
+  }
   if (j.video && ['pret', 'envoye'].includes(j.statut)) {   // 06/12/2026 : publier soi-même quand Buffer bloque
     bouton('Télécharger la vidéo', () => telechargeVideo(j.video, nom));
     const leg = p.legende_fr || p.legende || '';
