@@ -680,6 +680,82 @@ def envoie_programmes(limite: int = 2) -> list:
     return faits
 
 
+# ---------------- outil « Affiche » (09/12/2026, remplace « Visuel d'artiste ») : artiste → 3 affiches → publier
+def affiche_nouvelle(request, chemin):
+    """POST {artiste_id, occasion} : crée le projet et fabrique tout de suite les 3 affiches."""
+    _verifie(chemin)
+    u = _utilisateur(request)
+    if not u or request.method != "POST":
+        return _json({"erreur": "connexion requise"}, 401)
+    from core.services.social import affiche_artiste as AA
+    creer_tables()
+    c = _corps(request)
+    try:
+        aid = int(c.get("artiste_id") or 0)
+    except (TypeError, ValueError):
+        aid = 0
+    a = db.one("SELECT id, name FROM artists WHERE id = ?", [aid]) if aid else None
+    if not a:
+        return _json({"erreur": "choisis un artiste"}, 400)
+    occasion = c.get("occasion") if c.get("occasion") in AA.OCCASIONS else "record"
+    v = AA.textes(aid, occasion)
+    params = {"type": "affiche", "artiste": a["name"], "artiste_id": aid, "occasion": occasion, "textes": v,
+              "legende": AA.legende(v, occasion), "visuels": []}
+    jid = db.insert("studio_jobs", {"lien": f"affiche:{aid}", "params": json.dumps(params, ensure_ascii=False),
+                                    "auteur": u.get("id") or 1, "statut": "montage"})
+    _affiche_en_fond(jid, params)   # photos à télécharger et vérifier : une à quelques minutes, l'écran n'attend pas
+    return _json({"ok": True, "id": jid})
+
+
+def _affiche_en_fond(jid: int, params: dict, deja=None, statut_apres: str = "pret") -> None:
+    import threading
+    from core.services.social import affiche_artiste as AA
+
+    def tache():
+        from django.db import connection
+        try:
+            params["visuels"] = AA.fabrique(jid, params["artiste_id"], params["textes"], params.get("occasion") or "record", deja)
+            db.update("studio_jobs", {"statut": statut_apres, "erreur": None, "vignette": params["visuels"][0]["feed"],
+                                      "params": json.dumps(params, ensure_ascii=False)}, "id = :id", {"id": jid})
+        except Exception as exc:  # noqa: BLE001
+            db.update("studio_jobs", {"statut": "erreur", "erreur": str(exc)[:300]}, "id = :id", {"id": jid})
+        finally:
+            connection.close()
+    threading.Thread(target=tache, daemon=True).start()
+
+
+def affiche_refaire(request, chemin, ident):
+    """POST {textes?: {titre_court, sous_titre, chiffre}, autres?: true} : refait les 3 affiches (texte corrigé, ou
+    autres modèles et autres photos)."""
+    _verifie(chemin)
+    if request.method != "POST" or not _utilisateur(request):
+        return _json({"erreur": "connexion requise"}, 401)
+    from core.services.social import affiche_artiste as AA
+    j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
+    if not j:
+        raise Http404
+    p = j["params"] if isinstance(j["params"], dict) else json.loads(j["params"] or "{}")
+    if p.get("type") != "affiche":
+        return _json({"erreur": "ce projet n'est pas une affiche"}, 400)
+    c = _corps(request)
+    v = dict(p.get("textes") or {})
+    for k in ("titre_court", "sous_titre", "chiffre", "etiquette"):
+        if isinstance((c.get("textes") or {}).get(k), str):
+            v[k] = c["textes"][k].strip()[:120 if k == "sous_titre" else 90]
+    if v.get("titre_court"):
+        v["mots_forts"] = [v["titre_court"]] if v["titre_court"] == v.get("artiste") else (v.get("mots_forts") or [])
+    if j["statut"] == "montage":
+        return _json({"erreur": "les affiches sont déjà en fabrication : attends qu'elles arrivent"}, 409)
+    deja = [x.get("design") for x in (p.get("visuels") or [])] if c.get("autres") else None
+    p["textes"] = v
+    if not c.get("legende_gardee"):
+        p["legende"] = AA.legende(v, p.get("occasion") or "record")
+    apres = j["statut"] if j["statut"] in ("pret", "envoye") else "pret"
+    db.update("studio_jobs", {"statut": "montage", "params": json.dumps(p, ensure_ascii=False)}, "id = :id", {"id": j["id"]})
+    _affiche_en_fond(j["id"], p, deja, apres)
+    return _json({"ok": True})
+
+
 def calendrier(request, chemin):
     """Studio v3 (23/11/2026) : tout ce qui part, automatique ou fait dans le Studio, d'hier à J+7, avec l'heure,
     l'image et l'état (programmé / parti, d'après le journal des envois)."""
@@ -752,6 +828,11 @@ def relancer(request, chemin, ident):
     j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
     if not j or j["statut"] not in ("annule", "erreur"):
         return _json({"erreur": "seule une tâche annulée ou en échec se relance"}, 400)
+    pr = j["params"] if isinstance(j["params"], dict) else json.loads(j["params"] or "{}")
+    if pr.get("type") == "affiche":   # outil Affiche : refabriqué ici, pas sur GitHub
+        db.update("studio_jobs", {"statut": "montage", "erreur": None}, "id = :id", {"id": j["id"]})
+        _affiche_en_fond(j["id"], pr)
+        return _json({"ok": True})
     db.update("studio_jobs", {"statut": "attente", "erreur": None}, "id = :id", {"id": j["id"]})
     erreur = _lance(j["id"])
     if erreur:
@@ -2064,7 +2145,7 @@ def chronique_reseaux(request, chemin, ident, corps=None):
     if not j:
         return _json({"erreur": "projet introuvable"}, 404)
     p = json.loads(j["params"] or "{}")
-    if p.get("type") != "chronique":
+    if p.get("type") not in ("chronique", "affiche"):
         return _json({"erreur": "ce projet n'est pas une chronique"}, 400)
     c = corps if corps is not None else _corps(request)
     if p.get("reseaux_post") and not c.get("forcer"):

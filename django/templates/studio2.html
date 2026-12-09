@@ -423,6 +423,25 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
       </div>
     </section>
 
+
+    <!-- OUTIL : AFFICHE (09/12/2026, remplace « Visuel d'artiste ») : artiste → 3 affiches toutes faites → publier -->
+    <section class="vue" id="v-affiche">
+      <button class="retour" data-nav="creer"><svg class="i"><use href="#i-gauche"/></svg>Créer</button>
+      <h1>Affiche</h1>
+      <p class="sous">Choisis l'artiste : le Studio fabrique 3 affiches avec ses meilleures photos et nos vrais chiffres. Tu touches celle que tu veux, puis tu publies.</p>
+      <div class="carte">
+        <label class="champ">Artiste<input id="af-cherche" placeholder="Tape un nom : Himra, Didi B…" autocomplete="off"></label>
+        <div class="resultats" id="af-resultats"></div>
+        <p class="msg" id="af-artiste" hidden></p>
+        <div class="champ" style="margin-bottom:6px">L'occasion</div>
+        <div class="puces" id="af-occasion"><button class="puce on" data-o="record">Record, classement</button><button class="puce" data-o="sortie">Nouveau son</button><button class="puce" data-o="anniversaire">Anniversaire</button></div>
+        <button class="btn large" id="af-go" disabled>Proposer 3 affiches</button>
+        <p class="msg" id="af-msg"></p>
+      </div>
+      <div class="carte"><h2>Une affiche sur une actu ?</h2><p class="msg" style="margin:0 0 10px">Colle le lien de l'actu : plusieurs images à faire défiler, avec la couverture Cauri.</p>
+        <button class="btn second" type="button" id="af-actu">Affiche sur une actu (lien)</button></div>
+    </section>
+
     <!-- OUTIL : VIDÉO DE CLIP -->
     <section class="vue" id="v-clip">
       <button class="retour" data-nav="creer"><svg class="i"><use href="#i-gauche"/></svg>Créer</button>
@@ -844,7 +863,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register(BASE + '/sw.j
 // ---------------- navigation
 let vue = 'accueil';
 // Refonte 09/12/2026 : 5 entrées, Accueil · Créer · Actu · Mes posts · Médias
-const NAV = {liste: 'posts', suggestions: 'accueil', rappels: 'banque', accueil: 'accueil', creer: 'creer', clip: 'creer', paroles: 'creer', raconte: 'creer', annonce: 'creer', vedette: 'creer', montage: 'creer', collage: 'creer', projet: 'posts', banque: 'banque', reglages: 'reglages', calendrier: 'posts', veille: 'actu', chroniques: 'actu'};
+const NAV = {liste: 'posts', suggestions: 'accueil', rappels: 'banque', accueil: 'accueil', creer: 'creer', clip: 'creer', paroles: 'creer', raconte: 'creer', annonce: 'creer', vedette: 'creer', montage: 'creer', collage: 'creer', affiche: 'creer', projet: 'posts', banque: 'banque', reglages: 'reglages', calendrier: 'posts', veille: 'actu', chroniques: 'actu'};
 const navDe = nom => NAV[nom];
 // 10/11/2026 : le geste « retour » du téléphone revient à l'écran précédent du Studio ; sur l'accueil, il faut le refaire
 // pour quitter (« Refais le geste pour quitter »)
@@ -1114,6 +1133,7 @@ const OUTILS = [
   {id: 'clip', nom: 'Vidéo de clip', l: 'V', fond: '#EDE4FF', encre: '#5B21B6', d: 'Un lien : le meilleur passage, habillé aux couleurs Cauri.', ex: 'Ex. : colle un clip YouTube, reçois 30 s prêtes pour TikTok'},
   {id: 'raconte', nom: 'Documentaire', l: 'D', fond: '#EDE9FE', encre: '#4C1D95', d: 'Cauri raconte un artiste en 3 à 5 min : voix, clips officiels, vrais chiffres.', ex: 'Ex. : « Burna Boy, de Port Harcourt aux Grammys »'},
   {id: 'paroles', nom: 'Vidéo paroles', l: 'P', fond: '#FFEDD5', encre: '#9A3412', d: 'Un son et une photo : les mots s\'allument au rythme de la voix.', ex: 'Ex. : le refrain du n°1 avec ses paroles à l\'écran'},
+  {id: 'affiche', nom: 'Affiche', l: 'A', fond: '#DCFCE7', encre: '#166534', d: 'Un artiste : 3 affiches toutes faites avec ses meilleures photos et nos chiffres. Ou une actu en images.', ex: 'Ex. : Himra, record → 3 affiches, tu touches, tu publies'},
   {id: 'annonce', nom: 'Actu en images', l: 'A', fond: '#E0F4FE', encre: '#075985', d: 'Une actu chaude en plusieurs images à faire défiler, avec la couverture Cauri.', ex: 'Ex. : « Nouvel album annoncé » en 4 images'},
   {id: 'vedette', nom: 'Visuel d\'artiste', l: 'V', fond: '#DCFCE7', encre: '#166534', d: 'Les plus belles photos d\'un artiste, sur nos modèles de visuels.', ex: 'Ex. : une affiche de Didi B pour son anniversaire'},
   {id: 'montage', nom: 'Montage', l: 'M', fond: '#E0E7FF', encre: '#3730A3', d: 'Photos et vidéos bout à bout, avec une chanson. Comme CapCut.', ex: 'Ex. : 6 photos d\'un concert sur le son du moment'},
@@ -1121,7 +1141,7 @@ const OUTILS = [
   {id: 'photo', nom: 'Photo + titre', l: 'T', fond: '#FEF3C7', encre: '#92400E', d: 'Un post, une photo, un titre fort : le format qui fait le plus de vues.', ex: 'Ex. : colle un post Instagram, choisis la photo, écris le titre'},
   {id: 'live', nom: 'Live TikTok', l: 'L', fond: '#FEE2E2', encre: '#991B1B', d: 'La régie du live : classement, clips, commentaires.', ex: 'Ex. : la Nuit Cauri Charts en direct'}];
 // Studio v3 (23/11/2026) : outils rangés par ce qu'on publie
-const GROUPES = [['Vidéo', ['montage', 'clip', 'paroles', 'raconte']], ['Image', ['photo', 'collage', 'annonce', 'vedette']], ['En direct', ['live']]];
+const GROUPES = [['Vidéo', ['montage', 'clip', 'paroles', 'raconte']], ['Image', ['affiche', 'photo', 'collage']], ['En direct', ['live']]];
 const BRIQUES = ['Un titre du classement', 'Son du clip', 'Paroles', 'Photo de la banque', 'Couleurs du pays', 'Accroche IA', 'Version muette', 'Publier après validation'];
 let briques = ['Son du clip', 'Paroles', 'Photo de la banque', 'Publier après validation'];
 async function creer() {
@@ -1154,6 +1174,7 @@ function ouvreOutil(id, reglages) {
   if (id === 'paroles') { par.etape = 1; if (reglages.artistes) $('#par-artistes').value = reglages.artistes; montre('paroles'); assistant('par', par); }
   if (id === 'raconte') { ra.etape = 1; montre('raconte'); assistant('ra', ra);
     if (reglages.artistes) { $('#ra-cherche').value = reglages.artistes; $('#ra-cherche').dispatchEvent(new Event('input')); } }
+  if (id === 'affiche' || id === 'vedette') { montre('affiche'); setTimeout(() => $('#af-cherche').focus(), 200); if (reglages.artistes) { $('#af-cherche').value = reglages.artistes; $('#af-cherche').dispatchEvent(new Event('input')); } return; }
   if (id === 'annonce') { an.etape = 1; montre('annonce'); assistant('an', an); }
   if (id === 'vedette') { ve.etape = 1; montre('vedette'); assistant('ve', ve);
     if (reglages.artistes) { $('#ve-cherche').value = reglages.artistes; $('#ve-cherche').dispatchEvent(new Event('input')); } }
@@ -1504,6 +1525,29 @@ function carteChiffres(j) {
     try { const r = await post('/job/' + j.id + '/stats', {}); j.stats = r.stats; $('#chiffres-carte').remove(); carteChiffres(j); toast('Chiffres à jour'); }
     catch (e) { b.disabled = false; b.textContent = 'Mettre à jour maintenant'; msg('#chiffres-msg', e.message, false); } };
 }
+
+// ---------------- OUTIL AFFICHE (09/12/2026)
+const afOut = {artiste: null};
+chercheArtiste('#af-cherche', '#af-resultats', a => { afOut.artiste = a; $('#af-artiste').hidden = false; $('#af-artiste').innerHTML = `Artiste : <b>${esc(a.nom)}</b>`; $('#af-go').disabled = false; });
+puces('#af-occasion', true);
+$('#af-actu').onclick = () => { vibre(); an.etape = 1; montre('annonce'); assistant('an', an); };
+$('#af-go').onclick = async () => { if (!afOut.artiste) return; const b = $('#af-go'); b.disabled = true; b.textContent = 'Lancement…'; msg('#af-msg', '');
+  try { const r = await post('/affiche', {artiste_id: afOut.artiste.id, occasion: choisie('#af-occasion').o || 'record'}); ouvreProjet(r.id); }
+  catch (e) { msg('#af-msg', e.message, false); } finally { b.disabled = false; b.textContent = 'Proposer 3 affiches'; } };
+function carteTexteAffiche(p) {
+  const v = p.textes || {};
+  return `<div class="carte"><h2>Le texte des affiches</h2><p class="msg" style="margin:-4px 0 10px"><small>Écrit à partir de nos données. Corrige si besoin, puis « Refaire avec ce texte ».</small></p>
+    ${champ('af-titre', 'Grand titre', v.titre_court || '')}${champ('af-sous', 'Sous-titre', v.sous_titre || '')}${champ('af-chiffre', 'Chiffre (facultatif)', v.chiffre || '')}${champ('af-etiq', 'Étiquette', v.etiquette || '')}
+    <div class="puces"><button class="puce" type="button" id="af-refaire">Refaire avec ce texte</button><button class="puce" type="button" id="af-autres">Autres propositions</button></div>
+    <p class="msg" id="af-pmsg"></p></div>`;
+}
+function brancheTexteAffiche(j) {
+  const refais = async (corps, b) => { b.disabled = true; const t = b.textContent; b.textContent = 'Fabrication…';
+    try { await post('/job/' + j.id + '/affiche', corps); toast('Fabrication des nouvelles affiches : elles arrivent ici'); ouvreProjet(j.id); }
+    catch (e) { msg('#af-pmsg', e.message, false); b.disabled = false; b.textContent = t; } };
+  $('#af-refaire').onclick = () => { vibre(); refais({textes: {titre_court: $('#af-titre').value, sous_titre: $('#af-sous').value, chiffre: $('#af-chiffre').value, etiquette: $('#af-etiq').value}}, $('#af-refaire')); };
+  $('#af-autres').onclick = () => { vibre(); refais({autres: true, legende_gardee: true}, $('#af-autres')); };
+}
 let APERCU = null;   // données de l'aperçu pour la feuille « Publier » (mises juste avant demandeReseaux)
 
 // ---------------- feuille de publication (réseaux + façon de publier)
@@ -1570,7 +1614,7 @@ async function ouvreProjet(id, sansHistorique, auto) {   // auto : relecture tou
     : j.vignette ? `<img src="${esc(j.vignette)}" alt="Aperçu">`
     : `<span style="opacity:.7;padding:20px;text-align:center">${EN_COURS.includes(j.statut) ? 'Fabrication en cours…' : ''}</span>`;
   if (ecran.dataset.vue !== vue_ecran) { ecran.innerHTML = vue_ecran; ecran.dataset.vue = vue_ecran; }   // la vidéo ou l'image ne se recharge plus pour rien
-  if (p.type === 'chronique') projetChronique(j); else if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
+  if (p.type === 'chronique' || p.type === 'affiche') projetChronique(j); else if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
   if (p.envoi) $('#pj-corps').insertAdjacentHTML('afterbegin', bilanHTML(p.envoi));
   carteProgramme(j);
   carteChiffres(j);
@@ -1650,18 +1694,19 @@ async function choixSequences(job, hab) {
 // ---- projet : Chronique (analyse du Chroniqueur à partir de la veille, 09/12/2026)
 const CHAMPS_CHRONIQUE = [['titre', 'Titre', 0], ['chapo', 'Chapô', 1], ['faits', 'Les faits', 1], ['chiffres', 'Ce que disent les chiffres', 1], ['regard', 'Notre regard (vide pour un drame)', 1], ['legende', 'Légende du post', 1]];
 function projetChronique(j) {
-  const p = j.params || {}, id = j.id, edite = j.statut === 'a_valider';
-  $('#pj-corps').innerHTML = `<div class="carte"><h2>L’info</h2><p class="msg">${esc(p.info || '')}</p>
+  const p = j.params || {}, id = j.id, af = p.type === 'affiche', edite = j.statut === 'a_valider' || af;
+  $('#pj-corps').innerHTML = `${af ? carteTexteAffiche(p) : `<div class="carte"><h2>L’info</h2><p class="msg">${esc(p.info || '')}</p>
       <p class="msg">${(p.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a>`).join(' · ')}</p>
       ${p.verdict === 'bloquer' ? '<p class="msg" style="color:#b91c1c">Le comité de rédaction a bloqué ce texte : corrige avant de publier.</p>' : ''}
-      ${(p.remarques || []).length ? `<p class="msg"><small>Comité : ${(p.remarques || []).map(esc).join(' · ')}</small></p>` : ''}</div>
-    ${(j.affiches || []).length ? `<div class="carte"><h2>Les affiches</h2><p class="msg"><small>Touche « Post » ou « Story » pour enregistrer l’image, puis publie-la avec la légende.</small></p>
-      <div class="affiches">${j.affiches.map(a => `<figure><img loading="lazy" alt="" src="${esc(a.feed)}"><figcaption><label class="coche"><input type="checkbox" checked data-afc="${esc(a.fichier)}"> ${esc(a.nom || '')}</label><span>
+      ${(p.remarques || []).length ? `<p class="msg"><small>Comité : ${(p.remarques || []).map(esc).join(' · ')}</small></p>` : ''}</div>`}
+    ${(j.affiches || []).length ? `<div class="carte"><h2>Les affiches</h2><p class="msg"><small>${af ? 'Coche celle que tu veux publier (plusieurs = à faire défiler). « Post » ou « Story » pour l’enregistrer sur le téléphone.' : 'Touche « Post » ou « Story » pour enregistrer l’image, puis publie-la avec la légende.'}</small></p>
+      <div class="affiches">${j.affiches.map((a, ia) => `<figure class="${af && ia ? 'off' : ''}"><img loading="lazy" alt="" src="${esc(a.feed)}"><figcaption><label class="coche"><input type="checkbox" ${!af || !ia ? 'checked' : ''} data-afc="${esc(a.fichier)}"> ${esc(a.nom || '')}</label><span>
         <a class="puce" href="${esc(a.feed)}" download target="_blank" rel="noopener">Post</a><a class="puce" href="${esc(a.story)}" download target="_blank" rel="noopener">Story</a></span></figcaption></figure>`).join('')}</div></div>` : ''}
-    <div class="carte"><h2>La chronique</h2>${CHAMPS_CHRONIQUE.map(([k, t, l]) => champ('ch-' + k, t, p[k] || '', l)).join('')}</div>
+    ${af ? `<div class="carte"><h2>La légende</h2>${champ('ch-legende', 'Légende du post (écrite pour toi, modifiable)', p.legende || '', 1)}</div>` : `<div class="carte"><h2>La chronique</h2>${CHAMPS_CHRONIQUE.map(([k, t, l]) => champ('ch-' + k, t, p[k] || '', l)).join('')}</div>`}
     ${(p.video_script || []).length ? `<div class="carte"><h2>Idée de vidéo courte</h2><ol>${p.video_script.map(x => `<li>${esc(x.texte || '')} <small>· ${esc(x.image || '')}</small></li>`).join('')}</ol></div>` : ''}`;
   if (!edite) $$('#pj-corps input, #pj-corps textarea').forEach(x => x.disabled = true);
-  if (edite) bouton('Publier sur le site', async () => {
+  if (af) brancheTexteAffiche(j);
+  if (edite && !af) bouton('Publier sur le site', async () => {
     const t = {}; CHAMPS_CHRONIQUE.forEach(([k]) => t[k] = $('#ch-' + k).value);
     try { const r = await post('/job/' + id + '/valider', {chronique: t}); msg('#pj-msg', 'En ligne : ' + r.lien); ouvreProjet(id); } catch (e) { msg('#pj-msg', e.message, false); } });
   bouton('Copier la légende', async () => { await navigator.clipboard.writeText(($('#ch-legende') || {}).value || p.legende || ''); msg('#pj-msg', 'Légende copiée : colle-la dans Instagram, Facebook ou TikTok.'); }, !edite ? false : true);
