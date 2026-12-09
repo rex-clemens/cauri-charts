@@ -75,6 +75,7 @@ urlpatterns = [
     re_path(S + r"/job/(?P<ident>\d+)/valider$", studio.valider_job),
     re_path(S + r"/job/(?P<ident>\d+)/reseaux$", studio.chronique_reseaux),
     re_path(S + r"/job/(?P<ident>\d+)/programmation$", studio.programmation),
+    re_path(S + r"/job/(?P<ident>\d+)/stats$", studio.stats_job),
     re_path(S + r"/chroniques$", studio.chroniques),
     re_path(S + r"/photos/nouveau$", studio.photos_nouveau),
     re_path(S + r"/photos/profils$", studio.photos_profils),

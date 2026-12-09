@@ -68,6 +68,14 @@ def monde(request):
             studio.envoie_programmes()
         except Exception:  # noqa: BLE001
             pass
+        try:   # toutes les 3 h : vues et j'aime des posts partis chez Meta (14 derniers jours)
+            from datetime import datetime as _dt, timezone as _tz
+            _n = _dt.now(_tz.utc)
+            if _n.hour % 3 == 0 and _n.minute < 10:
+                from core.services.social import stats
+                stats.releve()
+        except Exception:  # noqa: BLE001
+            pass
         try:   # le vendredi soir, le classement part tout seul même si GitHub oublie sa tâche planifiée
             _publication_vendredi()
         except Exception:  # noqa: BLE001 — le guet de Cauri Monde continue quoi qu'il arrive

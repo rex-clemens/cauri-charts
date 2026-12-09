@@ -42,6 +42,9 @@ main { flex: 1; min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 110px; max-wi
 .affiches .ordre { display: inline-flex; gap: 4px } .affiches .ordre button { border: 1px solid var(--trait2); background: var(--carte); border-radius: 8px; width: 40px; height: 34px; font-weight: 800 }
 .affiches figure { position: relative } .affiches .couv { position: absolute; top: 8px; left: 8px; background: var(--violet); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px }
 .leg-res textarea { width: 100%; min-height: 90px; margin: 4px 0 10px } .leg-res .champ { margin: 0 }
+
+.chiffres { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; margin: 6px 0 12px } .chiffres b { display: block; font-size: 20px } .chiffres small { color: var(--faible); font-size: 11px }
+.heure .stats { display: block; color: var(--doux); font-size: 12px; margin-top: 2px }
 .heure[data-job] { cursor: pointer } .jour-t { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--violet-fonce); margin: 14px 0 6px }
 .heure .refus { display: block; color: #B91C1C; font-size: 12px; margin-top: 2px }
 .apercu-btn { margin: 0 0 12px } .tel-onglets { display: flex; gap: 6px; justify-content: center; margin: 0 0 10px }
@@ -901,7 +904,7 @@ const tuile = j => { const [n, o] = nomProjet(j), e = etat(j.statut), im = j.vig
 const ligneHeure = (p, maint) => { const passe = p.due && new Date(p.due) < maint;
   const e = p.etat === 'parti' ? ['Parti · ' + p.reseaux.length, 'parti'] : p.etat === 'annule' ? ['Annulé', 'autre'] : [passe ? 'En retard ?' : 'Programmé', passe ? 'valider' : 'prog'];
   return `<div class="heure${p.etat === 'parti' ? ' passe' : ''}"${p.job ? ` data-job="${+p.job}"` : ''}><span class="h">${esc(p.heure || '—')}</span><span class="im" style="background-image:url('${esc(p.image)}')"></span>
-    <span style="min-width:0"><b>${esc(p.titre)}</b><small>${esc(p.famille)}${p.video ? ' · vidéo' : ''}${(p.reseaux.length ? p.reseaux : p.attendus || []).length ? ' · ' + esc((p.reseaux.length ? p.reseaux : p.attendus).map(x => NOMS_R[x] || x).join(', ')) : ''}</small>${(p.refus || []).map(x => `<span class="refus">✕ ${esc(NOMS_R[x.reseau] || x.reseau)} : ${esc(x.raison)}</span>`).join('')}</span><span class="etat e-${e[1]}">${esc(e[0])}</span></div>`; };
+    <span style="min-width:0"><b>${esc(p.titre)}</b><small>${esc(p.famille)}${p.video ? ' · vidéo' : ''}${(p.reseaux.length ? p.reseaux : p.attendus || []).length ? ' · ' + esc((p.reseaux.length ? p.reseaux : p.attendus).map(x => NOMS_R[x] || x).join(', ')) : ''}</small>${p.stats ? `<span class="stats">👁 ${nbFr(p.stats.vues)} · ♡ ${nbFr(p.stats.jaime)} · 💬 ${nbFr(p.stats.commentaires)}</span>` : ''}${(p.refus || []).map(x => `<span class="refus">✕ ${esc(NOMS_R[x.reseau] || x.reseau)} : ${esc(x.raison)}</span>`).join('')}</span><span class="etat e-${e[1]}">${esc(e[0])}</span></div>`; };
 const jourISO = d => d.toISOString().slice(0, 10);
 async function accueil() {
   $('#acc-date').textContent = new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
@@ -1479,6 +1482,28 @@ function legendesValeur(id) {
   const o = {}; const z = $('#' + id); if (!z) return o;
   z.querySelectorAll('[data-lr]').forEach(t => { if (t.value.trim() && t.value !== t.dataset.base) o[t.dataset.lr] = t.value.trim(); }); return o;
 }
+
+// ---------------- CHIFFRES APRÈS PUBLICATION (09/12/2026) : Instagram et Facebook (Meta) ; TikTok pas encore
+const nbFr = n => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n.toLocaleString('fr-FR');
+const NOMS_S = {instagram: 'Instagram', 'instagram-video': 'Instagram (vidéo)', facebook: 'Facebook', 'facebook-video': 'Facebook (vidéo)'};
+function chiffresHTML(stats, jobId) {
+  const l = Object.entries(stats || {});
+  const bloc = ([k, s]) => `<div style="margin-bottom:6px"><b>${esc(NOMS_S[k] || k)}</b>${s.erreur ? `<p class="msg" style="margin:4px 0"><small>Pas de chiffres : ${esc(s.erreur)}</small></p>` : `<div class="chiffres">
+    <span><b>${nbFr(s.vues != null ? s.vues : s.portee)}</b><small>${s.vues != null ? 'vues' : 'comptes touchés'}</small></span><span><b>${nbFr(s.jaime)}</b><small>j'aime</small></span>
+    <span><b>${nbFr(s.commentaires)}</b><small>commentaires</small></span><span><b>${nbFr(s.partages)}</b><small>partages</small></span></div>`}</div>`;
+  const maj = l.map(([, s]) => s.le).filter(Boolean).sort().pop();
+  return `<div class="carte" id="chiffres-carte"><h2>Les chiffres</h2>${l.length ? l.map(bloc).join('') : '<p class="msg">Pas encore de chiffres. Ils arrivent toutes les 3 heures pour Instagram et Facebook.</p>'}
+    <p class="msg" style="margin:0 0 10px"><small>${maj ? 'Mis à jour le ' + esc(dateFr(maj)) + '. ' : ''}TikTok : pas encore de chiffres ici, regarde dans l'appli.</small></p>
+    <button class="btn second" type="button" id="chiffres-maj">Mettre à jour maintenant</button><p class="msg" id="chiffres-msg"></p></div>`;
+}
+function carteChiffres(j) {
+  const p = j.params || {}; if (!j.stats && !p.envoi && j.statut !== 'envoye') return;
+  const avant = $('#pj-corps .carte'); const html = chiffresHTML(j.stats, j.id);
+  if (avant && /Où c'est parti/.test(avant.textContent)) avant.insertAdjacentHTML('afterend', html); else $('#pj-corps').insertAdjacentHTML('afterbegin', html);
+  $('#chiffres-maj').onclick = async () => { const b = $('#chiffres-maj'); b.disabled = true; b.textContent = 'Lecture chez Meta…';
+    try { const r = await post('/job/' + j.id + '/stats', {}); j.stats = r.stats; $('#chiffres-carte').remove(); carteChiffres(j); toast('Chiffres à jour'); }
+    catch (e) { b.disabled = false; b.textContent = 'Mettre à jour maintenant'; msg('#chiffres-msg', e.message, false); } };
+}
 let APERCU = null;   // données de l'aperçu pour la feuille « Publier » (mises juste avant demandeReseaux)
 
 // ---------------- feuille de publication (réseaux + façon de publier)
@@ -1548,6 +1573,7 @@ async function ouvreProjet(id, sansHistorique, auto) {   // auto : relecture tou
   if (p.type === 'chronique') projetChronique(j); else if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
   if (p.envoi) $('#pj-corps').insertAdjacentHTML('afterbegin', bilanHTML(p.envoi));
   carteProgramme(j);
+  carteChiffres(j);
   if (j.video && ['pret', 'envoye'].includes(j.statut)) {   // 06/12/2026 : publier soi-même quand Buffer bloque
     bouton('Télécharger la vidéo', () => telechargeVideo(j.video, nom));
     const leg = p.legende_fr || p.legende || '';

@@ -457,7 +457,39 @@ def job(request, chemin, ident):
     j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
     if not j:
         raise Http404
-    return _json(_job_public(j))
+    pub = _job_public(j)
+    pid = _post_du_job(j)
+    if pid:   # les chiffres après publication (refonte, 09/12/2026)
+        f = db.value("SELECT facts FROM social_posts WHERE id = ?", [pid])
+        f = f if isinstance(f, dict) else json.loads(f or "{}")
+        pub["stats"] = f.get("stats") or {}
+    return _json(pub)
+
+
+def _post_du_job(j: dict):
+    p = j["params"] if isinstance(j["params"], dict) else json.loads(j["params"] or "{}")
+    return j.get("post_id") or p.get("reseaux_post")
+
+
+def stats_job(request, chemin, ident):
+    """POST : relève tout de suite les chiffres du post de ce projet chez Meta."""
+    _verifie(chemin)
+    if request.method != "POST" or not _utilisateur(request):
+        return _json({"erreur": "connexion requise"}, 401)
+    j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
+    if not j:
+        raise Http404
+    pid = _post_du_job(j)
+    if not pid:
+        return _json({"erreur": "ce projet n'est pas encore parti"}, 400)
+    from core.services.social import stats
+    try:
+        stats.releve([pid])
+    except Exception as exc:  # noqa: BLE001
+        return _json({"erreur": f"Meta ne répond pas : {exc}"[:200]}, 502)
+    f = db.value("SELECT facts FROM social_posts WHERE id = ?", [pid])
+    f = f if isinstance(f, dict) else json.loads(f or "{}")
+    return _json({"ok": True, "stats": f.get("stats") or {}})
 
 
 def historique(request, chemin):
@@ -539,6 +571,13 @@ def _refus_texte(envoi: dict) -> list:
 # ---------------- publier plus tard (refonte étape 3, 09/12/2026)
 # Le post choisi pour plus tard est gardé dans le projet (params["programme"] : heure, réglages de l'envoi) ; le réveil
 # de 10 min (/cron/monde?q=flash) l'envoie à son heure par le même chemin qu'un envoi immédiat (Meta en direct, etc.).
+def _total_stats(s):
+    if not s:
+        return None
+    from core.services.social import stats
+    return stats.total(s)
+
+
 def _legendes(c: dict) -> dict:
     """Légendes écrites à la main pour un réseau (refonte étape 4) : {"instagram": "...", "tiktok": "...", "facebook": "..."}."""
     l = c.get("legendes") if isinstance(c.get("legendes"), dict) else {}
@@ -673,7 +712,7 @@ def calendrier(request, chemin):
                     "video": bool(r.get("video")), "etat": "parti" if reseaux else ("annule" if r["status"] in ("rejected", "cancelled") else "programme"),
                     "reseaux": reseaux, "notifier": bool(f.get("notifier")),
                     "refus": [x for x in (f.get("envoi") or {}).get("refus", []) if x.get("reseau") not in reseaux],
-                    "job": f.get("studio_job")})
+                    "job": f.get("studio_job"), "stats": _total_stats(f.get("stats"))})
     for j in db.all("SELECT * FROM studio_jobs WHERE params LIKE ? ORDER BY id DESC LIMIT 100", ['%"programme": {%']):
         pub = _job_public(j)
         p = pub["params"]
