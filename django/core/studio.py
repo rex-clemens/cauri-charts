@@ -465,7 +465,7 @@ def historique(request, chemin):
     if not _utilisateur(request):
         return _json({"erreur": "connexion requise"}, 401)
     creer_tables()
-    jobs = [_job_public(j) for j in db.all("SELECT * FROM studio_jobs ORDER BY id DESC LIMIT 60")]
+    jobs = [_job_public(j) for j in db.all("SELECT * FROM studio_jobs ORDER BY id DESC LIMIT 200")]   # recherche dans Mes posts (étape 4)
     # les photos ont leur onglet ; les mises en valeur apparaissent ici avec les vidéos (historique commun, 02/11/2026).
     # 23/11/2026 : un post photo prêt à choisir et publier (hors tri de profil) apparaît aussi, dans « À valider »
     def garde(j):
@@ -473,7 +473,7 @@ def historique(request, chemin):
         if p.get("type") == "medias":   # récupérations de médias : elles ont leur onglet « Médias » (27/11/2026)
             return False
         return p.get("type") != "photos" or (j["statut"] == "pret" and not p.get("trie_le") and p.get("mode") != "profil")
-    return _json({"jobs": [j for j in jobs if garde(j)][:30]})
+    return _json({"jobs": [j for j in jobs if garde(j)][:120]})
 
 
 # ---------------- bilan d'un envoi (refonte étape 2, 09/12/2026) : ce qui est parti, refusé ou en attente, gardé pour toujours
@@ -539,6 +539,12 @@ def _refus_texte(envoi: dict) -> list:
 # ---------------- publier plus tard (refonte étape 3, 09/12/2026)
 # Le post choisi pour plus tard est gardé dans le projet (params["programme"] : heure, réglages de l'envoi) ; le réveil
 # de 10 min (/cron/monde?q=flash) l'envoie à son heure par le même chemin qu'un envoi immédiat (Meta en direct, etc.).
+def _legendes(c: dict) -> dict:
+    """Légendes écrites à la main pour un réseau (refonte étape 4) : {"instagram": "...", "tiktok": "...", "facebook": "..."}."""
+    l = c.get("legendes") if isinstance(c.get("legendes"), dict) else {}
+    return {k: str(v).strip()[:2200] for k, v in l.items() if k in ("instagram", "facebook", "tiktok") and str(v or "").strip()}
+
+
 def _quand(c: dict):
     """L'heure demandée ; None = maintenant. Une heure illisible, passée ou trop proche lève ValueError (jamais envoyée tout de suite)."""
     q = str(c.get("quand") or "").strip()
@@ -857,6 +863,8 @@ def _envoyer(request, ident, corps=None):
     faits = {"kind": "format-video" if muette else "format-clip", "studio_job": j["id"], "due": (maintenant + timedelta(minutes=2)).isoformat(),
              "source": j["lien"], "notifier": bool(c.get("notifier")) or toujours_notifier(), "reseaux": reseaux, "artiste": artiste,
              "legende": mode}
+    if _legendes(c):
+        faits["legendes"] = _legendes(c)
     if p.get("couverture_ms") is not None:   # couverture choisie, en tête de vidéo (studio_couvertures)
         faits["couverture_ms"] = int(p["couverture_ms"])
     if en:
@@ -2042,6 +2050,8 @@ def chronique_reseaux(request, chemin, ident, corps=None):
     maintenant = datetime.now(timezone.utc)
     faits = {"kind": "chronique", "studio_job": j["id"], "due": (maintenant + timedelta(minutes=2)).isoformat(),
              "reseaux": [r for r in reseaux if r != "telegram"], "artiste": p.get("artiste") or ""}
+    if _legendes(c):
+        faits["legendes"] = _legendes(c)
     pid = db.insert("social_posts", {"slot_date": maintenant.date().isoformat(), "theme": theme_libre(j["id"], maintenant),
                                      "title": titre, "caption": legende, "hashtags": "#CauriCharts",
                                      "image_square": choisies[0], "image_story": choisies[0],

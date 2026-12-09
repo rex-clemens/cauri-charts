@@ -63,7 +63,24 @@ def text(post: dict, service: str) -> str:
         link = "https://www.cauricharts.com/"  # un post programmé depuis un poste de travail garde le vrai lien du site
     # Français puis anglais (🇬🇧), dans la limite des légendes Instagram et TikTok (2 200 caractères)
     texte = bilingue.legende(post, link) + mention(post, service)
-    texte = hashtags_pays(texte)[:2200] if service == "tiktok" else texte
+    # 09/12/2026 (refonte du Studio, étape 4) : une légende écrite à la main pour ce réseau remplace la légende commune
+    try:
+        f = post.get("facts") if isinstance(post.get("facts"), dict) else json.loads(post.get("facts") or "{}")
+        perso = str((f.get("legendes") or {}).get(service) or "").strip()
+    except (ValueError, AttributeError):
+        perso = ""
+    if perso:   # on garde le lien, les hashtags et la mention de l'artiste s'ils n'y sont pas déjà
+        extras = ""
+        if link not in perso:
+            extras += "\n\n" + link
+        tags = str(post.get("hashtags") or "").strip()
+        if tags and tags.split()[0].lower() not in perso.lower():
+            extras += "\n\n" + tags
+        m = mention(post, service)
+        if m.strip() and m.strip().lower() not in perso.lower():
+            extras += m
+        texte = perso[:max(0, 2200 - len(extras))] + extras
+    texte = hashtags_pays(texte)[:2200] if service == "tiktok" else texte[:2200]
     return minuscules_hashtags(texte)
 
 

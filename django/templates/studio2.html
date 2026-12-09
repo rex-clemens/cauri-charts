@@ -38,6 +38,10 @@ main { flex: 1; min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 110px; max-wi
 .bilan .pt { flex: 0 0 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff }
 .bilan .ok .pt { background: #16A34A } .bilan .ko .pt { background: #DC2626 } .bilan .at .pt { background: #A3A3B5 }
 .bilan small { display: block; color: var(--faible) } .bilan .ko small { color: #B91C1C }
+
+.affiches .ordre { display: inline-flex; gap: 4px } .affiches .ordre button { border: 1px solid var(--trait2); background: var(--carte); border-radius: 8px; width: 40px; height: 34px; font-weight: 800 }
+.affiches figure { position: relative } .affiches .couv { position: absolute; top: 8px; left: 8px; background: var(--violet); color: #fff; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px }
+.leg-res textarea { width: 100%; min-height: 90px; margin: 4px 0 10px } .leg-res .champ { margin: 0 }
 .heure[data-job] { cursor: pointer } .jour-t { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--violet-fonce); margin: 14px 0 6px }
 .heure .refus { display: block; color: #B91C1C; font-size: 12px; margin-top: 2px }
 .apercu-btn { margin: 0 0 12px } .tel-onglets { display: flex; gap: 6px; justify-content: center; margin: 0 0 10px }
@@ -347,6 +351,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
       <div class="puces onglets-v" id="ong-posts"></div>
       <h2 id="liste-titre" hidden>Projets</h2>
       <p class="sous" id="liste-sous"></p>
+      <input class="ch-cherche" id="pj-cherche" type="search" placeholder="Chercher un artiste, un titre, un outil…" autocomplete="off">
       <div class="puces" id="filtres"></div>
       <div class="liste" id="projets"><div class="vide">Chargement…</div></div>
     </section>
@@ -749,6 +754,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
   <div id="fe-apercu"></div>
   <div class="champ" style="margin-bottom:6px">Sur quels réseaux · touche pour retirer</div>
   <div id="fe-quand-zone"></div>
+  <div id="fe-leg-zone" style="margin-bottom:12px"></div>
   <div class="puces" id="fe-reseaux"><button class="puce on" data-r="instagram">Instagram</button><button class="puce on" data-r="facebook">Facebook</button><button class="puce on" data-r="tiktok">TikTok</button><button class="puce on" data-r="telegram">Telegram</button></div>
   <!-- TikTok (exigé par TikTok avant toute publication par son API, 25/10/2026 ; remis dans le Studio v2 le 10/11) -->
   <div id="fe-tiktok" class="carte" hidden style="margin:0 0 14px">
@@ -980,6 +986,7 @@ $$('[data-plus]').forEach(b => b.onclick = () => { vibre(); fermePlus(); const c
 $$('[data-case]').forEach(b => b.onclick = () => { vibre(); const c = b.dataset.case;
   if (c === 'creer') montre('creer'); else if (c === 'suggestions') { montre('suggestions'); idees(); } else if (c === 'rappels') { montre('rappels'); alertes(); }
   else { filtre = {afaire: 'À faire', encours: 'En cours', historique: 'Tous'}[c]; montre('liste'); liste(); } });
+$('#pj-cherche').oninput = () => { clearTimeout(liste.t); liste.t = setTimeout(liste, 200); };
 async function liste() {
   const titres = {'À faire': ['À valider', 'Ce qui attend ta validation ou ta publication (7 derniers jours).'], 'En cours': ['En cours', 'En fabrication : tu peux fermer l\'appli, ils t\'attendront ici.'],
     'Tous': ['Historique', 'Tous tes projets, les plus récents d\'abord.'], 'Publiés': ['Historique', 'Les projets publiés.'], 'Échecs': ['Historique', 'Les projets en échec ou annulés.']};
@@ -991,7 +998,8 @@ async function liste() {
   $('#filtres').hidden = filtre === 'À faire';
   $('#filtres').innerHTML = ['Tous', 'En cours', 'Publiés', 'Échecs'].map(f => `<button class="puce${f === filtre ? ' on' : ''}" data-f="${f}">${f === 'Tous' ? 'Sans filtre' : f}</button>`).join('');
   $$('#filtres .puce').forEach(b => b.onclick = () => { filtre = b.dataset.f; liste(); });
-  const l = jobs.filter(garde);
+  const q = sansAccent($('#pj-cherche').value.trim());
+  const l = jobs.filter(garde).filter(j => !q || sansAccent(nomProjet(j).join(' ') + ' ' + ((j.params || {}).artiste || '') + ' ' + ((j.params || {}).artiste_nom || '')).includes(q));
   $('#projets').innerHTML = l.length ? l.map(j => { const [n, o] = nomProjet(j), e = etat(j.statut);
     return `<button class="projet" data-pj="${j.id}"><span class="vg" style="background-image:url('${esc(j.vignette || (j.photos || [])[0] || '')}')"></span><span class="txt"><b>${esc(n)}</b><small>${esc(o)} · ${esc((j.cree_le || '').replace('T', ' ').slice(0, 16))}</small></span><span class="etat e-${e[1]}">${esc(e[0])}</span></button>`; }).join('')
     : '<div class="vide">Rien ici pour l\'instant.</div>';
@@ -1385,6 +1393,7 @@ const resumeEnvoi = k => k.programme ? 'Programmé pour ' + dateFr(k.programme) 
 // aperçu : images (une ou plusieurs), vidéo éventuelle, légende ; trois onglets Instagram / TikTok / Facebook
 function coupe(t, n) { t = (t || '').trim(); return t.length > n ? [t.slice(0, n).replace(/\s+\S*$/, ''), true] : [t, false]; }
 function apercuTel(d, res) {
+  d = {...d, legende: (d.legendes || {})[res] || d.legende};
   const imgs = (d.images || []).filter(Boolean), media = (x, i) => d.video && i === 0 ? `<video src="${esc(d.video)}" muted autoplay loop playsinline poster="${esc(imgs[0] || '')}"></video>` : `<img src="${esc(x)}" alt="">`;
   const liste = d.video ? [imgs[0] || ''] : imgs;
   if (!d.video && !liste.length) return '<div class="tel" style="padding:40px 16px;text-align:center;color:#8E8E8E">Pas encore d’image à montrer : coche au moins une affiche.</div>';
@@ -1445,6 +1454,31 @@ function carteProgramme(j) {
   $('#pg-annuler').onclick = async () => { if (!confirm('Annuler la programmation ? Le projet reste prêt, rien ne part.')) return;
     try { await post('/job/' + j.id + '/programmation', {quand: null}); toast('Programmation annulée'); ouvreProjet(j.id); } catch (e) { msg('#pg-msg', e.message, false); } };
 }
+
+// ---------------- ÉTAPE 4 (09/12/2026) : ordre du carrousel, légende par réseau, recherche dans Mes posts
+function ordreAffiches(conteneur) {   // flèches ◀ ▶ : la première image est la couverture
+  const marque = () => [...conteneur.querySelectorAll('figure')].forEach((f, i) => { let c = f.querySelector('.couv');
+    if (i === 0 && !c) f.insertAdjacentHTML('afterbegin', '<span class="couv">Couverture</span>'); if (i && c) c.remove(); });
+  conteneur.querySelectorAll('figure').forEach(f => { const cap = f.querySelector('figcaption');
+    cap.insertAdjacentHTML('beforeend', '<span class="ordre"><button type="button" data-o="-1" aria-label="Avancer">◀</button><button type="button" data-o="1" aria-label="Reculer">▶</button></span>');
+    cap.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { vibre(); const v = b.dataset.o === '-1' ? f.previousElementSibling : f.nextElementSibling;
+      if (!v) return; if (b.dataset.o === '-1') v.before(f); else v.after(f); marque(); f.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'}); }); });
+  marque();
+}
+// légende différente par réseau : repliée ; seules celles qu'on change partent à part
+function legendesHTML(id) {
+  return `<button class="plus" type="button" id="${id}-plus"><span>Légende différente par réseau (facultatif)</span><svg class="i"><use href="#i-bas"/></svg></button>
+    <div class="leg-res" id="${id}" hidden style="margin-top:10px"><p class="msg" style="margin:0 0 8px"><small>Sans changement, chaque réseau reçoit la légende commune (lien cliquable sur Facebook, « lien en bio » ailleurs).</small></p>
+    ${[['instagram', 'Instagram'], ['tiktok', 'TikTok (court, avec hashtags)'], ['facebook', 'Facebook']].map(([k, t]) => `<label class="champ">${t}<textarea data-lr="${k}"></textarea></label>`).join('')}</div>`;
+}
+function legendesBranche(id, base) {
+  const z = $('#' + id); z.querySelectorAll('[data-lr]').forEach(t => { t.value = base(); t.dataset.base = t.value; });
+  $('#' + id + '-plus').onclick = () => { vibre(); z.hidden = !z.hidden; if (!z.hidden) z.querySelectorAll('[data-lr]').forEach(t => { if (t.value === t.dataset.base) { t.value = base(); t.dataset.base = t.value; } }); };
+}
+function legendesValeur(id) {
+  const o = {}; const z = $('#' + id); if (!z) return o;
+  z.querySelectorAll('[data-lr]').forEach(t => { if (t.value.trim() && t.value !== t.dataset.base) o[t.dataset.lr] = t.value.trim(); }); return o;
+}
 let APERCU = null;   // données de l'aperçu pour la feuille « Publier » (mises juste avant demandeReseaux)
 
 // ---------------- feuille de publication (réseaux + façon de publier)
@@ -1460,7 +1494,8 @@ function demandeReseaux(titre, choix, defaut, video) {
     $('#fe-titre').textContent = titre;
     const ap = APERCU; APERCU = null;
     $('#fe-quand-zone').innerHTML = ap ? quandHTML('fe-quand') : ''; if (ap) quandBranche('fe-quand');
-    if (ap) apercuBouton($('#fe-apercu'), () => ap); else $('#fe-apercu').innerHTML = '';
+    $('#fe-leg-zone').innerHTML = ap ? legendesHTML('fe-leg') : ''; if (ap) legendesBranche('fe-leg', () => ap.legende || '');
+    if (ap) apercuBouton($('#fe-apercu'), () => ({...ap, legendes: legendesValeur('fe-leg')})); else $('#fe-apercu').innerHTML = '';
     let memo = null; try { memo = JSON.parse(localStorage.getItem('studio-reseaux') || 'null'); } catch (e) {}   // derniers réseaux choisis (v3)
     const d = defaut || (Array.isArray(memo) && memo.length ? memo : ['instagram', 'facebook', 'tiktok', 'telegram']);
     tt.video = !!video;
@@ -1473,7 +1508,8 @@ function demandeReseaux(titre, choix, defaut, video) {
       let tiktok = null; try { tiktok = reglagesTiktok(/notif|muette/.test(b.dataset.c)); } catch (e) { b.querySelector('small').textContent = e.message; return; }
       let quand = ''; try { quand = ap ? quandValeur('fe-quand') : ''; } catch (e) { b.querySelector('small').textContent = e.message; return; }
       try { localStorage.setItem('studio-reseaux', JSON.stringify(r)); } catch (e) {}
-      vibre(); ferme({choix: b.dataset.c, reseaux: r, tiktok, quand}); });
+      const legendes = legendesValeur('fe-leg');
+      vibre(); ferme({choix: b.dataset.c, reseaux: r, tiktok, quand, legendes}); });
     $('#fe-annuler').onclick = $('#voile').onclick = () => ferme(null);
     $('#voile').hidden = $('#feuille').hidden = false;
   });
@@ -1606,19 +1642,21 @@ function projetChronique(j) {
   if (p.lien_article) bouton('Voir l’article', () => window.open(p.lien_article, '_blank'), true);
   if ((j.affiches || []).length) {
     $('#pj-corps').insertAdjacentHTML('beforeend', `<div class="carte"><h2>Publier sur les réseaux</h2>
-      <p class="msg"><small>Les affiches cochées partent ensemble, à faire défiler, dans l'ordre affiché.${p.reseaux_post ? '<br><b>Déjà publiée sur les réseaux.</b>' : ''}</small></p><div id="ch-apercu"></div>
+      <p class="msg"><small>Les affiches cochées partent ensemble, à faire défiler, dans l'ordre affiché : range-les avec ◀ ▶ dans « Les affiches », la première est la couverture.${p.reseaux_post ? '<br><b>Déjà publiée sur les réseaux.</b>' : ''}</small></p><div id="ch-apercu"></div>
       <div class="puces" id="ch-res" style="margin-bottom:12px">${[['instagram', 'Instagram', 1], ['facebook', 'Facebook', 1], ['tiktok', 'TikTok', 1], ['telegram', 'Telegram', 0]].map(([k, t, on]) => `<button class="puce${on ? ' on' : ''}" data-r="${k}">${t}</button>`).join('')}</div></div>`);
     $$('#ch-res .puce').forEach(b => b.onclick = () => { vibre(); b.classList.toggle('on'); });
-    $('#ch-res').insertAdjacentHTML('afterend', quandHTML('ch-quand')); quandBranche('ch-quand');
+    $('#ch-res').insertAdjacentHTML('afterend', quandHTML('ch-quand') + legendesHTML('ch-leg')); quandBranche('ch-quand');
+    legendesBranche('ch-leg', () => ($('#ch-legende') || {}).value || p.legende || '');
+    if ($('#pj-corps .affiches')) ordreAffiches($('#pj-corps .affiches'));
     apercuBouton($('#ch-apercu'), () => ({images: $$('[data-afc]').filter(x => x.checked).map(x => x.closest('figure').querySelector('img').src),
-      legende: ($('#ch-legende') || {}).value || p.legende || ''}));
+      legende: ($('#ch-legende') || {}).value || p.legende || '', legendes: legendesValeur('ch-leg')}));
     $$('[data-afc]').forEach(x => x.onchange = () => x.closest('figure').classList.toggle('off', !x.checked));
     const envoie = async forcer => {
       const affiches = $$('[data-afc]').filter(x => x.checked).map(x => x.dataset.afc), reseaux = $$('#ch-res .puce.on').map(b => b.dataset.r);
       if (!affiches.length) return msg('#pj-msg', 'Coche au moins une affiche.', false);
       if (!reseaux.length) return msg('#pj-msg', 'Choisis au moins un réseau.', false);
       let quand = ''; try { quand = quandValeur('ch-quand'); } catch (e) { return msg('#pj-msg', e.message, false); }
-      try { const r = await post('/job/' + id + '/reseaux', {affiches, reseaux, legende: ($('#ch-legende') || {}).value || p.legende || '', forcer, quand});
+      try { const r = await post('/job/' + id + '/reseaux', {affiches, reseaux, legende: ($('#ch-legende') || {}).value || p.legende || '', forcer, quand, legendes: legendesValeur('ch-leg')});
         msg('#pj-msg', resumeEnvoi(r), !(r.refus || []).length); setTimeout(() => ouvreProjet(id), 1500); }
       catch (e) { if (/déjà partie/.test(e.message) && confirm(e.message + '\n\nRepublier quand même ?')) return envoie(true); msg('#pj-msg', e.message, false); } };
     bouton('Publier sur les réseaux', () => envoie(false), true);
@@ -1673,7 +1711,7 @@ function projetClip(j) {
       const ig = $('#cp-ig').value.trim(), tt = $('#cp-tt').value.trim();
       if (p.artiste && ((ig && ig !== $('#cp-ig').dataset.avant) || (tt && tt !== $('#cp-tt').dataset.avant))) await post('/artiste-profil', {nom: p.artiste, instagram: ig, tiktok: tt});
       const k = await post('/job/' + j.id + '/envoyer', {accroche: $('#cp-accroche').value, legende_fr: $('#cp-fr').value, legende_en: $('#cp-en').value, credit: $('#cp-credit').value,
-        artiste: p.artiste || '', notifier: c.choix === 'notif', reseaux: c.reseaux, forcer: !!forcer, legende_mode: choisie('#cp-mode').m || 'complete', tiktok: c.tiktok, quand: c.quand});
+        artiste: p.artiste || '', notifier: c.choix === 'notif', reseaux: c.reseaux, forcer: !!forcer, legende_mode: choisie('#cp-mode').m || 'complete', tiktok: c.tiktok, quand: c.quand, legendes: c.legendes});
       msg('#pj-msg', resumeEnvoi(k), !(k.refus || []).length);
       setTimeout(() => ouvreProjet(j.id), 1500);
     };
@@ -1699,7 +1737,7 @@ function projetParoles(j) {
       {id: 'avec', titre: 'Avec le son', sous: 'La vidéo et sa chanson, publiée dans 2 minutes.', icone: 'envoi'},
       {id: 'muette', titre: 'Muette : j\'ajoute le son officiel', sous: 'Notification Instagram / TikTok : choisis le son dans leur bibliothèque, au même passage.', icone: 'musique'}], null, true);
     if (!c) return;
-    const k = await post('/job/' + id + '/envoyer', {son: c.choix, reseaux: c.reseaux, forcer: !!forcer, tiktok: c.tiktok, quand: c.quand, accroche: `${p.titre} · ${p.artistes}`,
+    const k = await post('/job/' + id + '/envoyer', {son: c.choix, reseaux: c.reseaux, forcer: !!forcer, tiktok: c.tiktok, quand: c.quand, legendes: c.legendes, accroche: `${p.titre} · ${p.artistes}`,
       legende_fr: legP});
     msg('#pj-msg', resumeEnvoi(k) + (c.choix === 'muette' && !k.programme ? ' Ouvre la notification d\'Instagram ou de TikTok pour ajouter le son.' : ''), !(k.refus || []).length);
     setTimeout(() => ouvreProjet(id), 1500);
