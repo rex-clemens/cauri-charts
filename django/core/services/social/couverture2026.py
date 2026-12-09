@@ -417,6 +417,14 @@ def lockup(photo, lignes: list, fmt: str = "feed", fond_ia=None, variante: str |
     4 mises en page qui tournent selon le sujet (19/10/2026 : « toutes les photos exactement pareilles ») :
     projecteur (fond sombre, faisceau doré), couleur (pièce d'une couleur vive), cote (texte à gauche, artiste à droite),
     bas (artiste en grand, texte en bas)."""
+    if variante is None and not theme:   # 09/12/2026 : affiches chocs ; les tops « Vice City » gardent leur édition
+        try:
+            from core.services.social import affiches
+            r = affiches.depuis_lockup(photo, lignes, fmt)
+            if r is not None:
+                return r
+        except Exception as exc:  # noqa: BLE001
+            log_write("social", "warning", f"affiche lockup : {exc}")
     w, h = FORMATS.get(fmt, FORMATS["feed"])
     u = w / 1080
     g = _graine(lignes)
@@ -615,6 +623,14 @@ def _lockup_plein(im: Image.Image, lignes: list, fmt: str, surligne: list | None
 def actu(photo, etiquette: str, titre: str, surligne: list | None = None, chapo: str = "", fmt: str = "feed",
          fond_ia=None, couleur=VIOLET, variante: str | None = None) -> Image.Image:
     """Actualité : étiquette pastille, titre en minuscules aligné à gauche, mots de `surligne` sur une bande de couleur."""
+    if variante is None:   # 09/12/2026 : affiches chocs (affiches.py) ; l'ancien gabarit reste en secours
+        try:
+            from core.services.social import affiches
+            r = affiches.depuis_actu(photo, etiquette, titre, surligne, fmt)
+            if r is not None:
+                return r
+        except Exception as exc:  # noqa: BLE001
+            log_write("social", "warning", f"affiche actu : {exc}")
     w, h = FORMATS.get(fmt, FORMATS["feed"])
     u = w / 1080
     im = _image_nette(photo) or _image(fond_ia)

@@ -446,3 +446,65 @@ def pour_chronique(alerte_id: int) -> list:
             sortie[cle] = nom
         res.append(sortie)
     return res
+
+
+# ---------- pont avec les anciens gabarits (09/12/2026 : « les tops et les autres posts » passent aux affiches) ----------
+def _format(im: Image.Image, fmt: str):
+    """Les posts du site sont en 2160 px (FORMATS de pourtoi) : l'affiche 1080 est agrandie, la story recomposée."""
+    from core.services.social.pourtoi import FORMATS
+    w, h = FORMATS[fmt]
+    return (story(im) if fmt == "story" else im).resize((w, h), Image.LANCZOS)
+
+
+def _tourne(cle: str, noms: list) -> str:
+    import zlib
+    return noms[zlib.crc32((cle or "").encode()) % len(noms)]
+
+
+def _photo(photo):
+    im = C._image_nette(photo) if photo is not None else None
+    return im.convert("RGB") if im is not None else None
+
+
+def depuis_actu(photo, etiquette_: str, titre: str, surligne=None, fmt: str = "feed"):
+    """actu() de couverture2026 en affiche choc (tabloïd, alerte ou journal, selon le titre) ; None = garder l'ancien."""
+    if fmt not in ("feed", "story"):
+        return None
+    im = _photo(photo)
+    if im is None:
+        return None
+    v = normalise({"titre_court": titre, "etiquette": (etiquette_ or "").split("·")[0].strip(),
+                   "mots_forts": [x for x in (surligne or []) if isinstance(x, str)], "sous_titre": " "}, "", {"titre": titre})
+    v["sous_titre"] = ""
+    tx = maj(f"{etiquette_} {titre}")
+    if any(m in tx for m in ("DÉCÈS", "DRAME", "DÉCÉDÉ", "MORT", "HOMMAGE", "ACCIDENT")):
+        n = "journal"   # drame : sobre, jamais d'alerte rouge
+    elif any(m in tx for m in ("CLASH", "ALERTE", "URGENT", "POLÉMIQUE")):
+        n = "alerte"
+    else:
+        n = _tourne(titre, ["tabloid", "journal"])
+    return _format(AFFICHES[n](v, [im]).convert("RGB"), fmt)
+
+
+def depuis_lockup(photo, lignes: list, fmt: str = "feed"):
+    """lockup() (records, chiffres) en affiche « chiffre géant », « partage » ou « numéro ». lignes : [(texte, niveau)]."""
+    if fmt not in ("feed", "story") or not lignes:
+        return None
+    im = _photo(photo)
+    if im is None:
+        return None
+    textes = [(str(t).strip(), n) for t, n in lignes if str(t).strip()]
+    i = next((k for k, (_, n) in enumerate(textes) if n == "grand"), None)
+    if i is None:
+        return None
+    avant = [t for t, n in textes[:i] if n == "petit"]
+    artiste = next((t for t, n in textes if n == "or"), "")
+    apres = " ".join(t for t, n in textes[i + 1:] if n != "or")
+    v = normalise({"chiffre": textes[i][0], "chiffre_legende": apres, "etiquette": (avant[0] if avant else "").rstrip(" :"),
+                   "titre_court": " ".join(t for t, _ in textes)}, artiste.title() if artiste.isupper() else artiste, {})
+    gros = maj(v["chiffre"])
+    noms = ["numero"] if gros.startswith(("#", "N°", "NO ", "TOP")) else (["chiffre", "partage"] if len(gros) <= 10 else ["chiffre"])
+    n = _tourne(v["titre_court"], noms)
+    if n == "partage" and not artiste:
+        n = "chiffre"
+    return _format(AFFICHES[n](v, [im]).convert("RGB"), fmt)
