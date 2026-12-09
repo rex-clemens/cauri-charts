@@ -118,6 +118,7 @@ def rediger_en_fond(alerte_id: int) -> None:
         from django.db import connection
         try:
             rediger(alerte_id)
+            projet_studio(alerte_id, "a_valider")   # la chronique arrive aussi dans Studio > À valider
         except Exception as exc:  # noqa: BLE001
             log_write("chroniqueur", "error", f"alerte {alerte_id} : {exc}")
             db.run("UPDATE veille_alertes SET chronique_etat = 'echec', chronique = ? WHERE id = ?",

@@ -37,6 +37,24 @@ h1 { margin: 0 0 4px; font: 700 26px/1.2 Unbounded, sans-serif; text-wrap: balan
 h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
 .sous { color: var(--faible); margin: 0 0 22px; max-width: 62ch }
 .retour { border: 0; background: none; color: var(--faible); font-weight: 600; padding: 0; margin: 0 0 14px; display: inline-flex; align-items: center; gap: 6px }
+/* Veille (refaite le 09/12/2026) : une carte par info, photo de l'artiste, genre en couleur, titre en gros */
+.vl { background: var(--carte); border: 1px solid var(--trait); border-radius: 18px; padding: 14px; margin-bottom: 12px }
+.vl-haut { display: flex; align-items: center; gap: 10px; margin-bottom: 10px }
+.vl-photo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--violet-clair); flex-shrink: 0; display: grid; place-items: center; font-weight: 800; color: var(--violet-fonce) }
+.vl-qui { flex: 1; min-width: 0 } .vl-qui b { display: block; font-size: 15px } .vl-qui small { color: var(--faible); font-size: 12px }
+.vl-genre { font-size: 11px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; padding: 5px 9px; border-radius: 99px; white-space: nowrap }
+.g-clash { background: #FEE2E2; color: #991B1B } .g-drame { background: #E5E7EB; color: #1F2937 } .g-record { background: #FEF3C7; color: #92400E }
+.g-distinction { background: var(--violet-clair); color: var(--violet-fonce) } .g-sortie { background: var(--ciel-clair); color: #075985 }
+.g-scene { background: #DCFCE7; color: #166534 } .g-actu { background: #F1F1F7; color: var(--doux) }
+.vl-titre { font-size: 17px; font-weight: 800; line-height: 1.3; margin: 0 0 8px; color: var(--encre) }
+.vl-src { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px }
+.vl-src a { font-size: 12px; color: var(--doux); background: #F6F6FB; border: 1px solid var(--trait); border-radius: 99px; padding: 4px 10px; text-decoration: none }
+.vl-bas { display: flex; align-items: center; gap: 10px }
+.vl-bas .btn { padding: 10px 16px; font-size: 14px } .vl-etat { font-size: 12px; font-weight: 700; color: var(--violet-fonce) }
+.vl-ignorer { margin-left: auto; background: none; border: 0; color: var(--faible); font-size: 13px; padding: 8px; cursor: pointer }
+.vl-filtres { display: flex; gap: 8px; overflow-x: auto; margin: 4px 0 14px; padding-bottom: 2px }
+.vl-filtres button { border: 1px solid var(--trait); background: var(--carte); border-radius: 99px; padding: 7px 13px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--doux) }
+.vl-filtres button.on { background: var(--encre); color: #fff; border-color: var(--encre) }
 .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 18px; padding: 18px; margin-bottom: 14px }
 .btn { border: 0; border-radius: 14px; padding: 13px 18px; font-weight: 600; font-size: 15px; background: var(--violet); color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px }
 .interrupteur { display: flex; gap: 12px; align-items: flex-start; cursor: pointer }
@@ -312,7 +330,8 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <section class="vue" id="v-veille">
       <button class="retour" data-nav="accueil"><svg class="i"><use href="#i-gauche"/></svg>Accueil</button>
       <h1>Veille</h1>
-      <p class="sous">Clash, record, drame, sortie… repérés toutes les 2 h. Les records et distinctions se publient seuls ; les sujets sensibles t'attendent ici.</p>
+      <p class="sous">Ce qui se passe autour des artistes, repéré toutes les 2 h.</p>
+      <div class="vl-filtres" id="veille-filtres"></div>
       <div id="veille"><div class="vide">Chargement…</div></div>
     </section>
 
@@ -918,36 +937,37 @@ async function alertes() {
   $('#alertes').innerHTML += (r.alertes || []).map(a => `<button class="alerte" data-al="${a.id}" data-nom="${esc(a.nom)}"><svg class="i"><use href="#i-photo"/></svg><span><b>Photos à trouver : ${esc(a.nom)}</b><small>${esc(a.motif)}</small></span><em>Chercher</em></button>`).join('');
   $$('[data-al]').forEach(b => b.onclick = async () => { vibre(); await post('/alertes/' + b.dataset.al + '/vue').catch(() => {}); montre('banque'); ongletBanque('ajouter'); $('#ba-cherche').value = b.dataset.nom; $('#ba-cherche').dispatchEvent(new Event('input')); });
 }
-const VEILLE_ETAT = {pret: 'Analyse prête', bloque: 'Bloquée par le comité', publie: 'Publiée', en_cours: 'Le Chroniqueur écrit…', echec: 'Échec'};
-const CHAMPS_ANALYSE = [['titre', 'Titre', 1], ['chapo', 'Chapô', 3], ['faits', 'Les faits', 6], ['chiffres', 'Ce que disent les chiffres', 5], ['regard', 'Notre regard', 8], ['legende', 'Légende du post', 6]];
-let veilleMinuteur;
+const VEILLE_ETAT = {pret: 'Chronique prête', bloque: 'À corriger', publie: 'Publiée', en_cours: 'Le Chroniqueur écrit…', echec: 'Échec, réessaie'};
+const VEILLE_FILTRES = [['', 'Tout'], ['clash', 'Clash'], ['record', 'Records'], ['sortie', 'Sorties'], ['distinction', 'Distinctions'], ['scene', 'Scène'], ['drame', 'Drames']];
+let veilleMinuteur, veilleFiltre = '', veilleListe = [];
+const depuis = iso => { if (!iso) return ''; const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 60 ? `il y a ${Math.max(m, 1)} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+function veilleDessine() {
+  const l = veilleListe.filter(a => !veilleFiltre || a.code === veilleFiltre);
+  $('#veille-filtres').innerHTML = VEILLE_FILTRES.filter(([k]) => !k || veilleListe.some(a => a.code === k))
+    .map(([k, t]) => `<button data-vf="${k}" class="${k === veilleFiltre ? 'on' : ''}">${t}</button>`).join('');
+  $$('[data-vf]').forEach(b => b.onclick = () => { vibre(); veilleFiltre = b.dataset.vf; veilleDessine(); });
+  if (!l.length) { $('#veille').innerHTML = '<div class="vide">Rien de neuf ici ces 3 derniers jours.</div>'; return; }
+  $('#veille').innerHTML = l.map(a => {
+    const photo = a.photo ? `<img class="vl-photo" src="${esc(a.photo)}" alt="">` : `<span class="vl-photo">${esc((a.artiste || '?')[0])}</span>`;
+    const action = a.etat === 'en_cours' ? `<span class="vl-etat">Le Chroniqueur écrit…</span>`
+      : a.projet ? `<button class="btn" data-vo="${a.projet}">${a.etat === 'publie' ? 'Voir la chronique' : 'Ouvrir la chronique'}</button>${a.etat && a.etat !== 'pret' ? `<span class="vl-etat">${esc(VEILLE_ETAT[a.etat] || '')}</span>` : ''}`
+      : `<button class="btn" data-va="rediger" data-id="${a.id}">Écrire la chronique</button>${a.etat === 'echec' ? '<span class="vl-etat">Échec, réessaie</span>' : ''}`;
+    return `<article class="vl">
+      <div class="vl-haut">${photo}<span class="vl-qui"><b>${esc(a.artiste)}</b><small>${depuis(a.quand)}</small></span><span class="vl-genre g-${esc(a.code || 'actu')}">${esc(a.genre)}</span></div>
+      <p class="vl-titre">${esc(a.titre)}</p>
+      <div class="vl-src">${a.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a>`).join('')}</div>
+      <div class="vl-bas">${action}${a.etat !== 'publie' ? `<button class="vl-ignorer" data-va="ignore" data-id="${a.id}">Ignorer</button>` : ''}</div>
+    </article>`; }).join('');
+  $$('[data-vo]').forEach(b => b.onclick = () => { vibre(); ouvreProjet(+b.dataset.vo); });
+  $$('[data-va]').forEach(b => b.onclick = async () => { vibre(); b.disabled = true;
+    try { await post('/veille/' + b.dataset.id, {action: b.dataset.va}); veille(); } catch (e) { b.disabled = false; toast(e.message, 3000); } });
+}
 async function veille() {
   clearTimeout(veilleMinuteur);
   let r; try { r = await get('/veille'); } catch (e) { return; }
-  const l = r.alertes || [];
-  if (!l.length) { $('#veille').innerHTML = '<div class="vide">Rien de neuf ces 3 derniers jours.</div>'; return; }
-  $('#veille').innerHTML = l.map(a => `<div class="idee" style="display:block">
-    <small>${esc(a.genre)} · note ${a.note}${a.etat ? ' · <b>' + esc(VEILLE_ETAT[a.etat] || a.etat) + '</b>' : ''}</small>
-    <div><b>${esc(a.artiste)}</b> — ${esc(a.titre)}</div>
-    <small>${a.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a>`).join(' · ')}</small>
-    ${a.analyse ? `<details style="margin-top:8px"><summary>${a.etat === 'publie' ? 'Voir l’analyse' : 'Relire et publier'}</summary>
-      ${a.remarques.length ? `<small>Comité : ${a.remarques.map(esc).join(' · ')}</small>` : ''}
-      ${CHAMPS_ANALYSE.map(([k, t, n]) => `<label style="display:block;margin-top:6px"><small>${t}</small><textarea data-ch="${k}" rows="${n}" style="width:100%">${esc(a.analyse[k] || '')}</textarea></label>`).join('')}
-      <button class="btn second" data-cp="${a.id}" style="margin-top:6px">Copier la légende</button>
-      ${a.etat !== 'publie' ? `<button class="btn" data-va="publier" data-id="${a.id}" style="margin-top:6px">Publier sur le site</button>` : ''}
-    </details>` : ''}
-    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-      ${!a.analyse && a.etat !== 'en_cours' ? `<button class="btn" data-va="rediger" data-id="${a.id}" style="padding:9px 14px">Rédiger l’analyse</button>` : ''}
-      ${a.analyse && a.etat !== 'en_cours' && a.etat !== 'publie' ? `<button class="btn second" data-va="rediger" data-id="${a.id}" style="padding:9px 14px">Réécrire</button>` : ''}
-      ${a.etat !== 'publie' ? `<button class="btn second" data-va="ignore" data-id="${a.id}" style="padding:9px 14px">Ignorer</button>` : ''}
-    </div></div>`).join('');
-  $$('[data-cp]').forEach(b => b.onclick = () => { vibre(); const t = b.closest('details').querySelector('[data-ch="legende"]').value; navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copiée ✓'; }); });
-  $$('[data-va]').forEach(b => b.onclick = async () => { vibre(); b.disabled = true;
-    const corps = {action: b.dataset.va};
-    if (b.dataset.va === 'publier') { corps.analyse = {}; b.closest('details').querySelectorAll('[data-ch]').forEach(t => corps.analyse[t.dataset.ch] = t.value); }
-    try { const j = await post('/veille/' + b.dataset.id, corps); if (j.lien) b.textContent = 'Publié ✓'; veille(); }
-    catch (e) { b.disabled = false; b.textContent = e.message.slice(0, 40); } });
-  if (l.some(a => a.etat === 'en_cours')) veilleMinuteur = setTimeout(() => { if (vue === 'veille') veille(); }, 8000);
+  veilleListe = r.alertes || []; veilleDessine();
+  if (veilleListe.some(a => a.etat === 'en_cours')) veilleMinuteur = setTimeout(() => { if (vue === 'veille') veille(); }, 8000);
 }
 // lien direct depuis une notification : …/studio/…#veille
 if (location.hash === '#veille') setTimeout(() => va('veille'), 300);

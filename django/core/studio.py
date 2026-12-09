@@ -1755,12 +1755,16 @@ def veille(request, chemin):
     if not _utilisateur(request):
         return _json({"erreur": "connexion requise"}, 401)
     chroniqueur.tables()
-    lignes = db.all("""SELECT * FROM veille_alertes WHERE statut <> 'ignore' AND cree_le >= CURRENT_TIMESTAMP - INTERVAL '3 days'
-                       ORDER BY (chronique_etat IN ('pret', 'bloque')) DESC, statut = 'nouveau' DESC, importance DESC, cree_le DESC LIMIT 60""")
+    lignes = db.all("""SELECT v.*, COALESCE(NULLIF(a.image_hd_url, ''), a.image_url) AS photo FROM veille_alertes v
+                       LEFT JOIN artists a ON a.id = v.artist_id
+                       WHERE v.statut <> 'ignore' AND v.cree_le >= CURRENT_TIMESTAMP - INTERVAL '3 days'
+                       ORDER BY (v.chronique_etat IN ('pret', 'bloque')) DESC, v.statut = 'nouveau' DESC, v.importance DESC, v.cree_le DESC LIMIT 60""")
     out = []
     for r in lignes:
         b = _js.loads(r.get("chronique") or "{}")
         out.append({"id": r["id"], "artiste": r["artiste"], "genre": V.LIBELLES.get(r["genre"], r["genre"]), "titre": r["titre"],
+                    "code": r["genre"], "photo": r.get("photo") or "", "projet": r.get("studio_job"),
+                    "quand": (str(r.get("publie_le") or r["cree_le"] or "")[:19].replace(" ", "T") + "Z") if (r.get("publie_le") or r["cree_le"]) else "",
                     "note": r["importance"], "statut": r["statut"], "etat": r.get("chronique_etat") or "",
                     "sources": [{"nom": s["source"], "url": s["url"]} for s in _js.loads(r["sources"] or "[]")][:6],
                     "analyse": {k: b.get(k, "") for k in chroniqueur.CHAMPS} if b.get("titre") else None,
