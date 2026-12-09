@@ -38,6 +38,11 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
 .sous { color: var(--faible); margin: 0 0 22px; max-width: 62ch }
 .retour { border: 0; background: none; color: var(--faible); font-weight: 600; padding: 0; margin: 0 0 14px; display: inline-flex; align-items: center; gap: 6px }
 /* Veille (refaite le 09/12/2026) : une carte par info, photo de l'artiste, genre en couleur, titre en gros */
+.affiches { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px }
+.affiches figure { margin: 0; flex: 0 0 72%; scroll-snap-align: start }
+.affiches img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 12px; display: block }
+.affiches figcaption { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; font-weight: 700; font-size: 14px }
+.affiches figcaption span { display: flex; gap: 6px }
 .vl { background: var(--carte); border: 1px solid var(--trait); border-radius: 18px; padding: 14px; margin-bottom: 12px }
 .vl-haut { display: flex; align-items: center; gap: 10px; margin-bottom: 10px }
 .vl-photo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--violet-clair); flex-shrink: 0; display: grid; place-items: center; font-weight: 800; color: var(--violet-fonce) }
@@ -1392,6 +1397,9 @@ function projetChronique(j) {
       <p class="msg">${(p.sources || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nom)}</a>`).join(' · ')}</p>
       ${p.verdict === 'bloquer' ? '<p class="msg" style="color:#b91c1c">Le comité de rédaction a bloqué ce texte : corrige avant de publier.</p>' : ''}
       ${(p.remarques || []).length ? `<p class="msg"><small>Comité : ${(p.remarques || []).map(esc).join(' · ')}</small></p>` : ''}</div>
+    ${(j.affiches || []).length ? `<div class="carte"><h2>Les affiches</h2><p class="msg"><small>Touche « Post » ou « Story » pour enregistrer l’image, puis publie-la avec la légende.</small></p>
+      <div class="affiches">${j.affiches.map(a => `<figure><img loading="lazy" alt="" src="${esc(a.feed)}"><figcaption>${esc(a.nom || '')}<span>
+        <a class="puce" href="${esc(a.feed)}" download target="_blank" rel="noopener">Post</a><a class="puce" href="${esc(a.story)}" download target="_blank" rel="noopener">Story</a></span></figcaption></figure>`).join('')}</div></div>` : ''}
     <div class="carte"><h2>La chronique</h2>${CHAMPS_CHRONIQUE.map(([k, t, l]) => champ('ch-' + k, t, p[k] || '', l)).join('')}</div>
     ${(p.video_script || []).length ? `<div class="carte"><h2>Idée de vidéo courte</h2><ol>${p.video_script.map(x => `<li>${esc(x.texte || '')} <small>· ${esc(x.image || '')}</small></li>`).join('')}</ol></div>` : ''}`;
   if (!edite) $$('#pj-corps input, #pj-corps textarea').forEach(x => x.disabled = true);

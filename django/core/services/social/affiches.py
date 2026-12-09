@@ -1,0 +1,448 @@
+"""Affiches « chocs » (validées par le fondateur le 09/12/2026, à la place du gabarit pastille + surlignage violet) :
+tabloid, une, chiffre, neon, billet, journal, partage, alerte, motif, numero, citation (+ polaroid pour les souvenirs).
+
+Règles :
+- une photo DIFFÉRENTE de la banque à chaque affiche (artist_photos, rotation : pas reprise pendant 7 jours), et
+  seulement des photos où l'on voit un visage (la banque a aussi des gros plans de mains, des scènes vides) ;
+- le logo n'est jamais sur le texte ; noir sur les fonds clairs ;
+- un titre part du BAS et rapetisse s'il est trop long : rien n'est jamais coupé ;
+- aucun texte inventé : tout vient du bloc « visuel » du Chroniqueur (tiré des sources).
+"""
+import io
+import json
+from datetime import date
+
+import requests  # noqa: F401  (chargé par couverture2026)
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+
+from core import db
+from core.services.platforms import log_write
+from core.services.social import couverture2026 as C
+from core.services.social.pourtoi import RES
+
+W, H, M = 1080, 1350, 60
+FONTS = RES / "fonts"
+AN, AB, SE, DG, SY, PI, PT = ("Anton-Regular.ttf", "ArchivoBlack-Regular.ttf", "DMSerifDisplay-Regular.ttf",
+                              "DelaGothicOne-Regular.ttf", "Syne.ttf", "PlayfairDisplay-Italic.ttf", "PT_Serif-Web-Bold.ttf")
+JA, RO, NO, BL, VI = (255, 228, 0), (230, 30, 40), (10, 10, 12), (255, 255, 255), (124, 58, 237)
+MOIS = ["JANVIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN", "JUILLET", "AOÛT", "SEPTEMBRE", "OCTOBRE", "NOVEMBRE", "DÉCEMBRE"]
+
+NOMS = {"tabloid": "Tabloïd", "une": "Une de magazine", "chiffre": "Chiffre géant", "neon": "Néon", "billet": "Billet",
+        "journal": "Journal", "partage": "Partage jaune", "alerte": "Alerte", "motif": "Motif", "numero": "Numéro",
+        "citation": "Citation", "polaroid": "Polaroïd"}
+# Pour chaque genre d'info, les affiches proposées (dans l'ordre) ; celles qui ont besoin d'un chiffre, d'un lieu ou
+# d'une citation sont sautées s'il n'y en a pas.
+PAR_GENRE = {"clash": ["tabloid", "alerte", "une"], "drame": ["journal"], "record": ["chiffre", "partage", "numero", "une"],
+             "distinction": ["une", "numero", "motif"], "sortie": ["neon", "une", "motif"], "scene": ["billet", "alerte", "une"],
+             "actu": ["journal", "tabloid", "motif"]}
+BESOIN = {"chiffre": "chiffre", "partage": "chiffre", "numero": "chiffre", "billet": "lieu", "citation": "citation"}
+
+
+def f(nom: str, taille: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(str(FONTS / nom), max(10, int(taille)))
+
+
+# ---------- photos ----------
+def photos(artist_id, n: int = 3) -> list:
+    """n photos différentes de la banque avec un visage, les moins utilisées d'abord ; marquées utilisées."""
+    from core import storage
+    base, res = storage.blob_public_url(), []
+    try:
+        lignes = db.all("""SELECT id, fichier FROM artist_photos WHERE artist_id = ?
+                           ORDER BY (utilise_le IS NULL OR utilise_le < NOW() - INTERVAL '7 days') DESC,
+                                    COALESCE(score, 0.5) DESC, utilise_le ASC NULLS FIRST, id LIMIT 14""", [artist_id]) if artist_id else []
+    except Exception:  # noqa: BLE001
+        lignes = []
+    for r in lignes:
+        im = C._image_nette(f"{base}/media/artists/plans/{r['fichier']}")
+        if im is None:
+            continue
+        im = im.convert("RGB")
+        if C._visages(im) == []:   # [] : aucun visage ; None : OpenCV absent, on garde
+            continue
+        res.append(im)
+        db.run("UPDATE artist_photos SET utilise_le = NOW() WHERE id = ?", [r["id"]])
+        if len(res) >= n:
+            return res
+    if artist_id and len(res) < n:   # banque trop petite : la photo du profil
+        a = db.one("SELECT image_hd_url, image_url FROM artists WHERE id = ?", [artist_id]) or {}
+        im = C._image_nette(a.get("image_hd_url") or a.get("image_url"))
+        if im is not None:
+            res.append(im.convert("RGB"))
+    return res
+
+
+def cadre(im, w=W, h=H, cy=0.3):
+    return ImageOps.fit(im, (w, h), centering=(0.5, cy))
+
+
+# ---------- outils de mise en page ----------
+def logo(c, x, y, d_=80, coul=BL, droite=False):
+    from core import saison
+    ft = f("Jost.ttf", d_ * .42)
+    tw = ImageDraw.Draw(c).textlength("cauricharts", font=ft)
+    if droite:
+        x = x - (d_ + 16 + tw)
+    disque = Image.new("RGBA", (d_, d_), (0, 0, 0, 0))
+    ImageDraw.Draw(disque).ellipse((0, 0, d_ - 1, d_ - 1), fill=VI + (255,))
+    lg = saison.monogramme_blanc(RES / "marque").resize((int(d_ * .55), int(d_ * .55)), Image.LANCZOS)
+    disque.paste(lg, ((d_ - lg.width) // 2, (d_ - lg.height) // 2), lg)
+    c.paste(disque, (int(x), int(y)), disque)
+    ImageDraw.Draw(c).text((x + d_ + 16, y + d_ * .26), "cauricharts", font=ft, fill=coul)
+
+
+def degrade(im, debut, fort=240, coul=(0, 0, 0)):
+    g = Image.new("L", im.size)
+    gd = ImageDraw.Draw(g)
+    for y in range(im.size[1]):
+        gd.line([(0, y), (im.size[0], y)], fill=int(max(0, (y / im.size[1] - debut) / (1 - debut)) * fort))
+    im.paste(coul, mask=g)
+
+
+def ajuste(d, t, police, taille, maxw, mini=20):
+    while d.textlength(t, font=f(police, taille)) > maxw and taille > mini:
+        taille -= 2
+    return f(police, taille)
+
+
+def coupe(d, texte, font, maxw):
+    out, cur = [], []
+    for m in (texte or "").split():
+        if cur and d.textlength(" ".join(cur + [m]), font=font) > maxw:
+            out.append(" ".join(cur))
+            cur = [m]
+        else:
+            cur.append(m)
+    return out + ([" ".join(cur)] if cur else [])
+
+
+def bloc(d, texte, police, taille, maxw, max_lignes=4, mini=40):
+    """(police, lignes) : la taille baisse jusqu'à tenir en max_lignes, et chaque ligne tient dans maxw."""
+    while True:
+        ft = f(police, taille)
+        ls = coupe(d, texte, ft, maxw)
+        if (len(ls) <= max_lignes and all(d.textlength(x, font=ft) <= maxw for x in ls)) or taille <= mini:
+            return ft, ls
+        taille -= 4
+
+
+def etiquette(d, x, y_bas, texte, fond, encre, taille=50):
+    ft = f(AN, taille)
+    tw = d.textlength(texte, font=ft)
+    d.rectangle([x, y_bas - taille * 1.35, x + tw + taille * .8, y_bas], fill=fond)
+    d.text((x + taille * .4, y_bas - taille * .675), texte, font=ft, fill=encre, anchor="lm")
+
+
+def maj(t):
+    return (t or "").upper().replace("’", "'")
+
+
+# ---------- les affiches ----------
+def tabloid(v, ph):
+    im = ImageEnhance.Contrast(ImageOps.grayscale(cadre(ph[0])).convert("RGB")).enhance(1.5)
+    degrade(im, 0.35, 245)
+    d = ImageDraw.Draw(im)
+    ft, ls = bloc(d, maj(v["titre_court"]), AN, 128, W - 2 * M, 4)
+    hl = int(ft.size * 1.04)
+    y = H - 70 - len(ls) * hl
+    etiquette(d, M, y - 24, maj(v["etiquette"]), RO, BL, 54)
+    forts = {m for x in v.get("mots_forts") or [] for m in maj(x).split()}
+    for ligne in ls:
+        x = M
+        for m in ligne.split():
+            d.text((x, y), m, font=ft, fill=JA if m in forts else BL)
+            x += d.textlength(m + " ", font=ft)
+        y += hl
+    logo(im, 50, 50)
+    return im
+
+
+def alerte(v, ph):
+    im = cadre(ph[0])
+    degrade(im, 0.45, 235)
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, W, 110], fill=RO)
+    ft, x = f(AN, 60), 40
+    while x < W:
+        d.ellipse([x, 42, x + 26, 68], fill=BL)
+        d.text((x + 40, 55), "ALERTE", font=ft, fill=BL, anchor="lm")
+        x += 40 + d.textlength("ALERTE", font=ft) + 50
+    ft, ls = bloc(d, maj(v["titre_court"]), AN, 110, W - 2 * M, 4)
+    hl = int(ft.size * 1.05)
+    y = H - 60 - len(ls) * hl
+    etiquette(d, M, y - 20, maj(v["etiquette"]), BL, RO, 46)
+    for ligne in ls:
+        d.text((M, y), ligne, font=ft, fill=BL)
+        y += hl
+    logo(im, 50, 140)
+    return im
+
+
+def une(v, ph):
+    im = Image.new("RGB", (W, H), (200, 40, 30))
+    d = ImageDraw.Draw(im)
+    nom = maj(v["artiste"])
+    d.text((W / 2, 40), nom, font=ajuste(d, nom, AN, 420, W - 60), fill=(255, 236, 210), anchor="mt")
+    sj = C.detoure(cadre(ph[0]))
+    if sj is not None:
+        im.paste(sj, (0, 60), sj)
+    else:
+        p = cadre(ph[0], W, H - 330)
+        im.paste(p, (0, 330))
+    degrade(im, 0.6, 235, (20, 5, 5))
+    d = ImageDraw.Draw(im)
+    fs, ls = bloc(d, v.get("sous_titre") or "", AB, 60, W - 2 * M - 300, 2, 34)
+    y = H - 60 - len(ls) * int(fs.size * 1.27)
+    fk, lk = bloc(d, maj(v["titre_court"]), AN, 54, W - 2 * M, 2, 34)
+    yk = y - len(lk) * int(fk.size * 1.15) - 14
+    for ligne in lk:
+        d.text((M, yk), ligne, font=fk, fill=JA)
+        yk += int(fk.size * 1.15)
+    for ligne in ls:
+        d.text((M, y), ligne, font=fs, fill=BL)
+        y += int(fs.size * 1.27)
+    logo(im, W - 50, H - 130, droite=True)
+    return im
+
+
+def chiffre(v, ph):
+    p = ImageOps.grayscale(cadre(ph[0]))
+    im = ImageOps.colorize(p, black=(25, 5, 60), white=(255, 150, 60), mid=(190, 40, 110)).convert("RGB")
+    d = ImageDraw.Draw(im)
+    d.text((W / 2, H - 150), maj(v["chiffre"]), font=ajuste(d, maj(v["chiffre"]), AN, 560, W - 2 * M), fill=BL, anchor="ms")
+    lg = maj(v.get("chiffre_legende"))
+    d.text((W / 2, H - 70), lg, font=ajuste(d, lg, AN, 58, W - 2 * M), fill=JA, anchor="ms")
+    t = maj(f"{v['etiquette']} · {v['artiste']}")
+    et = ajuste(d, t, AN, 54, W - 2 * M - 44)
+    d.rectangle([M, 170, M + d.textlength(t, font=et) + 44, 170 + et.size * 1.4], fill=BL)
+    d.text((M + 22, 170 + et.size * .7), t, font=et, fill=(25, 5, 60), anchor="lm")
+    logo(im, 50, 50)
+    return im
+
+
+def partage(v, ph):
+    im = Image.new("RGB", (W, H), JA)
+    im.paste(ImageOps.grayscale(cadre(ph[0], 560, H)).convert("RGB"), (W - 560, 0))
+    d = ImageDraw.Draw(im)
+    mots = maj(f"{v['artiste']} {v['chiffre']}").split()
+    ft, ls = bloc(d, " ".join(mots), AN, 180, 460, 5, 70)
+    y = 190
+    for ligne in ls:
+        d.text((50, y), ligne, font=ft, fill=NO)
+        y += int(ft.size * 0.95)
+    fs, l2 = bloc(d, v.get("chiffre_legende") or "", AB, 52, 460, 3, 30)
+    for ligne in l2:
+        d.text((50, y + 30), ligne, font=fs, fill=NO)
+        y += int(fs.size * 1.3)
+    logo(im, 50, 50, coul=NO)
+    return im
+
+
+def numero(v, ph):
+    ve = (0, 220, 130)
+    im = Image.new("RGB", (W, H), ve)
+    im.paste(cadre(ph[0], W - 80, H - 80), (40, 40))
+    degrade(im, 0.45, 230)
+    d = ImageDraw.Draw(im)
+    gros = maj(v["chiffre"])
+    fn = ajuste(d, gros, DG, 360, W * 0.52)
+    x1 = 70 + d.textlength(gros, font=fn)
+    d.text((70, H - 70), gros, font=fn, fill=ve, anchor="ls", stroke_width=6, stroke_fill=NO)
+    fl, ls = bloc(d, maj(v.get("chiffre_legende")), AN, 80, W - 80 - x1 - 30, 3, 30)
+    y = H - 70
+    for ligne in reversed(ls):
+        d.text((W - 80, y), ligne, font=fl, fill=BL, anchor="rs")
+        y -= int(fl.size * 1.2)
+    t = maj(v["etiquette"])
+    fs = f(AN, 40)
+    tw = d.textlength(t, font=fs)
+    yb = y - fl.size - 20
+    d.rectangle([W - 80 - tw - 30, yb - 56, W - 80, yb], fill=ve)
+    d.text((W - 95, yb - 28), t, font=fs, fill=NO, anchor="rm")
+    logo(im, 70, 70)
+    return im
+
+
+def neon(v, ph):
+    im = ImageEnhance.Brightness(cadre(ph[0])).enhance(0.45)
+    gl = Image.new("RGB", (W, H))
+    gd = ImageDraw.Draw(gl)
+    ft, ls = bloc(gd, maj(v["titre_court"]), AN, 190, W - 2 * M, 3, 80)
+    hl = int(ft.size * 1.05)
+    y0 = H - 150 - len(ls) * hl
+    for i, ligne in enumerate(ls):
+        gd.text((W / 2, y0 + i * hl), ligne, font=ft, fill=(255, 40, 160), anchor="mt")
+    im = ImageChops.screen(im, gl.filter(ImageFilter.GaussianBlur(22)))
+    d = ImageDraw.Draw(im)
+    for i, ligne in enumerate(ls):
+        d.text((W / 2, y0 + i * hl), ligne, font=ft, fill=None, anchor="mt", stroke_width=5, stroke_fill=(255, 190, 235))
+    t = maj(v["artiste"] + (" · " + v["sous_titre"] if v.get("sous_titre") else ""))
+    d.text((W / 2, H - 100), t, font=ajuste(d, t, AN, 48, W - 2 * M), fill=BL, anchor="mt")
+    logo(im, 50, 50)
+    return im
+
+
+def billet(v, ph):
+    cr = (245, 235, 215)
+    im = Image.new("RGB", (W, H), cr)
+    im.paste(cadre(ph[0], W - 2 * M, 740, 0.25), (M, 150))
+    d = ImageDraw.Draw(im)
+    d.rectangle([M, 890, W - M, H - M], fill=NO)
+    for x in range(M + 20, W - M - 20, 40):
+        d.ellipse([x, 880, x + 20, 900], fill=cr)
+    d.text((100, 930), maj(v["etiquette"] or "EN CONCERT"), font=f(AN, 56), fill=JA)
+    nom = maj(v["artiste"])
+    d.text((100, 1000), nom, font=ajuste(d, nom, AN, 150, W - 200), fill=BL)
+    t = maj(" · ".join(x for x in [v.get("lieu"), v.get("date")] if x))
+    d.text((100, 1180), t, font=ajuste(d, t, AN, 70, W - 200), fill=BL)
+    logo(im, M, 40, coul=NO)
+    return im
+
+
+def journal(v, ph):
+    im = Image.new("RGB", (W, H), (240, 236, 226))
+    d = ImageDraw.Draw(im)
+    d.text((W / 2, 40), "LE CAURI", font=f(SE, 140), fill=NO, anchor="mt")
+    d.line([(M, 200), (W - M, 200)], fill=NO, width=4)
+    j = date.today()
+    d.text((M, 212), f"ÉDITION DU {j.day} {MOIS[j.month - 1]} {j.year}", font=f(SY, 28), fill=NO)
+    d.line([(M, 252), (W - M, 252)], fill=NO, width=2)
+    ft, ls = bloc(d, v.get("titre") or v["titre_court"].capitalize(), SE, 104, W - 2 * M, 3, 56)
+    y = 275
+    for ligne in ls:
+        d.text((M, y), ligne, font=ft, fill=NO)
+        y += int(ft.size * 1.05)
+    y += 20
+    fs, lc = bloc(d, v.get("sous_titre") or "", PT, 36, W - 2 * M, 3, 26)
+    bas_photo = H - 110 - len(lc) * int(fs.size * 1.28) - 25
+    if bas_photo - y > 250:
+        im.paste(ImageOps.grayscale(cadre(ph[0], W - 2 * M, bas_photo - y, 0.25)).convert("RGB"), (M, y))
+    yc = bas_photo + 20
+    for ligne in lc:
+        d.text((M, yc), ligne, font=fs, fill=NO)
+        yc += int(fs.size * 1.28)
+    logo(im, W - M, H - 100, 70, coul=NO, droite=True)
+    return im
+
+
+def motif(v, ph):
+    im = Image.new("RGB", (W, H), (255, 90, 30))
+    d = ImageDraw.Draw(im)
+    fm = f(AN, 170)
+    for i in range(9):
+        d.text((-60 - (i % 2) * 140, i * 160 - 30), (maj(v["artiste"]) + " ") * 4, font=fm,
+               fill=(255, 130, 70) if i % 2 else (230, 60, 20))
+    sj = C.detoure(cadre(ph[0]))
+    if sj is not None:
+        im.paste(sj, (0, 60), sj)
+    degrade(im, 0.65, 235, (40, 10, 0))
+    d = ImageDraw.Draw(im)
+    ft, ls = bloc(d, maj(v["titre_court"]), AN, 100, W - 2 * M, 2, 50)
+    y = H - 70 - (len(ls) - 1) * int(ft.size * 1.05)
+    for ligne in ls:
+        d.text((M, y), ligne, font=ft, fill=BL, anchor="ls")
+        y += int(ft.size * 1.05)
+    logo(im, 50, 50)
+    return im
+
+
+def citation(v, ph):
+    im = Image.new("RGB", (W, H), NO)
+    d = ImageDraw.Draw(im)
+    d.text((70, 120), "“", font=f(SE, 480), fill=(255, 205, 110))
+    ft, ls = bloc(d, v["citation"], SE, 96, W - 160, 5, 50)
+    for i, ligne in enumerate(ls):
+        d.text((80, 520 + i * int(ft.size * 1.15)), ligne, font=ft, fill=BL)
+    r = cadre(ph[0], 200, 200, 0.2)
+    m = Image.new("L", (200, 200))
+    ImageDraw.Draw(m).ellipse([0, 0, 199, 199], fill=255)
+    im.paste(r, (80, 1060), m)
+    d.text((310, 1100), maj(v["artiste"]), font=ajuste(d, maj(v["artiste"]), AN, 70, W - 380), fill=BL)
+    src = v.get("source_citation") or ""
+    d.text((310, 1190), src, font=ajuste(d, src, SY, 32, W - 380), fill=(170, 170, 170))
+    logo(im, 50, 50)
+    return im
+
+
+def polaroid(v, ph):
+    im = ImageOps.fit(Image.open(RES / "papier" / "texture.jpg").convert("RGB"), (W, H))
+    im.paste((222, 205, 175), mask=Image.new("L", (W, H), 120))
+    po = Image.new("RGB", (720, 860), BL)
+    po.paste(cadre(ph[0], 660, 660), (30, 30))
+    pd = ImageDraw.Draw(po)
+    pd.text((360, 760), v.get("sous_titre") or "", font=ajuste(pd, v.get("sous_titre") or "", PI, 46, 640), fill=NO, anchor="mm")
+    po = po.convert("RGBA").rotate(-5, expand=True, resample=Image.BICUBIC)
+    sh = Image.new("RGBA", po.size, (0, 0, 0, 0))
+    sh.putalpha(po.getchannel("A").point(lambda a: int(a * 0.5)))
+    sh = sh.filter(ImageFilter.GaussianBlur(18))
+    im.paste(sh, (190, 170), sh)
+    im.paste(po, (170, 140), po)
+    d = ImageDraw.Draw(im)
+    t = maj(v["titre_court"])
+    d.text((W / 2, 1120), t, font=ajuste(d, t, AN, 120, W - 2 * M), fill=NO, anchor="mt")
+    t = maj(v.get("chiffre_legende") or v["artiste"])
+    d.text((W / 2, 1258), t, font=ajuste(d, t, AN, 44, W - 2 * M), fill=(90, 60, 40), anchor="mt")
+    logo(im, 50, 40, 70, coul=NO)
+    return im
+
+
+AFFICHES = {"tabloid": tabloid, "une": une, "chiffre": chiffre, "neon": neon, "billet": billet, "journal": journal,
+            "partage": partage, "alerte": alerte, "motif": motif, "numero": numero, "citation": citation, "polaroid": polaroid}
+
+
+def story(im: Image.Image) -> Image.Image:
+    """Version 9:16 : l'affiche au centre, la même image floutée et assombrie autour."""
+    fond = ImageEnhance.Brightness(ImageOps.fit(im, (1080, 1920)).filter(ImageFilter.GaussianBlur(40))).enhance(0.55)
+    fond.paste(im, (0, (1920 - H) // 2))
+    return fond
+
+
+def choix(genre: str, v: dict) -> list:
+    noms = list(PAR_GENRE.get(genre) or PAR_GENRE["actu"])
+    if v.get("citation") and genre != "drame":
+        noms.append("citation")
+    return [n for n in noms if not BESOIN.get(n) or v.get(BESOIN[n])][:3]
+
+
+def normalise(v: dict, artiste: str, chronique: dict) -> dict:
+    v = dict(v or {})
+    v["artiste"] = artiste or ""
+    v["titre"] = chronique.get("titre") or ""
+    v["titre_court"] = (v.get("titre_court") or chronique.get("titre") or artiste or "")[:90]
+    v["etiquette"] = (v.get("etiquette") or "")[:24]
+    v["sous_titre"] = v.get("sous_titre") or chronique.get("chapo") or ""
+    if not isinstance(v.get("mots_forts"), list):
+        v["mots_forts"] = []
+    return v
+
+
+def pour_chronique(alerte_id: int) -> list:
+    """Fabrique 1 à 3 affiches (post 4:5 + story 9:16) pour la chronique, chacune avec une photo différente.
+    Rend [{"design", "nom", "feed", "story"}] (noms de fichiers dans media/social)."""
+    from core import storage
+    al = db.one("SELECT id, artist_id, artiste, genre, chronique FROM veille_alertes WHERE id = ?", [alerte_id])
+    if not al:
+        return []
+    b = json.loads(al.get("chronique") or "{}")
+    v = normalise(b.get("visuel"), al["artiste"], b)
+    noms = choix(al["genre"], v)
+    ph = photos(al["artist_id"], len(noms))
+    if not ph:
+        log_write("affiches", "warning", f"chronique {alerte_id} : aucune photo de {al['artiste']}")
+        return []
+    res = []
+    for i, n in enumerate(noms):
+        try:
+            im = AFFICHES[n](v, [ph[i % len(ph)]]).convert("RGB")
+        except Exception as exc:  # noqa: BLE001 — une affiche ratée n'empêche pas les autres
+            log_write("affiches", "error", f"chronique {alerte_id} · {n} : {exc}")
+            continue
+        sortie = {"design": n, "nom": NOMS[n]}
+        for cle, img in (("feed", im), ("story", story(im))):
+            buf = io.BytesIO()
+            img.save(buf, "JPEG", quality=90)
+            nom = f"chronique-{alerte_id}-{n}-{cle}.jpg"
+            storage.store_media("social", nom, buf.getvalue(), "image/jpeg")
+            sortie[cle] = nom
+        res.append(sortie)
+    return res

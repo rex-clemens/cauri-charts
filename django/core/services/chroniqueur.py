@@ -39,7 +39,16 @@ Réponds UNIQUEMENT en JSON :
  "chiffres": "paragraphe : ce que disent nos chiffres (ou « Nos classements ne disent rien de plus ici » si rien d'utile)",
  "regard": "2 paragraphes : l'analyse et l'avis de la rédaction (vide si drame)",
  "legende": "légende de post, 400 à 700 caractères, 1 question au public à la fin, puis 5 hashtags",
- "video": [{"texte": "texte à l'écran (max 60 caractères)", "image": "photo de l'artiste | pochette | capture de l'article | chiffre en grand", "duree": 4}]}"""
+ "video": [{"texte": "texte à l'écran (max 60 caractères)", "image": "photo de l'artiste | pochette | capture de l'article | chiffre en grand", "duree": 4}],
+ "visuel": {"titre_court": "le fait brut en 5 à 9 mots, sans avis (ex. « Himra et Paolicelli se quittent sur un match nul »)",
+            "mots_forts": ["1 ou 2 mots EXACTS du titre_court à mettre en couleur"],
+            "etiquette": "1 à 2 mots : BOXE, CLASH, SORTIE, RECORD, CONCERT, PRIX…",
+            "sous_titre": "1 phrase courte (max 70 caractères) qui complète le titre_court",
+            "chiffre": "le chiffre clé s'il est dans les sources ou nos chiffres (ex. « 1 MD », « N°1 », « 50 M »), sinon vide",
+            "chiffre_legende": "ce que mesure ce chiffre (ex. « de streams sur Spotify »), sinon vide",
+            "lieu": "lieu de l'événement s'il est dans les sources, sinon vide", "date": "date de l'événement (ex. « 26 déc. »), sinon vide",
+            "citation": "une phrase de l'artiste citée MOT POUR MOT dans les sources, sinon vide (jamais inventée)",
+            "source_citation": "le média qui rapporte la citation, sinon vide"}}"""
 
 
 def tables() -> None:
@@ -201,6 +210,16 @@ def lien_studio() -> str:
     return url(f"studio/{c}") + "#veille" if c else url("admin/veille")
 
 
+def _visuels(alerte_id: int) -> list:
+    """Les affiches chocs de la chronique (core/services/social/affiches.py) ; sans photo ou en cas d'erreur : aucune."""
+    try:
+        from core.services.social import affiches
+        return affiches.pour_chronique(alerte_id)
+    except Exception as exc:  # noqa: BLE001
+        log_write("chroniqueur", "error", f"affiches {alerte_id} : {exc}")
+        return []
+
+
 def projet_studio(alerte_id: int, statut: str = "a_valider", lien_article: str = "") -> int:
     """Le projet « Chronique » du Studio (09/12/2026 : le fondateur travaille dans son Studio, pas dans l'Admin) :
     l'analyse, la légende et les sources, à relire dans « À valider » ; « Publier » la met en ligne sur le site."""
@@ -214,11 +233,16 @@ def projet_studio(alerte_id: int, statut: str = "a_valider", lien_article: str =
               "genre": al["genre"], "info": al["titre"], "verdict": b.get("verdict"), "remarques": b.get("remarques") or [],
               "sources": [{"nom": x["source"], "url": x["url"]} for x in json.loads(al["sources"] or "[]")][:6],
               "lien_article": lien_article, **{k: b.get(k, "") for k in CHAMPS}, "video_script": b.get("video") or []}
-    if al.get("studio_job"):
-        db.run("UPDATE studio_jobs SET params = ?, statut = ? WHERE id = ?", [json.dumps(params, ensure_ascii=False), statut, al["studio_job"]])
+    ancien = db.one("SELECT params FROM studio_jobs WHERE id = ?", [al["studio_job"]]) if al.get("studio_job") else None
+    params["visuels"] = (json.loads((ancien or {}).get("params") or "{}").get("visuels")) or _visuels(alerte_id)
+    vignette = params["visuels"][0]["feed"] if params["visuels"] else None
+    if ancien:
+        db.run("UPDATE studio_jobs SET params = ?, statut = ?, vignette = COALESCE(vignette, ?) WHERE id = ?",
+               [json.dumps(params, ensure_ascii=False), statut, vignette, al["studio_job"]])
         return int(al["studio_job"])
     jid = db.insert("studio_jobs", {"lien": (params["sources"][0]["url"] if params["sources"] else "chronique")[:1000],
-                                    "params": json.dumps(params, ensure_ascii=False), "auteur": 1, "statut": statut})
+                                    "params": json.dumps(params, ensure_ascii=False), "auteur": 1, "statut": statut,
+                                    "vignette": vignette})
     db.run("UPDATE veille_alertes SET studio_job = ? WHERE id = ?", [jid, alerte_id])
     return int(jid)
 

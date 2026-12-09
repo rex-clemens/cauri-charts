@@ -444,7 +444,10 @@ def _job_public(j: dict) -> dict:
             "video": f"{base}/media/social/{j['video']}" if j.get("video") else None,
             "vignette": f"{base}/media/social/{j['vignette']}" if j.get("vignette") else None,
             "cree_le": str(j.get("cree_le") or "")[:16], "post_id": j.get("post_id"),
-            "photos": [f"{base}/media/artists/candidats/{n}" for n in (p.get("photos") or [])]}
+            "photos": [f"{base}/media/artists/candidats/{n}" for n in (p.get("photos") or [])],
+            # affiches de la chronique (post 4:5 et story 9:16)
+            "affiches": [{"nom": a.get("nom"), "feed": f"{base}/media/social/{a['feed']}", "story": f"{base}/media/social/{a['story']}"}
+                         for a in (p.get("visuels") or []) if a.get("feed") and a.get("story")]}
 
 
 def job(request, chemin, ident):
