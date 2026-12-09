@@ -609,3 +609,135 @@ def classement(lignes: list, titre: str, sous_titre: str, fmt: str = "feed") -> 
     fsite = f(SY, int(26 * u))
     d.text((w - m, h - int((440 if story else 40) * u)), "cauricharts.com", font=fsite, fill=(150, 150, 160), anchor="rs")
     return c
+
+
+# ---------- posts texte, citations, révélations : v3 plein cadre + v4 magazine (validées le 09/12/2026) ----------
+PSB = "PT_Sans-Web-Bold.ttf"
+
+
+def _paragraphes(d, texte, police, taille, maxw, hmax, mini=24, interligne=1.32):
+    """(police, lignes) : le texte entier tient dans hmax (la taille baisse) ; les paragraphes sont gardés."""
+    while True:
+        ft = f(police, taille)
+        ls = []
+        for par in [x for x in (texte or "").split("\n") if x.strip()]:
+            if ls:
+                ls.append("")
+            ls += coupe(d, par, ft, maxw)
+        if len(ls) * taille * interligne <= hmax or taille <= mini:
+            return ft, ls
+        taille -= 2
+
+
+def texte_choc(etiquette_, titre, corps, pied, photo):
+    acc = teinte(titre, VIFS)
+    im = ImageEnhance.Contrast(cadre(photo)).enhance(1.15)
+    degrade(im, 0.18, 250)
+    d = ImageDraw.Draw(im)
+    fc, lc = _paragraphes(d, corps, PSB, 44, W - 2 * M, 520, 28, 1.3)
+    hc = len(lc) * int(fc.size * 1.3)
+    ft, lt = bloc(d, maj(titre), AN, 120, W - 2 * M, 2, 60)
+    y = H - 90 - hc - 30 - len(lt) * int(ft.size * 1.05)
+    if etiquette_:
+        etiquette(d, M, y - 20, maj(etiquette_), acc, NO, 48)
+    for ligne in lt:
+        d.text((M, y), ligne, font=ft, fill=BL)
+        y += int(ft.size * 1.05)
+    y += 30
+    d.rectangle([M, y - 16, M + 120, y - 8], fill=acc)
+    for ligne in lc:
+        if ligne:
+            d.text((M, y), ligne, font=fc, fill=(235, 235, 235))
+        y += int(fc.size * 1.3)
+    if pied:
+        d.text((M, H - 40), pied, font=ajuste(d, pied, SY, 24, W - 2 * M), fill=(170, 170, 170), anchor="ls")
+    logo(im, 50, 50)
+    return im
+
+
+def citation_choc(photo, phrase, auteur, contexte):
+    acc = teinte(phrase, VIFS)
+    im = ImageEnhance.Contrast(ImageOps.grayscale(cadre(photo)).convert("RGB")).enhance(1.4)
+    degrade(im, 0.12, 252)
+    d = ImageDraw.Draw(im)
+    ft, ls = bloc(d, maj(phrase), AN, 120, W - 2 * M, 6, 50)
+    hl = int(ft.size * 1.06)
+    y = H - 210 - len(ls) * hl
+    d.text((M - 10, max(130, y - 330)), "“", font=f(SE, 520), fill=acc)
+    for ligne in ls:
+        d.text((M, y), ligne, font=ft, fill=BL)
+        y += hl
+    etiquette(d, M, H - 90, maj(auteur), acc, NO, 56)
+    if contexte:
+        d.text((M, H - 40), contexte, font=ajuste(d, contexte, SY, 26, W - 2 * M), fill=(190, 190, 190), anchor="ls")
+    logo(im, 50, 50)
+    return im
+
+
+def revelation_choc(photo, reponse, faits, question):
+    acc = teinte(reponse, VIFS)
+    im = Image.new("RGB", (W, H), NO)
+    im.paste(cadre(photo, W, 640, 0.25), (0, 0))
+    d = ImageDraw.Draw(im)
+    ft, lr = bloc(d, maj(reponse), AN, 104, W - 2 * M, 2, 50)
+    hr = len(lr) * int(ft.size * 1.04) + 110
+    y0 = 560
+    d.rectangle([0, y0, W, y0 + hr], fill=acc)
+    d.text((M, y0 + 22), "LA RÉPONSE", font=f(AN, 40), fill=NO)
+    y = y0 + 78
+    for ligne in lr:
+        d.text((M, y), ligne, font=ft, fill=NO)
+        y += int(ft.size * 1.04)
+    y = y0 + hr + 40
+    bas = H - (110 if question else 50)
+    faits = [str(x).strip() for x in (faits or []) if str(x).strip()][:4]
+    for i, fa in enumerate(faits, 1):
+        fx, lx = bloc(d, fa, PSB, 38, W - 2 * M - 90, 2, 24)
+        if y + len(lx) * fx.size * 1.25 > bas:
+            break
+        d.text((M, y - 8), str(i), font=f(AN, 70), fill=acc)
+        for ligne in lx:
+            d.text((M + 90, y), ligne, font=fx, fill=BL)
+            y += int(fx.size * 1.25)
+        y += 26
+    if question:
+        d.text((M, H - 60), question, font=ajuste(d, question, AB, 42, W - 2 * M), fill=acc, anchor="ls")
+    logo(im, 50, 50)
+    return im
+
+
+def _v3_ou_v4(cle, fmt, v3, v4):
+    """Alterne v3 (plein cadre) et v4 (magazine) selon le sujet ; en story, v4 d'abord (faite en 9:16) ; None = ancien."""
+    ordre = ["v4", "v3"] if fmt == "story" else (["v3", "v4"] if _tourne(cle, ["a", "b"]) == "a" else ["v4", "v3"])
+    for o in ordre:
+        r = v4() if o == "v4" else v3()
+        if r is not None:
+            return r
+    return None
+
+
+def texte_auto(etiquette_, titre, corps, pied, photo, fmt):
+    from core.services.social import affiches_mag as G
+
+    def v3():
+        p = G._photo_ok(photo)
+        return _format(texte_choc(etiquette_, titre, corps, pied, p).convert("RGB"), fmt) if p is not None else None
+    return _v3_ou_v4(titre, fmt, v3, lambda: G.texte(etiquette_, titre, corps, pied, photo, fmt))
+
+
+def citation_auto(photo, phrase, auteur, contexte, fmt, note=""):
+    from core.services.social import affiches_mag as G
+
+    def v3():
+        p = G._photo_ok(photo)
+        return _format(citation_choc(p, phrase, auteur, " · ".join(x for x in (contexte, note) if x)).convert("RGB"), fmt) if p is not None else None
+    return _v3_ou_v4(phrase, fmt, v3, lambda: G.citation(photo, phrase, auteur, contexte, fmt, note))
+
+
+def revelation_auto(photo, reponse, faits, question, source, fmt):
+    from core.services.social import affiches_mag as G
+
+    def v3():
+        p = G._photo_ok(photo)
+        return _format(revelation_choc(p, reponse, faits, question).convert("RGB"), fmt) if p is not None else None
+    return _v3_ou_v4(reponse, fmt, v3, lambda: G.revelation(photo, reponse, faits, question, source, fmt))
