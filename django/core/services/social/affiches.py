@@ -25,6 +25,20 @@ FONTS = RES / "fonts"
 AN, AB, SE, DG, SY, PI, PT = ("Anton-Regular.ttf", "ArchivoBlack-Regular.ttf", "DMSerifDisplay-Regular.ttf",
                               "DelaGothicOne-Regular.ttf", "Syne.ttf", "PlayfairDisplay-Italic.ttf", "PT_Serif-Web-Bold.ttf")
 JA, RO, NO, BL, VI = (255, 228, 0), (230, 30, 40), (10, 10, 12), (255, 255, 255), (124, 58, 237)
+# 09/12/2026 (fondateur) : les couleurs changent d'un post à l'autre (cadre, chiffres, mots forts, fonds)
+VIFS = [(0, 220, 130), (255, 228, 0), (255, 56, 150), (255, 140, 40), (40, 226, 214), (170, 130, 255), (255, 80, 70)]
+PROFONDS = [(200, 40, 30), (24, 70, 200), (0, 120, 80), (110, 30, 160), (210, 100, 15), (16, 16, 20), (170, 20, 90)]
+DUOS = [((25, 5, 60), (190, 40, 110), (255, 150, 60)), ((5, 20, 50), (20, 110, 200), (120, 240, 230)),
+        ((20, 10, 0), (180, 60, 10), (255, 210, 90)), ((10, 30, 20), (20, 140, 90), (210, 255, 120)),
+        ((40, 0, 40), (150, 30, 200), (255, 140, 220))]
+
+
+def teinte(cle, liste):
+    """Une couleur de la liste, toujours la même pour un même sujet, différente d'un sujet à l'autre."""
+    import zlib
+    return liste[zlib.crc32(str(cle or "").encode()) % len(liste)]
+
+
 MOIS = ["JANVIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN", "JUILLET", "AOÛT", "SEPTEMBRE", "OCTOBRE", "NOVEMBRE", "DÉCEMBRE"]
 
 NOMS = {"tabloid": "Tabloïd", "une": "Une de magazine", "chiffre": "Chiffre géant", "neon": "Néon", "billet": "Billet",
@@ -147,10 +161,11 @@ def tabloid(v, ph):
     y = H - 70 - len(ls) * hl
     etiquette(d, M, y - 24, maj(v["etiquette"]), RO, BL, 54)
     forts = {m for x in v.get("mots_forts") or [] for m in maj(x).split()}
+    acc = teinte(v["titre_court"], [c for c in VIFS if c != (255, 80, 70)])
     for ligne in ls:
         x = M
         for m in ligne.split():
-            d.text((x, y), m, font=ft, fill=JA if m in forts else BL)
+            d.text((x, y), m, font=ft, fill=acc if m in forts else BL)
             x += d.textlength(m + " ", font=ft)
         y += hl
     logo(im, 50, 50)
@@ -179,7 +194,8 @@ def alerte(v, ph):
 
 
 def une(v, ph):
-    im = Image.new("RGB", (W, H), (200, 40, 30))
+    fond = teinte(v["titre_court"], PROFONDS)
+    im = Image.new("RGB", (W, H), fond)
     d = ImageDraw.Draw(im)
     nom = maj(v["artiste"])
     d.text((W / 2, 40), nom, font=ajuste(d, nom, AN, 420, W - 60), fill=(255, 236, 210), anchor="mt")
@@ -189,7 +205,7 @@ def une(v, ph):
     else:
         p = cadre(ph[0], W, H - 330)
         im.paste(p, (0, 330))
-    degrade(im, 0.6, 235, (20, 5, 5))
+    degrade(im, 0.6, 235, tuple(int(c * .15) for c in fond))
     d = ImageDraw.Draw(im)
     fs, ls = bloc(d, v.get("sous_titre") or "", AB, 60, W - 2 * M - 300, 2, 34)
     y = H - 60 - len(ls) * int(fs.size * 1.27)
@@ -207,7 +223,8 @@ def une(v, ph):
 
 def chiffre(v, ph):
     p = ImageOps.grayscale(cadre(ph[0]))
-    im = ImageOps.colorize(p, black=(25, 5, 60), white=(255, 150, 60), mid=(190, 40, 110)).convert("RGB")
+    noir, mil, clair = teinte(v["titre_court"], DUOS)
+    im = ImageOps.colorize(p, black=noir, white=clair, mid=mil).convert("RGB")
     d = ImageDraw.Draw(im)
     d.text((W / 2, H - 150), maj(v["chiffre"]), font=ajuste(d, maj(v["chiffre"]), AN, 560, W - 2 * M), fill=BL, anchor="ms")
     lg = maj(v.get("chiffre_legende"))
@@ -215,13 +232,13 @@ def chiffre(v, ph):
     t = maj(f"{v['etiquette']} · {v['artiste']}")
     et = ajuste(d, t, AN, 54, W - 2 * M - 44)
     d.rectangle([M, 170, M + d.textlength(t, font=et) + 44, 170 + et.size * 1.4], fill=BL)
-    d.text((M + 22, 170 + et.size * .7), t, font=et, fill=(25, 5, 60), anchor="lm")
+    d.text((M + 22, 170 + et.size * .7), t, font=et, fill=noir, anchor="lm")
     logo(im, 50, 50)
     return im
 
 
 def partage(v, ph):
-    im = Image.new("RGB", (W, H), JA)
+    im = Image.new("RGB", (W, H), teinte(v["titre_court"], VIFS))
     im.paste(ImageOps.grayscale(cadre(ph[0], 560, H)).convert("RGB"), (W - 560, 0))
     d = ImageDraw.Draw(im)
     mots = maj(f"{v['artiste']} {v['chiffre']}").split()
@@ -239,7 +256,7 @@ def partage(v, ph):
 
 
 def numero(v, ph):
-    ve = (0, 220, 130)
+    ve = teinte(v["titre_court"], VIFS)
     im = Image.new("RGB", (W, H), ve)
     im.paste(cadre(ph[0], W - 80, H - 80), (40, 40))
     degrade(im, 0.45, 230)
@@ -267,15 +284,16 @@ def neon(v, ph):
     im = ImageEnhance.Brightness(cadre(ph[0])).enhance(0.45)
     gl = Image.new("RGB", (W, H))
     gd = ImageDraw.Draw(gl)
+    lueur = teinte(v["titre_court"], [(255, 40, 160), (40, 200, 255), (170, 90, 255), (255, 120, 30), (60, 255, 150)])
     ft, ls = bloc(gd, maj(v["titre_court"]), AN, 190, W - 2 * M, 3, 80)
     hl = int(ft.size * 1.05)
     y0 = H - 150 - len(ls) * hl
     for i, ligne in enumerate(ls):
-        gd.text((W / 2, y0 + i * hl), ligne, font=ft, fill=(255, 40, 160), anchor="mt")
+        gd.text((W / 2, y0 + i * hl), ligne, font=ft, fill=lueur, anchor="mt")
     im = ImageChops.screen(im, gl.filter(ImageFilter.GaussianBlur(22)))
     d = ImageDraw.Draw(im)
     for i, ligne in enumerate(ls):
-        d.text((W / 2, y0 + i * hl), ligne, font=ft, fill=None, anchor="mt", stroke_width=5, stroke_fill=(255, 190, 235))
+        d.text((W / 2, y0 + i * hl), ligne, font=ft, fill=None, anchor="mt", stroke_width=5, stroke_fill=tuple(min(255, c + 150) for c in lueur))
     t = maj(v["artiste"] + (" · " + v["sous_titre"] if v.get("sous_titre") else ""))
     d.text((W / 2, H - 100), t, font=ajuste(d, t, AN, 48, W - 2 * M), fill=BL, anchor="mt")
     logo(im, 50, 50)
@@ -326,16 +344,18 @@ def journal(v, ph):
 
 
 def motif(v, ph):
-    im = Image.new("RGB", (W, H), (255, 90, 30))
+    fond = teinte(v["titre_court"], PROFONDS[:5] + [(255, 90, 30)])
+    clair, sombre = tuple(min(255, c + 45) for c in fond), tuple(int(c * .85) for c in fond)
+    im = Image.new("RGB", (W, H), fond)
     d = ImageDraw.Draw(im)
     fm = f(AN, 170)
     for i in range(9):
         d.text((-60 - (i % 2) * 140, i * 160 - 30), (maj(v["artiste"]) + " ") * 4, font=fm,
-               fill=(255, 130, 70) if i % 2 else (230, 60, 20))
+               fill=clair if i % 2 else sombre)
     sj = C.detoure(cadre(ph[0]))
     if sj is not None:
         im.paste(sj, (0, 60), sj)
-    degrade(im, 0.65, 235, (40, 10, 0))
+    degrade(im, 0.65, 235, tuple(int(c * .2) for c in fond))
     d = ImageDraw.Draw(im)
     ft, ls = bloc(d, maj(v["titre_court"]), AN, 100, W - 2 * M, 2, 50)
     y = H - 70 - (len(ls) - 1) * int(ft.size * 1.05)
@@ -522,6 +542,7 @@ def classement(lignes: list, titre: str, sous_titre: str, fmt: str = "feed") -> 
     w, h = FORMATS.get(fmt, FORMATS["feed"])
     u = w / 1080
     story = fmt == "story"
+    VERT = teinte(f"{titre} {sous_titre}", VIFS)   # la couleur change d'un top à l'autre
     c = Image.new("RGB", (w, h), (12, 12, 14))
     d = ImageDraw.Draw(c)
     b = int(18 * u)

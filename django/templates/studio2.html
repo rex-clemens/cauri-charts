@@ -38,6 +38,15 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
 .sous { color: var(--faible); margin: 0 0 22px; max-width: 62ch }
 .retour { border: 0; background: none; color: var(--faible); font-weight: 600; padding: 0; margin: 0 0 14px; display: inline-flex; align-items: center; gap: 6px }
 /* Veille (refaite le 09/12/2026) : une carte par info, photo de l'artiste, genre en couleur, titre en gros */
+.ch-cherche { width: 100%; padding: 12px 14px; border: 1px solid var(--trait); border-radius: 14px; font-size: 16px; background: var(--carte); margin: 4px 0 10px }
+.ch-barre { display: flex; gap: 8px; align-items: flex-start } .ch-barre .vl-filtres { flex: 1; margin-bottom: 10px }
+.ch-barre select { border: 1px solid var(--trait); background: var(--carte); border-radius: 99px; padding: 7px 10px; font-size: 13px; font-weight: 600 }
+.ch { display: flex; gap: 12px; align-items: center; background: var(--carte); border: 1px solid var(--trait); border-radius: 16px; padding: 10px; margin-bottom: 10px; width: 100%; text-align: left }
+.ch img, .ch .ch-vide { width: 64px; height: 80px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: var(--violet-clair) }
+.ch b { display: block; font-size: 15px; line-height: 1.25 } .ch small { color: var(--doux); font-size: 12px }
+.ch-etats { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap } .ch-etats span { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: #F3F4F6 }
+.ch-etats .ok { background: #DCFCE7; color: #166534 } .ch-etats .att { background: #FEF3C7; color: #92400E }
+.affiches figure.off img { opacity: .35 } .affiches .coche { display: inline-flex; align-items: center; gap: 4px; font-weight: 700 }
 .affiches { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px }
 .affiches figure { margin: 0; flex: 0 0 72%; scroll-snap-align: start }
 .affiches img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 12px; display: block }
@@ -329,6 +338,16 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
       <h1>Rappels</h1>
       <p class="sous">Les artistes qui n'ont pas encore de belle photo : touche pour en chercher.</p>
       <div id="alertes"><div class="vide">Chargement…</div></div>
+    </section>
+
+    <!-- CHRONIQUES (09/12/2026) : toutes les chroniques, recherche, tri, filtres -->
+    <section class="vue" id="v-chroniques">
+      <button class="retour" data-nav="accueil"><svg class="i"><use href="#i-gauche"/></svg>Accueil</button>
+      <h1>Chroniques</h1>
+      <input class="ch-cherche" id="ch-cherche" type="search" placeholder="Chercher un artiste, un mot du titre…" autocomplete="off">
+      <div class="ch-barre"><div class="vl-filtres" id="ch-filtres"></div>
+        <select id="ch-tri"><option value="recent">Plus récentes</option><option value="ancien">Plus anciennes</option><option value="artiste">Artiste A → Z</option><option value="genre">Par genre</option></select></div>
+      <div id="chroniques"><div class="vide">Chargement…</div></div>
     </section>
 
     <!-- VEILLE (09/12/2026) : ce qui se passe autour des artistes et les analyses du Chroniqueur -->
@@ -688,6 +707,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
   <h2>Plus</h2>
   <button class="choix" data-plus="historique"><span class="pastille"><svg class="i"><use href="#i-dossier"/></svg></span><span><b>Historique</b><small>Tous tes projets, publiés ou en échec</small></span></button>
   <a class="choix" href="{{ base }}/live" style="text-decoration:none;color:inherit"><span class="pastille"><svg class="i"><use href="#i-live"/></svg></span><span><b>Live TikTok</b><small>La régie de la Nuit Cauri Charts</small></span></a>
+  <button class="choix" data-plus="chroniques"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Chroniques</b><small>Toutes les analyses : chercher, trier, publier</small></span></button>
   <button class="choix" data-plus="veille"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Veille</b><small>L'actu des artistes et les analyses du Chroniqueur</small></span></button>
   <button class="choix" data-plus="rappels"><span class="pastille"><svg class="i"><use href="#i-cloche"/></svg></span><span><b>Rappels</b><small>Artistes sans belle photo <span id="plus-nb-rappels"></span></small></span></button>
   <button class="choix" data-plus="outil"><span class="pastille"><svg class="i"><use href="#i-plus"/></svg></span><span><b>Créer mon propre outil</b><small>Une recette réutilisable</small></span></button>
@@ -806,6 +826,7 @@ function va(nom) {
   if (nom === 'suggestions') { montre('suggestions'); idees(); return; }
   if (nom === 'rappels') { montre('rappels'); alertes(); return; }
   if (nom === 'veille') { montre('veille'); veille(); return; }
+  if (nom === 'chroniques') { montre('chroniques'); chroniquesCharge(); return; }
   montre(nom);
 }
 $$('[data-nav]').forEach(b => b.onclick = () => { vibre(); va(b.dataset.nav); });
@@ -944,6 +965,29 @@ async function alertes() {
 }
 const VEILLE_ETAT = {pret: 'Chronique prête', bloque: 'À corriger', publie: 'Publiée', en_cours: 'Le Chroniqueur écrit…', echec: 'Échec, réessaie'};
 const VEILLE_FILTRES = [['', 'Tout'], ['clash', 'Clash'], ['record', 'Records'], ['sortie', 'Sorties'], ['distinction', 'Distinctions'], ['scene', 'Scène'], ['drame', 'Drames']];
+// ---- Chroniques (09/12/2026) : recherche, filtres, tri ; un toucher ouvre le projet
+let chListe = [], chFiltre = '';
+const CH_FILTRES = [['', 'Toutes'], ['a_valider', 'À valider'], ['site', 'Sur le site'], ['reseaux', 'Sur les réseaux'], ['pas_reseaux', 'Pas encore sur les réseaux']];
+const sansAccent = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function chDessine() {
+  const q = sansAccent($('#ch-cherche').value.trim()), tri = $('#ch-tri').value;
+  let l = chListe.filter(c => (!q || sansAccent(c.artiste + ' ' + c.titre + ' ' + c.info + ' ' + c.genre).includes(q))
+    && (!chFiltre || (chFiltre === 'a_valider' ? c.statut === 'a_valider' : chFiltre === 'site' ? c.site : chFiltre === 'reseaux' ? c.reseaux : !c.reseaux)));
+  l = l.slice().sort((a, b) => tri === 'ancien' ? a.id - b.id : tri === 'artiste' ? a.artiste.localeCompare(b.artiste) || b.id - a.id
+    : tri === 'genre' ? a.genre.localeCompare(b.genre) || b.id - a.id : b.id - a.id);
+  $('#ch-filtres').innerHTML = CH_FILTRES.map(([k, t]) => `<button data-cf="${k}" class="${k === chFiltre ? 'on' : ''}">${t}</button>`).join('');
+  $$('[data-cf]').forEach(b => b.onclick = () => { vibre(); chFiltre = b.dataset.cf; chDessine(); });
+  $('#chroniques').innerHTML = l.length ? l.map(c => `<button class="ch" data-co="${c.id}">${c.vignette ? `<img loading="lazy" alt="" src="${esc(c.vignette)}">` : '<span class="ch-vide"></span>'}
+    <span><b>${esc(c.titre)}</b><small>${esc(c.artiste)} · ${depuis(c.cree_le)}</small><span class="ch-etats">
+    ${c.statut === 'a_valider' ? '<span class="att">À valider</span>' : ''}${c.site ? '<span class="ok">Site</span>' : ''}${c.reseaux ? '<span class="ok">Réseaux</span>' : ''}${c.affiches ? `<span>${c.affiches} affiche${c.affiches > 1 ? 's' : ''}</span>` : ''}</span></span></button>`).join('')
+    : '<div class="vide">Aucune chronique ne correspond.</div>';
+  $$('[data-co]').forEach(b => b.onclick = () => { vibre(); ouvreProjet(+b.dataset.co); });
+}
+async function chroniquesCharge() {
+  try { chListe = (await get('/chroniques')).chroniques || []; chDessine(); } catch (e) { $('#chroniques').innerHTML = `<div class="vide">${esc(e.message)}</div>`; }
+}
+$('#ch-cherche').oninput = () => chDessine(); $('#ch-tri').onchange = () => chDessine();
+
 let veilleMinuteur, veilleFiltre = '', veilleListe = [];
 const depuis = iso => { if (!iso) return ''; const m = Math.round((Date.now() - new Date(iso)) / 60000);
   return m < 60 ? `il y a ${Math.max(m, 1)} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
@@ -1398,7 +1442,7 @@ function projetChronique(j) {
       ${p.verdict === 'bloquer' ? '<p class="msg" style="color:#b91c1c">Le comité de rédaction a bloqué ce texte : corrige avant de publier.</p>' : ''}
       ${(p.remarques || []).length ? `<p class="msg"><small>Comité : ${(p.remarques || []).map(esc).join(' · ')}</small></p>` : ''}</div>
     ${(j.affiches || []).length ? `<div class="carte"><h2>Les affiches</h2><p class="msg"><small>Touche « Post » ou « Story » pour enregistrer l’image, puis publie-la avec la légende.</small></p>
-      <div class="affiches">${j.affiches.map(a => `<figure><img loading="lazy" alt="" src="${esc(a.feed)}"><figcaption>${esc(a.nom || '')}<span>
+      <div class="affiches">${j.affiches.map(a => `<figure><img loading="lazy" alt="" src="${esc(a.feed)}"><figcaption><label class="coche"><input type="checkbox" checked data-afc="${esc(a.fichier)}"> ${esc(a.nom || '')}</label><span>
         <a class="puce" href="${esc(a.feed)}" download target="_blank" rel="noopener">Post</a><a class="puce" href="${esc(a.story)}" download target="_blank" rel="noopener">Story</a></span></figcaption></figure>`).join('')}</div></div>` : ''}
     <div class="carte"><h2>La chronique</h2>${CHAMPS_CHRONIQUE.map(([k, t, l]) => champ('ch-' + k, t, p[k] || '', l)).join('')}</div>
     ${(p.video_script || []).length ? `<div class="carte"><h2>Idée de vidéo courte</h2><ol>${p.video_script.map(x => `<li>${esc(x.texte || '')} <small>· ${esc(x.image || '')}</small></li>`).join('')}</ol></div>` : ''}`;
@@ -1408,6 +1452,21 @@ function projetChronique(j) {
     try { const r = await post('/job/' + id + '/valider', {chronique: t}); msg('#pj-msg', 'En ligne : ' + r.lien); ouvreProjet(id); } catch (e) { msg('#pj-msg', e.message, false); } });
   bouton('Copier la légende', async () => { await navigator.clipboard.writeText(($('#ch-legende') || {}).value || p.legende || ''); msg('#pj-msg', 'Légende copiée : colle-la dans Instagram, Facebook ou TikTok.'); }, !edite ? false : true);
   if (p.lien_article) bouton('Voir l’article', () => window.open(p.lien_article, '_blank'), true);
+  if ((j.affiches || []).length) {
+    $('#pj-corps').insertAdjacentHTML('beforeend', `<div class="carte"><h2>Publier sur les réseaux</h2>
+      <p class="msg"><small>Les affiches cochées partent en carrousel. Instagram et Facebook en direct, Buffer en secours ; TikTok par Buffer.${p.reseaux_post ? '<br><b>Déjà publiée sur les réseaux.</b>' : ''}</small></p>
+      <div class="puces" id="ch-res">${[['instagram', 'Instagram', 1], ['facebook', 'Facebook', 1], ['tiktok', 'TikTok', 1], ['telegram', 'Telegram', 0]].map(([k, t, on]) => `<button class="puce${on ? ' on' : ''}" data-r="${k}">${t}</button>`).join('')}</div></div>`);
+    $$('#ch-res .puce').forEach(b => b.onclick = () => { vibre(); b.classList.toggle('on'); });
+    $$('[data-afc]').forEach(x => x.onchange = () => x.closest('figure').classList.toggle('off', !x.checked));
+    const envoie = async forcer => {
+      const affiches = $$('[data-afc]').filter(x => x.checked).map(x => x.dataset.afc), reseaux = $$('#ch-res .puce.on').map(b => b.dataset.r);
+      if (!affiches.length) return msg('#pj-msg', 'Coche au moins une affiche.', false);
+      if (!reseaux.length) return msg('#pj-msg', 'Choisis au moins un réseau.', false);
+      try { const r = await post('/job/' + id + '/reseaux', {affiches, reseaux, legende: ($('#ch-legende') || {}).value || p.legende || '', forcer});
+        msg('#pj-msg', 'Parti sur : ' + r.recus.join(', ') + (r.refus.length ? ' · refus : ' + r.refus.join(' ; ') : ''), !r.refus.length); }
+      catch (e) { if (/déjà partie/.test(e.message) && confirm(e.message + '\n\nRepublier quand même ?')) return envoie(true); msg('#pj-msg', e.message, false); } };
+    bouton('Publier sur les réseaux', () => envoie(false), true);
+  }
 }
 
 // ---- projet : vidéo de clip

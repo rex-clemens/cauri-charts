@@ -446,7 +446,7 @@ def _job_public(j: dict) -> dict:
             "cree_le": str(j.get("cree_le") or "")[:16], "post_id": j.get("post_id"),
             "photos": [f"{base}/media/artists/candidats/{n}" for n in (p.get("photos") or [])],
             # affiches de la chronique (post 4:5 et story 9:16)
-            "affiches": [{"nom": a.get("nom"), "feed": f"{base}/media/social/{a['feed']}", "story": f"{base}/media/social/{a['story']}"}
+            "affiches": [{"nom": a.get("nom"), "fichier": a["feed"], "feed": f"{base}/media/social/{a['feed']}", "story": f"{base}/media/social/{a['story']}"}
                          for a in (p.get("visuels") or []) if a.get("feed") and a.get("story")]}
 
 
@@ -1800,3 +1800,87 @@ def veille_action(request, chemin, ident):
         db.run("UPDATE veille_alertes SET statut = ?, maj_le = CURRENT_TIMESTAMP WHERE id = ?", [action, aid])
         return _json({"ok": True})
     return _json({"erreur": "action inconnue"}, 400)
+
+
+# ---------------------------------------------------------------- Chroniques (09/12/2026)
+def chroniques(request, chemin):
+    """Écran « Chroniques » : toutes les chroniques (récentes d'abord) ; tri, recherche et filtres se font sur le téléphone."""
+    from core import storage
+    _verifie(chemin)
+    if not _utilisateur(request):
+        return _json({"erreur": "connexion requise"}, 401)
+    base = storage.blob_public_url()
+    out = []
+    for j in db.all("""SELECT id, statut, params, vignette, cree_le FROM studio_jobs
+                       WHERE params LIKE '%"type": "chronique"%' ORDER BY id DESC LIMIT 300"""):
+        p = json.loads(j["params"] or "{}")
+        out.append({"id": j["id"], "statut": j["statut"], "titre": p.get("titre") or p.get("info") or "",
+                    "artiste": p.get("artiste") or "", "genre": p.get("genre") or "", "info": p.get("info") or "",
+                    "vignette": f"{base}/media/social/{j['vignette']}" if j.get("vignette") else None,
+                    "cree_le": str(j.get("cree_le") or "")[:19].replace(" ", "T") + "Z",
+                    "site": bool(p.get("lien_article")), "reseaux": bool(p.get("reseaux_post")),
+                    "affiches": len(p.get("visuels") or [])})
+    return _json({"chroniques": out})
+
+
+def chronique_reseaux(request, chemin, ident):
+    """Publie la chronique sur les réseaux avec les affiches choisies (carrousel) : Instagram et Facebook en direct par
+    l'API Meta (Buffer en secours), TikTok toujours par Buffer ; Telegram seulement s'il est coché."""
+    from datetime import datetime, timedelta, timezone
+    _verifie(chemin)
+    if request.method != "POST":
+        return _json({"erreur": "méthode"}, 405)
+    if not _utilisateur(request):
+        return _json({"erreur": "connexion requise"}, 401)
+    j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
+    if not j:
+        return _json({"erreur": "projet introuvable"}, 404)
+    p = json.loads(j["params"] or "{}")
+    if p.get("type") != "chronique":
+        return _json({"erreur": "ce projet n'est pas une chronique"}, 400)
+    c = _corps(request)
+    if p.get("reseaux_post") and not c.get("forcer"):
+        return _json({"erreur": "Cette chronique est déjà partie sur les réseaux. Touche « Republier quand même » si tu as supprimé l'ancien post.",
+                      "deja": True}, 409)
+    dispo = [a["feed"] for a in (p.get("visuels") or []) if a.get("feed")]
+    choisies = [f for f in (c.get("affiches") or []) if f in dispo] or dispo[:1]
+    if not choisies:
+        return _json({"erreur": "aucune affiche pour cette chronique"}, 400)
+    reseaux = [r for r in (c.get("reseaux") or []) if r in PLATEFORMES_POST]
+    if not reseaux:
+        return _json({"erreur": "coche au moins une plateforme"}, 400)
+    legende = str(c.get("legende") or p.get("legende") or "").strip()
+    titre = str(p.get("titre") or p.get("info") or "Chronique")[:160]
+    maintenant = datetime.now(timezone.utc)
+    faits = {"kind": "chronique", "studio_job": j["id"], "due": (maintenant + timedelta(minutes=2)).isoformat(),
+             "reseaux": [r for r in reseaux if r != "telegram"], "artiste": p.get("artiste") or ""}
+    pid = db.insert("social_posts", {"slot_date": maintenant.date().isoformat(), "theme": theme_libre(j["id"], maintenant),
+                                     "title": titre, "caption": legende, "hashtags": "#CauriCharts",
+                                     "image_square": choisies[0], "image_story": choisies[0],
+                                     "carousel": json.dumps(choisies), "status": "approved",
+                                     "facts": json.dumps(faits, ensure_ascii=False)})
+    post = db.one("SELECT * FROM social_posts WHERE id = ?", [pid])
+    from core.services import buffer
+    resultat = ""
+    if faits["reseaux"]:
+        try:
+            resultat = buffer.schedule(post, maintenant + timedelta(minutes=2))
+        except Exception as exc:  # noqa: BLE001
+            resultat = f"échec ({exc})"
+    if "telegram" in reseaux:
+        from core.services import telegram
+        try:
+            resultat = ", ".join(x for x in (resultat, "telegram : " + telegram.send_post(post)) if x)
+        except Exception as exc:  # noqa: BLE001
+            resultat = ", ".join(x for x in (resultat, f"telegram : échec ({exc})") if x)
+    recus = [r["reason"].split("-")[2] for r in db.all("SELECT reason FROM audit_log WHERE reason LIKE ?", [f"post-{pid}-%"])
+             if r["reason"].count("-") >= 2]
+    if db.value("SELECT 1 FROM audit_log WHERE action = 'telegram.post' AND reason = ? LIMIT 1", [f"post-{pid}"]):
+        recus.append("telegram")
+    if not recus:
+        db.run("DELETE FROM social_posts WHERE id = ?", [pid])
+        return _json({"erreur": f"aucun réseau n'a accepté la chronique : {resultat}"}, 502)
+    p["reseaux_post"] = pid
+    db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False)}, "id = :id", {"id": j["id"]})
+    refus = [m.strip() for m in str(resultat).split(",") if ":" in m and not any(k in m for k in ("déjà", "envoyé", "programmé"))]
+    return _json({"ok": True, "post_id": pid, "recus": sorted(set(recus)), "refus": refus})
