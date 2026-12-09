@@ -476,6 +476,66 @@ def historique(request, chemin):
     return _json({"jobs": [j for j in jobs if garde(j)][:30]})
 
 
+# ---------------- bilan d'un envoi (refonte étape 2, 09/12/2026) : ce qui est parti, refusé ou en attente, gardé pour toujours
+RESEAUX_NOMS = {"instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok", "telegram": "Telegram", "threads": "Threads", "x": "X"}
+
+
+def _raison(texte: str) -> str:
+    """Le message technique d'un refus, dit en mots simples (mots entiers, la durée avant la limite)."""
+    t = (texte or "").strip()
+    b = t.lower()
+    a = lambda *mots: any(re.search(r"(?<![a-zé])" + m + r"(?![a-zé])", b) for m in mots)
+    if a("duration", "durée", "too long", "trop longue?"):
+        return "la vidéo est trop longue pour ce réseau"
+    if a("429", "rate limit", "too many requests", "trop de requêtes", "quota"):
+        return "trop d'envois en peu de temps : réessaie dans une heure"
+    if a("401", "403", "token", "oauth", "oauthexception", "expired", "expiré", "reconnect"):
+        return "le compte n'est plus connecté : il faut le reconnecter"
+    if a("aspect ratio", "ratio", "dimensions?", "resolution", "unsupported format", "format non pris en charge"):
+        return "le format de l'image ou de la vidéo n'est pas accepté"
+    if a("timeout", "timed out", "délai dépassé"):
+        return "le réseau n'a pas répondu à temps : réessaie"
+    if a("doublon", "déjà"):
+        return "déjà publié une fois (pas de doublon)"
+    t = t.removeprefix("échec").strip(" ()")
+    return (t[:140] + "…") if len(t) > 140 else (t or "refus sans explication")
+
+
+def _bilan(pid: int, resultat, demandes, extra_refus=None) -> dict:
+    """Range le résultat de chaque réseau dans social_posts.facts["envoi"] et le renvoie."""
+    recus = [r["reason"].split("-")[2] for r in db.all("SELECT reason FROM audit_log WHERE reason LIKE ?", [f"post-{pid}-%"])
+             if (r["reason"] or "").count("-") >= 2]
+    if db.value("SELECT 1 FROM audit_log WHERE action = 'telegram.post' AND reason = ? LIMIT 1", [f"post-{pid}"]):
+        recus.append("telegram")
+    recus = sorted(set(recus))
+    refus = []
+    # un message par réseau : on ne coupe que devant un nom de réseau (un message d'erreur peut contenir une virgule)
+    for m in re.split(r",\s*(?=(?:instagram|facebook|tiktok|telegram|threads|x)\b)", str(resultat or "")):
+        if ":" not in m or any(k in m for k in ("déjà", "envoyé", "programmé")):
+            continue
+        res, _, txt = m.partition(":")
+        res = res.split("(")[0].strip().lower()   # Buffer : « instagram (vidéo) : … »
+        if res in recus or any(x["reseau"] == res for x in refus):
+            continue
+        refus.append({"reseau": res, "raison": _raison(txt)})
+    for m in extra_refus or []:
+        res, _, txt = m.partition(":")
+        refus.append({"reseau": res.strip().lower(), "raison": _raison(txt)})
+    vus = set(recus) | {x["reseau"] for x in refus}
+    attente = [x for x in (demandes or []) if x not in vus]
+    envoi = {"le": datetime.now(timezone.utc).isoformat(), "recus": recus, "refus": refus, "attente": attente}
+    post = db.one("SELECT facts FROM social_posts WHERE id = ?", [pid])
+    if post is not None:
+        f = post["facts"] if isinstance(post["facts"], dict) else json.loads(post["facts"] or "{}")
+        f["envoi"] = envoi
+        db.update("social_posts", {"facts": json.dumps(f, ensure_ascii=False)}, "id = :id", {"id": pid})
+    return envoi
+
+
+def _refus_texte(envoi: dict) -> list:
+    return [f"{RESEAUX_NOMS.get(x['reseau'], x['reseau'])} : {x['raison']}" for x in envoi["refus"]]
+
+
 def calendrier(request, chemin):
     """Studio v3 (23/11/2026) : tout ce qui part, automatique ou fait dans le Studio, d'hier à J+7, avec l'heure,
     l'image et l'état (programmé / parti, d'après le journal des envois)."""
@@ -506,7 +566,8 @@ def calendrier(request, chemin):
                     "famille": famille, "studio": theme.startswith("format-studio"), "titre": r["title"] or "",
                     "image": f"{base}/media/social/{r['image_square']}" if r.get("image_square") else "",
                     "video": bool(r.get("video")), "etat": "parti" if reseaux else ("annule" if r["status"] in ("rejected", "cancelled") else "programme"),
-                    "reseaux": reseaux, "notifier": bool(f.get("notifier"))})
+                    "reseaux": reseaux, "notifier": bool(f.get("notifier")),
+                    "refus": [x for x in (f.get("envoi") or {}).get("refus", []) if x.get("reseau") not in reseaux]})
     out.sort(key=lambda x: (x["jour"], x["heure"] or "99"))
     return _json({"posts": out, "maintenant": datetime.now(timezone.utc).isoformat()})
 
@@ -702,18 +763,16 @@ def _envoyer(request, ident):
         except Exception as exc:  # noqa: BLE001
             resultat = ", ".join(x for x in (resultat, f"telegram : échec ({exc})") if x)
     # Dès qu'un réseau a reçu la vidéo, elle est « envoyée » (un nouvel envoi ferait un doublon) ; les refus sont signalés
-    recus = [r["reason"].split("-")[2] for r in db.all("SELECT reason FROM audit_log WHERE reason LIKE ?", [f"post-{pid}-%"])
-             if r["reason"].count("-") >= 2]
-    if db.value("SELECT 1 FROM audit_log WHERE action = 'telegram.post' AND reason = ? LIMIT 1", [f"post-{pid}"]):
-        recus.append("telegram")
-    if not recus:
+    demandes = list(reseaux) if reseaux is not None else ["instagram", "facebook", "tiktok", "telegram"]
+    if tiktok_direct and "tiktok" not in demandes:
+        demandes.append("tiktok")
+    envoi = _bilan(pid, resultat, demandes, ["tiktok : déjà publié une fois (pas de doublon)"] if deja_tiktok and "tiktok" in demandes else None)
+    if not envoi["recus"]:
         db.run("DELETE FROM social_posts WHERE id = ?", [pid])   # rien n'est parti : on peut réessayer proprement
-        return _json({"erreur": f"aucun réseau n'a accepté la vidéo : {resultat}"}, 502)
-    db.update("studio_jobs", {"statut": "envoye", "post_id": pid}, "id = :id", {"id": j["id"]})
-    refus = [m.strip() for m in str(resultat).split(",") if ":" in m and not any(k in m for k in ("déjà", "envoyé", "programmé"))]
-    if deja_tiktok:
-        refus.append("tiktok : cette vidéo est déjà partie sur TikTok (pas de doublon)")
-    return _json({"ok": True, "post_id": pid, "recus": sorted(set(recus)), "refus": refus})
+        return _json({"erreur": "aucun réseau n'a accepté la vidéo. " + (" · ".join(_refus_texte(envoi)) or str(resultat)), "envoi": envoi}, 502)
+    p["envoi"] = envoi
+    db.update("studio_jobs", {"statut": "envoye", "post_id": pid, "params": json.dumps(p, ensure_ascii=False)}, "id = :id", {"id": j["id"]})
+    return _json({"ok": True, "post_id": pid, "recus": envoi["recus"], "refus": _refus_texte(envoi), "envoi": envoi})
 
 
 # ---------------------------------------------------------------- aperçu d'un lien, réglages
@@ -1873,14 +1932,11 @@ def chronique_reseaux(request, chemin, ident):
             resultat = ", ".join(x for x in (resultat, "telegram : " + telegram.send_post(post)) if x)
         except Exception as exc:  # noqa: BLE001
             resultat = ", ".join(x for x in (resultat, f"telegram : échec ({exc})") if x)
-    recus = [r["reason"].split("-")[2] for r in db.all("SELECT reason FROM audit_log WHERE reason LIKE ?", [f"post-{pid}-%"])
-             if r["reason"].count("-") >= 2]
-    if db.value("SELECT 1 FROM audit_log WHERE action = 'telegram.post' AND reason = ? LIMIT 1", [f"post-{pid}"]):
-        recus.append("telegram")
-    if not recus:
+    envoi = _bilan(pid, resultat, reseaux)
+    if not envoi["recus"]:
         db.run("DELETE FROM social_posts WHERE id = ?", [pid])
-        return _json({"erreur": f"aucun réseau n'a accepté la chronique : {resultat}"}, 502)
+        return _json({"erreur": "aucun réseau n'a accepté la chronique. " + " · ".join(_refus_texte(envoi)), "envoi": envoi}, 502)
     p["reseaux_post"] = pid
+    p["envoi"] = envoi
     db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False)}, "id = :id", {"id": j["id"]})
-    refus = [m.strip() for m in str(resultat).split(",") if ":" in m and not any(k in m for k in ("déjà", "envoyé", "programmé"))]
-    return _json({"ok": True, "post_id": pid, "recus": sorted(set(recus)), "refus": refus})
+    return _json({"ok": True, "post_id": pid, "recus": envoi["recus"], "refus": _refus_texte(envoi), "envoi": envoi})

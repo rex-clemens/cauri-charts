@@ -33,6 +33,22 @@ a { color: var(--violet-fonce) }
 svg.i { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
 main { flex: 1; min-width: 0; padding: 28px clamp(16px, 4vw, 40px) 110px; max-width: 1180px }
 .vue { display: none } .vue.vu { display: block }
+/* étape 2 (09/12/2026) : bilan par réseau + aperçu « comme sur le téléphone » */
+.bilan { display: flex; flex-direction: column; gap: 8px } .bilan .l { display: flex; gap: 10px; align-items: flex-start; font-size: 14px }
+.bilan .pt { flex: 0 0 22px; height: 22px; border-radius: 99px; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff }
+.bilan .ok .pt { background: #16A34A } .bilan .ko .pt { background: #DC2626 } .bilan .at .pt { background: #A3A3B5 }
+.bilan small { display: block; color: var(--faible) } .bilan .ko small { color: #B91C1C }
+.heure .refus { display: block; color: #B91C1C; font-size: 12px; margin-top: 2px }
+.apercu-btn { margin: 0 0 12px } .tel-onglets { display: flex; gap: 6px; justify-content: center; margin: 0 0 10px }
+.tel { width: 270px; max-width: 100%; margin: 0 auto 14px; border: 9px solid #111; border-radius: 36px; overflow: hidden; background: #fff; color: #111; font-size: 12.5px; line-height: 1.35; box-shadow: 0 12px 30px rgba(0,0,0,.18) }
+.tel .ig-tete, .tel .fb-tete { display: flex; align-items: center; gap: 8px; padding: 9px 10px } .tel .av { width: 26px; height: 26px; border-radius: 99px; background: linear-gradient(135deg, #F77F00, #7C3AED); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px }
+.tel .defile { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none } .tel .defile > * { flex: 0 0 100%; scroll-snap-align: start; width: 100%; aspect-ratio: 4/5; object-fit: cover; display: block; background: #222 }
+.tel .compte { position: relative } .tel .compte span { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.6); color: #fff; border-radius: 99px; padding: 2px 8px; font-size: 11px }
+.tel .ig-icones { padding: 8px 10px 4px; font-size: 18px; letter-spacing: 10px } .tel .leg { padding: 0 10px 12px; white-space: pre-line; word-break: break-word } .tel .plus-l { color: #8E8E8E }
+.tel.tt { background: #000; color: #fff } .tel.tt .ecran { position: relative; aspect-ratio: 9/16 } .tel.tt .ecran > img, .tel.tt .ecran > video { width: 100%; height: 100%; object-fit: cover; display: block }
+.tel.tt .bas { position: absolute; left: 10px; right: 52px; bottom: 14px; text-shadow: 0 1px 3px rgba(0,0,0,.8) } .tel.tt .cote { position: absolute; right: 8px; bottom: 60px; display: flex; flex-direction: column; gap: 14px; font-size: 20px; text-align: center }
+.tel.fb .fb-txt { padding: 0 10px 8px; white-space: pre-line; word-break: break-word } .tel.fb small { color: #65676B }
+
 .onglets-v { margin: -4px 0 14px } .outil small.ex { color: var(--violet-fonce); font-style: italic }
 .visite { position: fixed; z-index: 61; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); background: var(--carte); border-radius: 22px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3) }
 .visite .n { font-size: 12px; font-weight: 700; color: var(--violet-fonce); letter-spacing: .06em; text-transform: uppercase } .visite h2 { margin: 6px 0 8px } .visite p { margin: 0 0 18px; color: var(--doux); line-height: 1.45 }
@@ -729,6 +745,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
 <div class="voile" id="voile" hidden></div>
 <div class="feuille" id="feuille" role="dialog" aria-modal="true" aria-labelledby="fe-titre" hidden>
   <h2 id="fe-titre">Publier</h2>
+  <div id="fe-apercu"></div>
   <div class="champ" style="margin-bottom:6px">Sur quels réseaux · touche pour retirer</div>
   <div class="puces" id="fe-reseaux"><button class="puce on" data-r="instagram">Instagram</button><button class="puce on" data-r="facebook">Facebook</button><button class="puce on" data-r="tiktok">TikTok</button><button class="puce on" data-r="telegram">Telegram</button></div>
   <!-- TikTok (exigé par TikTok avant toute publication par son API, 25/10/2026 ; remis dans le Studio v2 le 10/11) -->
@@ -876,7 +893,7 @@ const tuile = j => { const [n, o] = nomProjet(j), e = etat(j.statut), im = j.vig
 const ligneHeure = (p, maint) => { const passe = p.due && new Date(p.due) < maint;
   const e = p.etat === 'parti' ? ['Parti · ' + p.reseaux.length, 'parti'] : p.etat === 'annule' ? ['Annulé', 'autre'] : [passe ? 'En retard ?' : 'Programmé', passe ? 'valider' : 'prog'];
   return `<div class="heure${p.etat === 'parti' ? ' passe' : ''}"><span class="h">${esc(p.heure || '—')}</span><span class="im" style="background-image:url('${esc(p.image)}')"></span>
-    <span style="min-width:0"><b>${esc(p.titre)}</b><small>${esc(p.famille)}${p.video ? ' · vidéo' : ''}${p.reseaux.length ? ' · ' + esc(p.reseaux.join(', ')) : ''}</small></span><span class="etat e-${e[1]}">${esc(e[0])}</span></div>`; };
+    <span style="min-width:0"><b>${esc(p.titre)}</b><small>${esc(p.famille)}${p.video ? ' · vidéo' : ''}${p.reseaux.length ? ' · ' + esc(p.reseaux.map(x => NOMS_R[x] || x).join(', ')) : ''}</small>${(p.refus || []).map(x => `<span class="refus">✕ ${esc(NOMS_R[x.reseau] || x.reseau)} : ${esc(x.raison)}</span>`).join('')}</span><span class="etat e-${e[1]}">${esc(e[0])}</span></div>`; };
 const jourISO = d => d.toISOString().slice(0, 10);
 async function accueil() {
   $('#acc-date').textContent = new Date().toLocaleDateString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long'});
@@ -1347,6 +1364,49 @@ function reglagesTiktok(notif) {
           ma_marque: actif($('#tt-commercial')) && actif($('#tt-ma-marque')), contenu_marque: actif($('#tt-commercial')) && actif($('#tt-contenu-marque'))};
 }
 
+
+// ---------------- ÉTAPE 2 (09/12/2026) : ce qui est parti, réseau par réseau, et aperçu « comme sur le téléphone »
+const NOMS_R = {instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', telegram: 'Telegram', threads: 'Threads', x: 'X'};
+function bilanHTML(envoi) {
+  if (!envoi) return '';
+  const quand = envoi.le ? new Date(envoi.le).toLocaleString('fr-FR', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : '';
+  const l = [...(envoi.recus || []).map(x => `<div class="l ok"><span class="pt">✓</span><span><b>${esc(NOMS_R[x] || x)}</b><small>Envoyé, accepté par le réseau</small></span></div>`),
+    ...(envoi.refus || []).map(x => `<div class="l ko"><span class="pt">✕</span><span><b>${esc(NOMS_R[x.reseau] || x.reseau)}</b><small>Refusé : ${esc(x.raison)}</small></span></div>`),
+    ...(envoi.attente || []).map(x => `<div class="l at"><span class="pt">…</span><span><b>${esc(NOMS_R[x] || x)}</b><small>Pas confirmé par le réseau : vérifie dans l'appli</small></span></div>`)];
+  return `<div class="carte"><h2>Où c'est parti</h2>${quand ? `<p class="msg" style="margin:-4px 0 10px">Envoyé le ${esc(quand)}</p>` : ''}<div class="bilan">${l.join('')}</div></div>`;
+}
+const resumeEnvoi = k => (k.recus || []).length ? 'Parti sur ' + k.recus.map(x => NOMS_R[x] || x).join(', ') + ((k.refus || []).length ? '. Refusé : ' + k.refus.join(' · ') : '.') : 'Rien n\'est parti.';
+// aperçu : images (une ou plusieurs), vidéo éventuelle, légende ; trois onglets Instagram / TikTok / Facebook
+function coupe(t, n) { t = (t || '').trim(); return t.length > n ? [t.slice(0, n).replace(/\s+\S*$/, ''), true] : [t, false]; }
+function apercuTel(d, res) {
+  const imgs = (d.images || []).filter(Boolean), media = (x, i) => d.video && i === 0 ? `<video src="${esc(d.video)}" muted autoplay loop playsinline poster="${esc(imgs[0] || '')}"></video>` : `<img src="${esc(x)}" alt="">`;
+  const liste = d.video ? [imgs[0] || ''] : imgs;
+  if (!d.video && !liste.length) return '<div class="tel" style="padding:40px 16px;text-align:center;color:#8E8E8E">Pas encore d’image à montrer : coche au moins une affiche.</div>';
+  if (res === 'tiktok') { const [t, plus] = coupe(d.legende, 70);
+    return `<div class="tel tt"><div class="ecran">${media(liste[0] || '', 0)}<div class="cote"><span>♡</span><span>💬</span><span>↗</span></div>
+      <div class="bas"><b>@cauricharts</b><div>${esc(t)}${plus ? ' <span class="plus-l">… plus</span>' : ''}</div>${!d.video && liste.length > 1 ? `<small>${liste.length} photos à faire défiler</small>` : ''}</div></div></div>`; }
+  if (res === 'facebook') { const [t, plus] = coupe(d.legende, 180);
+    return `<div class="tel fb"><div class="fb-tete"><span class="av">C</span><span><b>Cauri Charts</b><br><small>À l'instant · 🌍</small></span></div>
+      <div class="fb-txt">${esc(t)}${plus ? ' <span class="plus-l">… Voir plus</span>' : ''}</div><div class="compte"><div class="defile">${liste.map(media).join('')}</div>${liste.length > 1 ? `<span>1/${liste.length}</span>` : ''}</div>
+      <div class="ig-icones" style="font-size:13px;letter-spacing:0;color:#65676B">👍 J'aime · 💬 Commenter · ↗ Partager</div></div>`; }
+  const [t, plus] = coupe(d.legende, 125);
+  return `<div class="tel"><div class="ig-tete"><span class="av">C</span><b>cauricharts</b></div><div class="compte"><div class="defile">${liste.map(media).join('')}</div>${liste.length > 1 ? `<span>1/${liste.length}</span>` : ''}</div>
+    <div class="ig-icones">♡💬➤</div><div class="leg"><b>cauricharts</b> ${esc(t)}${plus ? ' <span class="plus-l">… plus</span>' : ''}</div></div>`;
+}
+// un bouton « Voir comme sur le téléphone » dans un conteneur ; donnees() est relu à chaque ouverture (affiches cochées, légende modifiée)
+function apercuBouton(conteneur, donnees) {
+  conteneur.innerHTML = `<button class="btn second apercu-btn" type="button">Voir comme sur le téléphone</button><div class="apercu-zone" hidden></div>`;
+  const zone = conteneur.querySelector('.apercu-zone'), btn = conteneur.querySelector('.apercu-btn');
+  let res = 'instagram';
+  const dessine = () => { zone.innerHTML = `<div class="tel-onglets">${[['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook']].map(([k, t]) => `<button type="button" class="puce${k === res ? ' on' : ''}" data-tel="${k}">${t}</button>`).join('')}</div>${apercuTel(donnees(), res)}
+    <p class="msg" style="text-align:center;margin:-4px 0 10px"><small>La légende est coupée là où le réseau la coupe : les premiers mots doivent donner envie.</small></p>`;
+    zone.querySelectorAll('[data-tel]').forEach(b => b.onclick = () => { vibre(); res = b.dataset.tel; dessine(); });
+    const def = zone.querySelector('.defile'), cpt = zone.querySelector('.compte span');
+    if (def && cpt) def.onscroll = () => { cpt.textContent = (Math.round(def.scrollLeft / def.clientWidth) + 1) + '/' + def.children.length; }; };
+  btn.onclick = () => { vibre(); zone.hidden = !zone.hidden; btn.textContent = zone.hidden ? 'Voir comme sur le téléphone' : 'Cacher l\'aperçu'; if (!zone.hidden) dessine(); };
+}
+let APERCU = null;   // données de l'aperçu pour la feuille « Publier » (mises juste avant demandeReseaux)
+
 // ---------------- feuille de publication (réseaux + façon de publier)
 const REGLAGES = {notif: false};
 get('/reglages').then(d => { REGLAGES.notif = !!d.toujours_notifier; }).catch(() => {});
@@ -1358,13 +1418,15 @@ function demandeReseaux(titre, choix, defaut, video) {
   }
   return new Promise(ok => {
     $('#fe-titre').textContent = titre;
+    const ap = APERCU; APERCU = null;
+    if (ap) apercuBouton($('#fe-apercu'), () => ap); else $('#fe-apercu').innerHTML = '';
     let memo = null; try { memo = JSON.parse(localStorage.getItem('studio-reseaux') || 'null'); } catch (e) {}   // derniers réseaux choisis (v3)
     const d = defaut || (Array.isArray(memo) && memo.length ? memo : ['instagram', 'facebook', 'tiktok', 'telegram']);
     tt.video = !!video;
     $$('#fe-reseaux .puce').forEach(b => { b.classList.toggle('on', d.includes(b.dataset.r)); b.onclick = () => { vibre(); b.classList.toggle('on'); blocTiktok(); }; });
     blocTiktok();
     $('#fe-choix').innerHTML = choix.map(c => `<button class="choix" data-c="${c.id}"><span class="pastille"><svg class="i"><use href="#i-${c.icone || 'envoi'}"/></svg></span><span><b>${esc(c.titre)}</b><small>${esc(c.sous)}</small></span></button>`).join('');
-    const ferme = v => { $('#voile').hidden = $('#feuille').hidden = true; ok(v); };
+    const ferme = v => { $('#voile').hidden = $('#feuille').hidden = true; $('#fe-apercu').innerHTML = ''; ok(v); };
     $$('#fe-choix [data-c]').forEach(b => b.onclick = () => { const r = $$('#fe-reseaux .puce.on').map(x => x.dataset.r);
       if (!r.length) { b.querySelector('small').textContent = 'Choisis au moins un réseau.'; return; }
       let tiktok = null; try { tiktok = reglagesTiktok(/notif|muette/.test(b.dataset.c)); } catch (e) { b.querySelector('small').textContent = e.message; return; }
@@ -1406,6 +1468,7 @@ async function ouvreProjet(id, sansHistorique, auto) {   // auto : relecture tou
     : `<span style="opacity:.7;padding:20px;text-align:center">${EN_COURS.includes(j.statut) ? 'Fabrication en cours…' : ''}</span>`;
   if (ecran.dataset.vue !== vue_ecran) { ecran.innerHTML = vue_ecran; ecran.dataset.vue = vue_ecran; }   // la vidéo ou l'image ne se recharge plus pour rien
   if (p.type === 'chronique') projetChronique(j); else if (p.type === 'paroles') projetParoles(j); else if (p.type === 'vedette') projetVedette(j); else if (p.type === 'raconte') projetRaconte(j); else projetClip(j);
+  if (p.envoi) $('#pj-corps').insertAdjacentHTML('afterbegin', bilanHTML(p.envoi));
   if (j.video && ['pret', 'envoye'].includes(j.statut)) {   // 06/12/2026 : publier soi-même quand Buffer bloque
     bouton('Télécharger la vidéo', () => telechargeVideo(j.video, nom));
     const leg = p.legende_fr || p.legende || '';
@@ -1500,16 +1563,18 @@ function projetChronique(j) {
   if (p.lien_article) bouton('Voir l’article', () => window.open(p.lien_article, '_blank'), true);
   if ((j.affiches || []).length) {
     $('#pj-corps').insertAdjacentHTML('beforeend', `<div class="carte"><h2>Publier sur les réseaux</h2>
-      <p class="msg"><small>Les affiches cochées partent en carrousel. Instagram et Facebook en direct, Buffer en secours ; TikTok par Buffer.${p.reseaux_post ? '<br><b>Déjà publiée sur les réseaux.</b>' : ''}</small></p>
+      <p class="msg"><small>Les affiches cochées partent ensemble, à faire défiler, dans l'ordre affiché.${p.reseaux_post ? '<br><b>Déjà publiée sur les réseaux.</b>' : ''}</small></p><div id="ch-apercu"></div>
       <div class="puces" id="ch-res">${[['instagram', 'Instagram', 1], ['facebook', 'Facebook', 1], ['tiktok', 'TikTok', 1], ['telegram', 'Telegram', 0]].map(([k, t, on]) => `<button class="puce${on ? ' on' : ''}" data-r="${k}">${t}</button>`).join('')}</div></div>`);
     $$('#ch-res .puce').forEach(b => b.onclick = () => { vibre(); b.classList.toggle('on'); });
+    apercuBouton($('#ch-apercu'), () => ({images: $$('[data-afc]').filter(x => x.checked).map(x => x.closest('figure').querySelector('img').src),
+      legende: ($('#ch-legende') || {}).value || p.legende || ''}));
     $$('[data-afc]').forEach(x => x.onchange = () => x.closest('figure').classList.toggle('off', !x.checked));
     const envoie = async forcer => {
       const affiches = $$('[data-afc]').filter(x => x.checked).map(x => x.dataset.afc), reseaux = $$('#ch-res .puce.on').map(b => b.dataset.r);
       if (!affiches.length) return msg('#pj-msg', 'Coche au moins une affiche.', false);
       if (!reseaux.length) return msg('#pj-msg', 'Choisis au moins un réseau.', false);
       try { const r = await post('/job/' + id + '/reseaux', {affiches, reseaux, legende: ($('#ch-legende') || {}).value || p.legende || '', forcer});
-        msg('#pj-msg', 'Parti sur : ' + r.recus.join(', ') + (r.refus.length ? ' · refus : ' + r.refus.join(' ; ') : ''), !r.refus.length); }
+        msg('#pj-msg', resumeEnvoi(r), !r.refus.length); setTimeout(() => ouvreProjet(id), 1500); }
       catch (e) { if (/déjà partie/.test(e.message) && confirm(e.message + '\n\nRepublier quand même ?')) return envoie(true); msg('#pj-msg', e.message, false); } };
     bouton('Publier sur les réseaux', () => envoie(false), true);
   }
@@ -1554,6 +1619,8 @@ function projetClip(j) {
     if (p.artiste) get('/artiste-profil?nom=' + encodeURIComponent(p.artiste)).then(d => { const a = d.artiste || {};
       $('#cp-ig').value = a.instagram ? '@' + a.instagram : ''; $('#cp-tt').value = a.tiktok ? '@' + a.tiktok : ''; $('#cp-ig').dataset.avant = $('#cp-ig').value; $('#cp-tt').dataset.avant = $('#cp-tt').value; }).catch(() => {});
     const publier = async forcer => {
+      const m = choisie('#cp-mode').m || 'complete', fr = $('#cp-fr').value || p.legende_fr || '';
+      APERCU = {images: [j.vignette], video: j.video, legende: m === 'aucune' ? $('#cp-accroche').value : m === 'courte' ? ($('#cp-accroche').value || fr.split('\n')[0]) : fr};
       const c = await demandeReseaux(j.statut === 'envoye' ? 'Republier' : 'Publier', [
         {id: 'auto', titre: 'Publier maintenant', sous: 'Avec le son de la vidéo, dans 2 minutes.', icone: 'envoi'},
         {id: 'notif', titre: 'J\'ajoute ma musique', sous: 'Instagram et TikTok t\'envoient une notification pour choisir le son.', icone: 'musique'}], p.reseaux, true);
@@ -1562,7 +1629,7 @@ function projetClip(j) {
       if (p.artiste && ((ig && ig !== $('#cp-ig').dataset.avant) || (tt && tt !== $('#cp-tt').dataset.avant))) await post('/artiste-profil', {nom: p.artiste, instagram: ig, tiktok: tt});
       const k = await post('/job/' + j.id + '/envoyer', {accroche: $('#cp-accroche').value, legende_fr: $('#cp-fr').value, legende_en: $('#cp-en').value, credit: $('#cp-credit').value,
         artiste: p.artiste || '', notifier: c.choix === 'notif', reseaux: c.reseaux, forcer: !!forcer, legende_mode: choisie('#cp-mode').m || 'complete', tiktok: c.tiktok});
-      msg('#pj-msg', 'Envoyée : ' + (k.recus || []).join(', ') + ((k.refus || []).length ? '. Refusé : ' + k.refus.join(' · ') : '.'), !(k.refus || []).length);
+      msg('#pj-msg', resumeEnvoi(k), !(k.refus || []).length);
       setTimeout(() => ouvreProjet(j.id), 1500);
     };
     bouton(j.statut === 'envoye' ? 'Republier' : 'Publier', publier);
@@ -1581,13 +1648,15 @@ function projetParoles(j) {
   }
   if (j.statut === 'a_valider') bouton('Valider et fabriquer', async () => { await post('/job/' + id + '/valider', {paroles: $$('#pj-corps [data-l]').map(x => x.value)}); ouvreProjet(id); });
   if (['pret', 'envoye'].includes(j.statut)) bouton(j.statut === 'envoye' ? 'Republier' : 'Publier', async forcer => {
+    const legP = `${p.artistes}, « ${p.titre} »` + (p.album ? `\nExtrait de ${p.album}.` : '') + '\n\nTa phrase préférée en commentaire ‼️';
+    APERCU = {images: [j.vignette], video: j.video, legende: legP};
     const c = await demandeReseaux('Publier la vidéo paroles', [
       {id: 'avec', titre: 'Avec le son', sous: 'La vidéo et sa chanson, publiée dans 2 minutes.', icone: 'envoi'},
       {id: 'muette', titre: 'Muette : j\'ajoute le son officiel', sous: 'Notification Instagram / TikTok : choisis le son dans leur bibliothèque, au même passage.', icone: 'musique'}], null, true);
     if (!c) return;
     const k = await post('/job/' + id + '/envoyer', {son: c.choix, reseaux: c.reseaux, forcer: !!forcer, tiktok: c.tiktok, accroche: `${p.titre} · ${p.artistes}`,
-      legende_fr: `${p.artistes}, « ${p.titre} »` + (p.album ? `\nExtrait de ${p.album}.` : '') + '\n\nTa phrase préférée en commentaire ‼️'});
-    msg('#pj-msg', 'Envoyée : ' + (k.recus || []).join(', ') + (c.choix === 'muette' ? '. Termine dans l\'appli Buffer pour ajouter le son.' : '.'), true);
+      legende_fr: legP});
+    msg('#pj-msg', resumeEnvoi(k) + (c.choix === 'muette' ? ' Ouvre la notification d\'Instagram ou de TikTok pour ajouter le son.' : ''), !(k.refus || []).length);
     setTimeout(() => ouvreProjet(id), 1500);
   });
 }
