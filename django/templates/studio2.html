@@ -459,6 +459,7 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
         <div class="carte">
           <div class="puces" id="clip-types"><button class="puce on" data-t="refrain">Le refrain</button><button class="puce" data-t="extrait">Un passage précis</button><button class="puce" data-t="resume">Les temps forts</button></div>
           <p class="msg" id="clip-aide" style="margin:-4px 0 14px">Le Studio trouve tout seul le refrain.</p>
+          <button class="bascule" id="clip-compteur" role="switch" aria-checked="false" style="margin-bottom:14px"><i></i><span><b>Compteur de vues</b>Lien YouTube : pendant le clip, les vues défilent au milieu de l'écran jusqu'au chiffre du jour.</span></button>
           <div class="champ" style="margin-bottom:6px">Durée</div>
           <div class="puces" id="clip-durees"><button class="puce" data-d="15">15 s</button><button class="puce on" data-d="30">30 s</button><button class="puce" data-d="60">60 s</button><button class="puce" data-d="90">90 s</button></div>
           <label class="champ" id="clip-debut-champ" hidden>Début (en secondes)<input id="clip-debut" type="number" min="0" step="0.5" value="0" inputmode="decimal"></label>
@@ -1204,7 +1205,7 @@ const clip = {etape: 1, fin: 'Fabriquer la vidéo', type: 'refrain'};
 const AIDES = {refrain: 'Le Studio trouve tout seul le refrain.', extrait: 'Tu choisis le début ; la durée fait le reste.', resume: 'Pour une vidéo longue : les temps forts enchaînés.'};
 puces('#clip-types', true, b => { clip.type = b.dataset.t; msg('#clip-aide', AIDES[clip.type]); $('#clip-debut-champ').hidden = clip.type !== 'extrait'; });
 puces('#clip-durees', true); puces('#clip-formats', true, b => { $('#plus-format span').textContent = 'Format · ' + b.textContent; });
-replie($('#plus-format'), $('#clip-formats')); replie($('#plus-textes'), $('#clip-textes')); bascule($('#clip-droits'));
+replie($('#plus-format'), $('#clip-formats')); replie($('#plus-textes'), $('#clip-textes')); bascule($('#clip-droits')); bascule($('#clip-compteur'));
 $('#clip-coller').onclick = async () => { try { $('#clip-lien').value = (await navigator.clipboard.readText()).trim(); apercuLien(); } catch (e) { $('#clip-lien').focus(); } };
 let tLien; $('#clip-lien').addEventListener('input', () => { clearTimeout(tLien); tLien = setTimeout(apercuLien, 450); });
 async function apercuLien() {
@@ -1222,7 +1223,7 @@ clip.lance = async () => {
   const duree = +(choisie('#clip-durees').d || 30), debut = clip.type === 'extrait' ? (+$('#clip-debut').value || 0) : 0;
   const j = await post('/fabriquer', {lien: $('#clip-lien').value.trim(), format: choisie('#clip-formats').f || 'origine', type: clip.type, debut, fin: debut + duree,
     etiquette: $('#clip-etiquette').value, accroche: $('#clip-accroche').value, artiste: $('#clip-artiste').value, credit: $('#clip-credit').value,
-    contexte: $('#clip-contexte').value, droits: true});
+    contexte: $('#clip-contexte').value, compteur: actif($('#clip-compteur')), droits: true});
   ['#clip-lien', '#clip-contexte', '#clip-etiquette', '#clip-accroche', '#clip-artiste', '#clip-credit'].forEach(s => $(s).value = ''); $('#clip-apercu').innerHTML = '';
   ouvreProjet(j.id);
 };

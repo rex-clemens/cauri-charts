@@ -643,18 +643,27 @@ def monte(source: str, sortie: str, fmt: str, debut: float, fin: float, calque_p
     else:
         filtre += "[v1]null[v2];"
 
+    # ── compteur de vues YouTube (10/12/2026) : bande centrée, au-dessus du nom du compte des Reels/TikTok ──
+    if hab.get("compteur"):
+        y_c = min(y + h - 225, int(H * 0.66)) if h < H * 0.9 else int(H * 0.62)
+        entrees += ["-framerate", "30", "-i", hab["compteur"]]
+        filtre += f"[{n}:v]scale={W}:-1,format=yuva444p[cpt];[v2][cpt]overlay=0:{max(0, y_c)}:eof_action=pass:format=auto[v2c];"
+        n += 1
+    else:
+        filtre += "[v2]null[v2c];"
+
     # ── carte de fin : image figée, flou progressif, carte en verre ──
     if avec_fin:
         calque_fin = (HB.fin((W, H), dossier) if choix_fin == "carte-verre"
                       else SQ.video("fin", choix_fin, (W, H), {**(hab.get("ctx") or {}), **(titre or {})}, dossier)[0])
         entrees += ["-itsoffset", f"{t_fin:.3f}", "-i", calque_fin]
-        filtre += (f"[v2]tpad=stop_mode=clone:stop_duration={total - duree + 1:.2f},trim=duration={total:.3f},split=2[n1][n2];"
+        filtre += (f"[v2c]tpad=stop_mode=clone:stop_duration={total - duree + 1:.2f},trim=duration={total:.3f},split=2[n1][n2];"
                    f"[n2]gblur=sigma=26:enable='gte(t,{t_fin:.3f})'[fl];"
                    f"[n1][fl]blend=all_expr='A+(B-A)*clip((T-{t_fin:.3f})/0.6,0,1)':enable='gte(t,{t_fin:.3f})'[nb];"
                    f"[{n}:v]format=yuva444p[cf];[nb][cf]overlay=0:0:eof_action=repeat:format=auto[v3];")
         n += 1
     else:
-        filtre += "[v2]null[v3];"
+        filtre += "[v2c]null[v3];"
 
     # ── flash subtil (éclair blanc rapide au début) ──
     filtre += (f"[v3]drawbox=x=0:y=0:w={W}:h={H}:color=white@0.15:t=fill"
@@ -888,6 +897,14 @@ def traite(job_id: int) -> dict:
             # « plein » : 9:16 sans bandes, cadré sur les visages (22/11/2026) ; par défaut en story (04/12/2026, le fondateur :
             # « ça doit découper et créer en 9:16 », pas le clip 16:9 au milieu d'un fond flou)
             hab["cadrage"] = p.get("cadrage") or ("plein" if fmt == "story" else None)
+            if p.get("compteur"):   # vues YouTube qui défilent pendant le clip (10/12/2026)
+                import re as _re
+                from core.services.social import refrain as RF
+                m = _re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([\w-]{11})", job["lien"] or "")
+                vues = RF.vues_youtube(m.group(1)) if m else 0
+                if vues:
+                    hab["compteur"] = RF.images_compteur(0, vues, fin - debut, os.path.join(tmp, "compteur"))
+                    p["vues"] = vues
             couv = _couverture(p, hab, taille, tmp)
             if couv:
                 hab["couverture_png"] = couv

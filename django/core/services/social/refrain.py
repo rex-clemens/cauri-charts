@@ -131,7 +131,7 @@ def _lignes(d, texte, police, largeur):
     return lignes + [cur] if cur else lignes
 
 
-def calque(haut: str, titre: str, artiste: str, chiffre: str, credit: str) -> Image.Image:
+def calque(haut: str, titre: str, artiste: str, chiffre: str, credit: str, credit_y: int = 1576) -> Image.Image:
     """Calque transparent 1080 × 1920. Tout le texte utile est au-dessus de la vidéo ou juste sous elle : le bas de l'écran
     (légende et boutons de TikTok, Reels) reste libre."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -148,8 +148,41 @@ def calque(haut: str, titre: str, artiste: str, chiffre: str, credit: str) -> Im
     d.text((64, y + 16), artiste, font=_font("Poppins-Bold.ttf", 42), fill=(255, 255, 255, 215))
     if chiffre:
         d.text((64, 1492), chiffre, font=_font("Anton-Regular.ttf", 66), fill=(90, 225, 150, 255))
-    d.text((64, 1576), credit, font=_font("Poppins-Regular.ttf", 28), fill=(255, 255, 255, 185))
+    d.text((64, credit_y), credit, font=_font("Poppins-Regular.ttf", 28), fill=(255, 255, 255, 185))
     return img
+
+
+def vues_youtube(video_id: str) -> int:
+    """Vues du clip sur YouTube, lues à l'instant (1 unité de quota). 0 si l'API ne répond pas."""
+    from core.services.platforms import clients
+    yt = clients()["youtube"]
+    if not yt.is_available():
+        return 0
+    d = yt._get("videos", {"part": "statistics", "id": video_id}, 1)
+    return int(((d.get("items") or [{}])[0].get("statistics") or {}).get("viewCount") or 0)
+
+
+def _nombre(n: int) -> str:
+    return f"{n:,}".replace(",", " ")
+
+
+def images_compteur(depart: int, arrivee: int, duree: float, dossier: str, fps: int = 30, monte_sur: float = 0.75) -> str:
+    """Images 1080 × 210 du compteur de vues (bande sombre centrée, posée sur le bas du clip, au-dessus du nom du compte des Reels/TikTok) : il défile de « depart » à « arrivee » sur les 3/4 du refrain
+    (vite au début, puis il ralentit), puis reste sur le chiffre du jour. Renvoie le motif ffmpeg des images."""
+    os.makedirs(dossier, exist_ok=True)
+    gros, petit = _font("Anton-Regular.ttf", 104), _font("Poppins-Bold.ttf", 34)
+    total = max(1, int(round(duree * fps)))
+    fin_montee = max(1, int(total * monte_sur))
+    for i in range(total):
+        x = min(1.0, i / fin_montee)
+        n = arrivee if x >= 1 else int(depart + (arrivee - depart) * (1 - (1 - x) ** 3))
+        img = Image.new("RGBA", (W, 210), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle((160, 0, W - 160, 205), radius=28, fill=(12, 10, 24, 175))
+        d.text((W // 2, 82), _nombre(n), font=gros, fill=(90, 225, 150, 255), anchor="mm")
+        d.text((W // 2, 168), "VUES SUR YOUTUBE", font=petit, fill=(255, 255, 255, 225), anchor="mm")
+        img.save(os.path.join(dossier, f"c{i:05d}.png"), compress_level=1)
+    return os.path.join(dossier, "c%05d.png")
 
 
 def vignette(video: str, out: str, t: float = 2.0) -> str | None:
@@ -162,16 +195,20 @@ def vignette(video: str, out: str, t: float = 2.0) -> str | None:
     return out
 
 
-def monte(clip: str, debut: float, fin: float, calque_png: str, out: str) -> str | None:
-    """Vidéo 9:16 : fond = clip agrandi et flouté, clip entier au centre, calque par-dessus ; son du clip, fondus."""
+def monte(clip: str, debut: float, fin: float, calque_png: str, out: str, fondu_entree: float = 0.5,
+          compteur: str | None = None) -> str | None:
+    """Vidéo 9:16 : fond = clip agrandi et flouté, clip entier au centre, calque par-dessus ; son du clip, fondus.
+    compteur : motif des images du compteur de vues (images_compteur), posées juste sous le clip."""
     from core.services.social.encodage import AUDIO_HQ, VIDEO_HQ
     duree = fin - debut
+    calques = "[v0][1:v]overlay=0:0[v1];[v1][2:v]overlay=0:1245" if compteur else "[v0][1:v]overlay=0:0"
     filtre = (f"[0:v]split=2[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=10:2,"
               f"eq=brightness=-0.18,scale={W}:{H}[fond];[b]scale=-2:1000,crop={W}:1000[clip];[fond][clip]overlay=0:470[v0];"
-              f"[v0][1:v]overlay=0:0,fps=30,format=yuv420p,fade=t=in:d=0.4,fade=t=out:st={max(0, duree - 0.6):.2f}:d=0.6[v];"
-              f"[0:a]afade=t=in:d=0.5,afade=t=out:st={max(0, duree - 1.2):.2f}:d=1.2,loudnorm=I=-14:TP=-1.5[a]")
+              f"{calques},fps=30,format=yuv420p,fade=t=in:d=0.4,fade=t=out:st={max(0, duree - 0.6):.2f}:d=0.6[v];"
+              f"[0:a]afade=t=in:d={max(0.01, fondu_entree):.2f},afade=t=out:st={max(0, duree - 1.2):.2f}:d=1.2,loudnorm=I=-14:TP=-1.5[a]")
+    extra = ["-framerate", "30", "-i", compteur] if compteur else []
     cmd = [ffmpeg(), "-y", "-v", "error", "-ss", f"{debut:.2f}", "-t", f"{duree:.2f}", "-i", clip, "-loop", "1", "-t", f"{duree:.2f}",
-           "-i", calque_png, "-filter_complex", filtre, "-map", "[v]", "-map", "[a]",
+           "-i", calque_png, *extra, "-filter_complex", filtre, "-map", "[v]", "-map", "[a]",
            *VIDEO_HQ, *AUDIO_HQ, "-movflags", "+faststart", out]
     try:
         subprocess.run(cmd, capture_output=True, text=True, timeout=1500, check=True)
@@ -381,8 +418,11 @@ def couverture(video: str, haut: str, titre: str, artiste: str, tmp: str, source
         return False
 
 
-def extrait(track_id: int, haut: str, chiffre: str, out: str, duree: float = 60.0) -> dict | None:
-    """Du titre à la vidéo finie : clip officiel → refrain → montage habillé. Rien n'est gardé du clip complet."""
+def extrait(track_id: int, haut: str, chiffre: str, out: str, duree: float = 60.0, compteur: bool = False,
+            depart: int = 0) -> dict | None:
+    """Du titre à la vidéo finie : clip officiel → refrain → montage habillé. Rien n'est gardé du clip complet.
+    compteur=True : sous le clip, les vues YouTube du jour défilent de « depart » jusqu'au chiffre lu à l'instant
+    (« chiffre » est alors ignoré)."""
     c = clip_officiel(track_id)
     if not c or c["artist"].lower() in exclus() or (c.get("label_owner") or "").lower() in exclus():
         return None
@@ -406,9 +446,14 @@ def extrait(track_id: int, haut: str, chiffre: str, out: str, duree: float = 60.
             if not src:
                 return None
         png = os.path.join(tmp, "calque.png")
-        calque(haut, c["title"], c["artist"], chiffre, "Extrait du clip officiel · YouTube").save(png)
-        if not monte(src, debut, fin, png, out):
+        motif, vues = None, 0
+        if compteur:
+            vues = vues_youtube(c["external_id"])
+            if vues:
+                motif = images_compteur(min(depart, vues), vues, fin - debut, os.path.join(tmp, "compteur"))
+        calque(haut, c["title"], c["artist"], "" if motif else chiffre, "Extrait du clip officiel · YouTube").save(png)
+        if not monte(src, debut, fin, png, out, compteur=motif):
             return None
         couverture(out, haut, c["title"], c["artist"], tmp, src, debut + min(8.0, (fin - debut) / 3))
-    return {"file": out, "video_id": c["external_id"], "debut": debut, "fin": fin, "title": c["title"], "artist": c["artist"],
+    return {"file": out, "video_id": c["external_id"], "debut": debut, "fin": fin, "title": c["title"], "artist": c["artist"], "vues": vues,
             "source": f"https://www.youtube.com/watch?v={c['external_id']}"}

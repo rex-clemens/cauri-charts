@@ -396,6 +396,7 @@ def fabriquer(request, chemin):
         params.update(refrain_auto=True, duree=fin - debut)
     for k in ("etiquette", "accroche", "artiste", "credit", "legende_fr", "legende_en", "contexte"):
         params[k] = str(c.get(k) or "").strip()[:600]
+    params["compteur"] = bool(c.get("compteur"))      # vues YouTube qui défilent pendant le clip (10/12/2026)
     params["valider"] = bool(c.get("valider", True))   # montrer l'accroche avant de fabriquer (sauf « Refaire »)
     params["reseaux"] = [r for r in (c.get("reseaux") or []) if r in PLATEFORMES_POST] or list(PLATEFORMES_POST)   # choix dès la création
     creer_tables()
