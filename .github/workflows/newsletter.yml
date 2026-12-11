@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "preparer = fabriquer et faire noter les cadeaux ; essai = une lettre à l'équipe ; envoyer = aux abonnés"
+        description: "preparer = fabriquer et faire noter les cadeaux ; essai = une lettre à l'équipe ; envoyer = aux abonnés ; renvoyer = aux abonnés, même ceux qui l'ont déjà reçue"
         required: true
         type: choice
-        options: [preparer, essai, envoyer, magazine]
+        options: [preparer, essai, envoyer, renvoyer, magazine]
         default: preparer
       semaine:
         description: "Pour « magazine » : la semaine du numéro (ex. 2026-W49)"
@@ -47,5 +47,6 @@ jobs:
             preparer) python manage.py newsletter_envoi --preparer ;;
             essai)    python manage.py newsletter_envoi --essai="$MAIL_ADMIN" ;;
             envoyer)  python manage.py newsletter_envoi ;;
+            renvoyer) python manage.py newsletter_envoi --forcer ;;
             magazine) python manage.py newsletter_envoi --magazine="${{ inputs.semaine }}" ;;
           esac
