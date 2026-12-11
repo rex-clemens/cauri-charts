@@ -1,0 +1,54 @@
+# Cauri Charts Magazine : fabriqué chaque samedi matin, après la publication des classements du vendredi (12/12/2026).
+# Avant, outils/magazine/fabriquer.py ne se lançait qu'à la main sur le PC : aucun numéro ne paraissait seul.
+# Le numéro (PDF, aperçus, fiche, données) est enregistré dans le dépôt : le push sur main le met en ligne (~5 min).
+name: Magazine
+on:
+  schedule:
+    - cron: "0 9 * * 6"   # samedi 9 h UTC
+  workflow_dispatch:
+    inputs:
+      semaine:
+        description: "Semaine du numéro (ex. 2026-W50) ; vide = la semaine en cours"
+        required: false
+        type: string
+permissions:
+  contents: write
+concurrency: {group: magazine, cancel-in-progress: false}
+jobs:
+  magazine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      APP_URL: ${{ secrets.APP_URL }}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_TIMEZONE: Africa/Lome
+      TZ: Africa/Lome
+      BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: |
+          pip install -r requirements.txt -r requirements-pipeline.txt
+          python -m playwright install --with-deps chromium
+          sudo apt-get install -y -q fonts-dejavu-core >/dev/null
+      - name: Fabrication du numéro
+        run: |
+          S="${{ inputs.semaine }}"
+          [ -z "$S" ] && S="$(date +%G-W%V)"
+          echo "Numéro de la semaine $S"
+          python outils/magazine/fabriquer.py "$S"
+      - name: Mise en ligne
+        run: |
+          git config user.name "cauri-magazine"
+          git config user.email "actions@users.noreply.github.com"
+          git add public/documents django/core/data/magazines outils/magazine/donnees
+          if git diff --cached --quiet; then echo "rien de nouveau"; exit 0; fi
+          git commit -q -m "Magazine : numéro de la semaine fabriqué automatiquement"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin main && exit 0; sleep 10; done
+          exit 1
