@@ -20,7 +20,8 @@ class Command(BaseCommand):
         p.add_argument("--weekly", action="store_true")
         p.add_argument("--posts", action="store_true")
         p.add_argument("--youtube", type=int, default=6)
-        p.add_argument("--partie", choices=["principal", "catalogue"], help="une des deux tâches parallèles de la nuit")
+        p.add_argument("--partie", choices=["principal", "releves", "suite", "catalogue"],
+                       help="une des tâches de la nuit (releves et catalogue en parallèle, puis suite ; principal = releves + suite)")
 
     def handle(self, *args, **o):
         def task():
@@ -35,7 +36,7 @@ class Command(BaseCommand):
             failed = [r for r in report if not r["ok"]]
             out("")
             out(f"Terminé : {len(report)} étapes, {len(failed)} en erreur" + (f" ({', '.join(r['step'] for r in failed)})" if failed else ""))
-            if o.get("partie") != "catalogue" or failed:   # la tâche catalogue n'écrit que s'il y a un problème
+            if o.get("partie") not in ("catalogue", "releves") or failed:   # la tâche catalogue n'écrit que s'il y a un problème
                 out(health.send(report))
             if failed:
                 # Sur GitHub : avertissement visible sur la page de la chaîne (le passage reste « réussi » pour ne pas

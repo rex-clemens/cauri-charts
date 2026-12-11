@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: [principal, catalogue]   # deux tâches en parallèle (03/11/2026)
+        partie: [releves, catalogue]   # en parallèle (03/11/2026) ; puis « suite » ci-dessous (11/12/2026)
     timeout-minutes: 330   # 20/11/2026 : la partie principale a été coupée à 180 min (relevé des vues 2 h 05) en plein calcul de la semaine ; GitHub autorise 360
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -108,15 +108,89 @@ jobs:
       - name: Chaîne quotidienne
         working-directory: django
         run: python manage.py daily --partie=${{ matrix.partie }} ${{ github.event.inputs.args }}
+      - name: Journaux
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journaux-${{ matrix.partie }}-${{ github.run_id }}
+          path: storage/logs/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # 11/12/2026 : la partie principale (relevés + calcul + posts) dépassait les 330 min : la suite tourne après les relevés,
+  # avec son propre délai. Elle part même si une des deux tâches a échoué (on calcule avec ce qui a été relevé).
+  suite:
+    needs: [guard, daily]
+    if: always() && needs.guard.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330   # 20/11/2026 : la partie principale a été coupée à 180 min (relevé des vues 2 h 05) en plein calcul de la semaine ; GitHub autorise 360
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      APP_URL: ${{ secrets.APP_URL }}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_TIMEZONE: Africa/Lome
+      TZ: Africa/Lome
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}   # Top 100 Boomplay par pays, chaque semaine (06/11/2026)
+      YOUTUBE_API_KEY_2: ${{ secrets.YOUTUBE_API_KEY_2 }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      AI_PROVIDER: groq   # texte : Groq gratuit d'abord, Gemini (payant) en secours — budget 5 € / mois
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+      SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+      BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+      META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+      META_IG_ID: ${{ secrets.META_IG_ID }}
+      META_DIRECT: "1"
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      MAIL_FROM: ${{ secrets.MAIL_FROM }}
+      MAIL_ADMIN: ${{ secrets.MAIL_ADMIN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Dépendances (Python, ffmpeg, polices)
+        run: |
+          pip install -r requirements.txt -r requirements-pipeline.txt
+          bash .github/scripts/ffmpeg.sh fonts-dejavu-core
+      - name: Modèle de détourage (une de magazine)
+        uses: actions/cache@v4
+        with:
+          path: ~/.u2net
+          key: rembg-modeles-v3   # u2net_human_seg + birefnet-general + realesr léger (couvertures 2026)
+      - name: Mémoire des tâches (chaînes suivies, découvertes)
+        uses: actions/cache@v4
+        with:
+          path: storage/cache
+          key: cauri-cache-suite-${{ github.run_id }}
+          restore-keys: |
+            cauri-cache-releves-${{ github.run_id }}
+            cauri-cache-suite-
+            cauri-cache-
+      - name: Chaîne quotidienne
+        working-directory: django
+        run: python manage.py daily --partie=suite ${{ github.event.inputs.args }}
       - name: Conservation des données personnelles
-        if: matrix.partie == 'principal'
         working-directory: django
         run: python manage.py purge
       - name: Journaux
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: journaux-${{ matrix.partie }}-${{ github.run_id }}
+          name: journaux-suite-${{ github.run_id }}
           path: storage/logs/
           retention-days: 14
           if-no-files-found: ignore

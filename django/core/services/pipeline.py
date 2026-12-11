@@ -68,6 +68,7 @@ class DailyPipeline:
     # Nuit coupée en deux tâches parallèles (03/11/2026, elle approchait la coupure des 120 min) :
     #   principal : relevés, classement, posts, statistiques, contrôles, ménage (les posts restent APRÈS les relevés du jour)
     #   catalogue : découverte, profils, pays, Deezer, chaînes et clips YouTube, photos, distinctions, actu des artistes
+    RELEVES = ("1.", "2.", "3.")   # 1. classements des plateformes, 2. relevé des vues, 3. sources calculées
     CATALOGUE = ("10a.", "10b.", "10c.", "10d.", "10e.", "10f.", "10g.", "10h.", "10k.", "10l.", "10n.", "10o.", "10p.", "10q.", "10r.", "10s.")
 
     def run(self, force_weekly: bool = False, force_posts: bool = False, youtube_searches: int = 10,
@@ -312,8 +313,13 @@ class DailyPipeline:
 
     def _step(self, name: str, fn, seconds: int | None = None) -> None:
         partie = getattr(self, "partie", None)
-        if partie and (name.startswith(self.CATALOGUE) != (partie == "catalogue")):
-            return   # étape de l'autre tâche de la nuit
+        if partie:
+            # 11/12/2026 : la partie principale dépassait les 330 min de GitHub (coupée en plein calcul de la semaine, W50
+            # publiée à moitié) : relevés (1 à 3) et suite (le reste) sont deux tâches, chacune avec son propre délai.
+            # « principal » garde les deux, pour un lancement à la main.
+            groupe = "catalogue" if name.startswith(self.CATALOGUE) else "releves" if name.startswith(self.RELEVES) else "suite"
+            if not (partie == groupe or (partie == "principal" and groupe != "catalogue")):
+                return   # étape d'une autre tâche de la nuit
         start = time.time()
         self._say(f"▶ {name}" + (f" (budget {seconds // 60} min {seconds % 60:02d} s)" if seconds else ""))
         if seconds:
