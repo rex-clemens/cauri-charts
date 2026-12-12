@@ -1,0 +1,95 @@
+/* « L'Afrique et son histoire » (13/12/2026) : la série vidéo Cauri raconte. Encre noire qui coule, or, rouge braise,
+   bande de pagne. Page : templates/histoire.html ; bloc de l'accueil : templates/partials/histoire_une.html */
+@font-face{font-family:"RubikWetPaint";src:url("/assets/fonts/rubik-wet-paint.woff2") format("woff2");font-display:swap}
+.hs{--encre:#07060a;--encre2:#121017;--or:#f5be28;--or2:#ffd96a;--braise:#e5372b;--vert:#1f9d55;--papier:#f4efe4;--doux:#b8b0a3;
+  position:relative;overflow:hidden;color:var(--papier);background:
+    radial-gradient(900px 520px at 85% 0%,rgba(229,55,43,.22),transparent 60%),
+    radial-gradient(800px 520px at 0% 100%,rgba(245,190,40,.14),transparent 60%),var(--encre)}
+.hs a{color:inherit}
+.hs::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.07;
+  background-image:repeating-linear-gradient(115deg,#fff 0 1px,transparent 1px 7px)}
+.hs-w{max-width:1280px;margin:0 auto;padding:0 24px;position:relative}
+/* bande de pagne en haut et en bas */
+.hs-pagne{height:14px;background:repeating-linear-gradient(90deg,var(--or) 0 38px,var(--encre) 38px 44px,var(--braise) 44px 70px,
+  var(--encre) 70px 76px,var(--vert) 76px 102px,var(--encre) 102px 108px)}
+.hs-fil{font-size:.82rem;color:var(--doux);padding-top:26px}
+.hs-fil a{text-decoration:none}.hs-fil a:hover{color:var(--or)}
+
+/* le grand titre à l'encre */
+.hs-tete{padding:34px 0 10px;text-align:center}
+.hs-serie{display:inline-flex;gap:10px;align-items:center;font:800 .74rem/1 var(--sans,sans-serif);letter-spacing:.28em;text-transform:uppercase;
+  color:var(--encre);background:var(--or);padding:9px 14px;border-radius:2px;transform:rotate(-1.5deg)}
+.hs-titre{font-family:"RubikWetPaint",Impact,sans-serif;font-weight:400;line-height:.92;margin:22px 0 0;
+  font-size:clamp(3rem,9.5vw,8.4rem);letter-spacing:.01em;color:var(--papier);text-shadow:6px 8px 0 #000}
+.hs-titre span{display:block;color:var(--or);font-size:.62em;margin-top:.08em}
+.hs-sous{max-width:640px;margin:22px auto 0;font-size:1.08rem;line-height:1.55;color:var(--doux)}
+
+/* l'épisode à la une */
+.hs-une{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:54px;align-items:center;padding:56px 0 70px}
+.hs-ecran{position:relative;display:block;border:0;padding:0;background:none;cursor:pointer;width:100%;text-align:left;
+  transform:rotate(-1.2deg);transition:transform .35s ease}
+.hs-ecran:hover,.hs-ecran:focus-visible{transform:rotate(0) scale(1.015)}
+.hs-ecran img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:6px;
+  box-shadow:0 0 0 3px var(--or),18px 22px 0 var(--braise),0 40px 80px rgba(0,0,0,.7)}
+.hs-lecture{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;
+  background:var(--braise);box-shadow:0 0 0 10px rgba(229,55,43,.28),0 0 60px rgba(229,55,43,.8);animation:hs-pouls 2.2s ease-in-out infinite}
+.hs-lecture::after{content:"";position:absolute;left:41px;top:31px;border-left:34px solid #fff;border-top:21px solid transparent;border-bottom:21px solid transparent}
+@keyframes hs-pouls{50%{box-shadow:0 0 0 22px rgba(229,55,43,0),0 0 80px rgba(229,55,43,.9)}}
+.hs-duree{position:absolute;right:14px;bottom:14px;background:rgba(0,0,0,.82);font:700 .9rem/1 var(--sans,sans-serif);padding:7px 9px;border-radius:4px}
+.hs-tampon{position:absolute;left:-14px;top:-18px;background:var(--or);color:var(--encre);font:800 .8rem/1.1 var(--sans,sans-serif);
+  letter-spacing:.12em;text-transform:uppercase;padding:10px 14px;transform:rotate(-6deg);box-shadow:4px 4px 0 #000}
+.hs-num{font-family:"RubikWetPaint",Impact,sans-serif;font-size:clamp(4rem,9vw,7rem);line-height:.8;color:transparent;-webkit-text-stroke:2px var(--or)}
+.hs-artiste{font:800 clamp(1.1rem,2vw,1.35rem)/1 var(--sans,sans-serif);letter-spacing:.22em;text-transform:uppercase;color:var(--or);margin:18px 0 0}
+.hs-ep-titre{font-family:"RubikWetPaint",Impact,sans-serif;font-weight:400;font-size:clamp(2.4rem,5vw,4rem);line-height:.95;margin:10px 0 0;text-shadow:4px 5px 0 #000}
+.hs-accroche{font-style:italic;color:var(--braise);font-weight:700;margin:14px 0 0;font-size:1.1rem}
+.hs-resume{color:var(--doux);line-height:1.6;margin:16px 0 0}
+.hs-compte{display:flex;gap:10px;margin:24px 0 0;flex-wrap:wrap}
+.hs-compte[hidden]{display:none}
+.hs-compte span{min-width:74px;text-align:center;background:var(--encre2);border:1px solid rgba(245,190,40,.35);border-radius:6px;padding:10px 8px}
+.hs-compte b{display:block;font-family:"RubikWetPaint",Impact,sans-serif;font-size:2rem;line-height:1;color:var(--or)}
+.hs-compte small{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--doux)}
+.hs-date{margin:14px 0 0;font-weight:700}
+.hs-btns{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 0}
+.hs-b{display:inline-flex;align-items:center;gap:10px;font:800 .95rem/1 var(--sans,sans-serif);text-decoration:none;padding:15px 20px;
+  border-radius:4px;border:2px solid var(--papier);cursor:pointer;background:none;color:var(--papier);transition:transform .2s}
+.hs-b:hover{transform:translate(-2px,-2px)}
+.hs-b--rouge{background:var(--braise);border-color:var(--braise);color:#fff;box-shadow:5px 5px 0 #000}
+.hs-b--or{background:var(--or);border-color:var(--or);color:var(--encre);box-shadow:5px 5px 0 #000}
+
+/* tous les épisodes */
+.hs-liste{padding:10px 0 80px}
+.hs-h2{font-family:"RubikWetPaint",Impact,sans-serif;font-weight:400;font-size:clamp(1.8rem,3.5vw,2.6rem);margin:0 0 26px}
+.hs-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:28px}
+.hs-carte{display:block;border:0;padding:0;background:var(--encre2);color:inherit;text-align:left;cursor:pointer;border-radius:6px;
+  overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.08);transition:transform .25s,box-shadow .25s;font:inherit;width:100%}
+.hs-carte:hover,.hs-carte:focus-visible{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 0 0 2px var(--or),8px 10px 0 var(--braise)}
+.hs-carte img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.hs-carte-txt{display:block;padding:16px 18px 20px}
+.hs-carte-txt small{color:var(--or);font-weight:800;letter-spacing:.16em;text-transform:uppercase;font-size:.72rem}
+.hs-carte-txt b{display:block;font-family:"RubikWetPaint",Impact,sans-serif;font-weight:400;font-size:1.6rem;margin-top:6px}
+.hs-carte-txt em{display:block;color:var(--doux);font-style:normal;margin-top:6px;font-size:.9rem}
+.hs-bientot{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:240px;border:2px dashed rgba(245,190,40,.4);
+  border-radius:6px;color:var(--doux);text-align:center;padding:24px}
+.hs-bientot b{font-family:"RubikWetPaint",Impact,sans-serif;font-weight:400;font-size:1.8rem;color:var(--or)}
+
+/* la salle de projection (lecteur) */
+.hs-salle{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+.hs-salle[hidden]{display:none}
+.hs-salle-in{width:min(1200px,100%)}
+.hs-salle-video{position:relative;aspect-ratio:16/9;background:#000;box-shadow:0 0 0 3px var(--or)}
+.hs-salle-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.hs-salle-bas{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.hs-fermer{background:none;border:2px solid var(--papier);color:var(--papier);font:800 .9rem/1 var(--sans,sans-serif);padding:12px 16px;border-radius:4px;cursor:pointer}
+
+/* version accueil */
+.hs--accueil .hs-une{padding:44px 0 56px}
+.hs--accueil .hs-tete{padding-top:40px}
+.hs--accueil .hs-titre{font-size:clamp(2.6rem,7vw,6rem)}
+
+@media (max-width:860px){
+  .hs-une{grid-template-columns:1fr;gap:40px}
+  .hs-ecran{transform:none}
+  .hs-lecture{width:78px;height:78px;margin:-39px 0 0 -39px}
+  .hs-lecture::after{left:30px;top:22px;border-left-width:26px;border-top-width:17px;border-bottom-width:17px}
+}
+@media (prefers-reduced-motion:reduce){.hs-lecture{animation:none}.hs-ecran,.hs-carte,.hs-b{transition:none}}

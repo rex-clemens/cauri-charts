@@ -218,7 +218,7 @@ def home(request):
         "periodType": period_type, "highlights": highlights, "heroInfos": _hero_infos(entries) if period_type == "week" else {}, "aside": aside(country), "numberOnes": repos.number_ones(), "officialTops": repos.official_tops(tous_pays=True) if regional and period_type == "week" else [],
         "hotArtists": repos.hot_artists(None if regional else int(country["id"])),
         "homeNews": _une(repos.news_latest(8, None if regional else int(country["id"]))),
-        "artistNews": _artist_news(), "magazines": _magazines_accueil(), "verifies": __import__("core.verifies", fromlist=["liste"]).liste(18),
+        "artistNews": _artist_news(), "magazines": _magazines_accueil(), "histoire": _histoire_accueil(), "verifies": __import__("core.verifies", fromlist=["liste"]).liste(18),
         "decouvertes": __import__("core.decouvertes", fromlist=["liste"]).liste(8),
         "partners": repos.partners_active(),
         "meta": {
@@ -757,6 +757,32 @@ def bibliotheque(request):
                  "image": (une or {}).get("image") or None,
                  "jsonld": [{"@type": "CollectionPage", "name": "Bibliothèque Cauri Charts", "url": url("bibliotheque")}]},
     })
+
+
+def histoire(request):
+    """« L'Afrique et son histoire » (13/12/2026) : les épisodes vidéo Cauri raconte, à regarder ici ou sur YouTube."""
+    use_locale(request)
+    from core import histoire as Hi
+    eps = Hi.episodes()
+    return render(request, "histoire", {
+        "episodes": eps, "abonner": Hi.ABONNER,
+        "meta": {"title": "L'Afrique et son histoire · la série vidéo · " + brand(),
+                 "description": "Cauri raconte : les légendes de la musique africaine, racontées avec les archives, les témoins "
+                                "et les faits vérifiés. Épisode 1 : DJ Arafat, le rêve du stade.",
+                 "image": eps[0]["image"],
+                 "jsonld": [{"@type": "VideoObject", "name": f"{e['artiste']} : {e['titre']}", "description": e["resume"],
+                             "thumbnailUrl": url(e["image"].split("?")[0].lstrip("/")), "uploadDate": e["sortie_iso"],
+                             "embedUrl": f"https://www.youtube.com/embed/{e['youtube']}", "url": e["lien"]} for e in eps]},
+    })
+
+
+def _histoire_accueil() -> dict:
+    """Le bloc « L'Afrique et son histoire » de l'accueil ; vide en cas de souci."""
+    try:
+        from core import histoire as Hi
+        return {"episodes": Hi.episodes(), "abonner": Hi.ABONNER}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def magazines(request):

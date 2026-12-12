@@ -111,7 +111,16 @@
 </section>
 {% endif %}
 
-{# 3 bis. Le magazine (05/12/2026) : le dernier numéro en relief, ses premières pages, les numéros d'avant. Style : magazines.css #}
+{# 3 bis. « L'Afrique et son histoire » (13/12/2026) : la série vidéo Cauri raconte. Style : histoire.css #}
+{% if histoire and histoire.episodes %}
+<link rel="stylesheet" href="{{ asset('css/histoire.css') }}">
+<section class="hs hs--accueil acc-bloc" aria-labelledby="hs-titre">
+    {{ partial('partials/histoire_une', episodes=histoire.episodes, abonner=histoire.abonner, accueil=True) }}
+    <div class="hs-pagne" aria-hidden="true"></div>
+</section>
+{% endif %}
+
+{# 3 ter. Le magazine (05/12/2026) : le dernier numéro en relief, ses premières pages, les numéros d'avant. Style : magazines.css #}
 {% if magazines %}
 {% set mz = magazines[0] %}
 <link rel="stylesheet" href="{{ asset('css/magazines.css') }}">

@@ -1,0 +1,49 @@
+{#- « L'Afrique et son histoire » : le grand titre et l'épisode à la une. Utilisé par histoire.html et l'accueil.
+    Attend : episodes (core.histoire.episodes()), abonner (lien d'abonnement), accueil (bool). Styles : css/histoire.css -#}
+{% set e = episodes[0] %}
+<div class="hs-pagne" aria-hidden="true"></div>
+<div class="hs-w">
+    {% if not accueil %}<nav class="hs-fil"><a href="{{ path('/') }}">Cauri Charts</a> › {{ tr("L'Afrique et son histoire") }}</nav>{% endif %}
+    <header class="hs-tete">
+        <span class="hs-serie">{{ tr("Cauri raconte · la série vidéo") }}</span>
+        {% if accueil %}<h2 id="hs-titre" class="hs-titre">{% else %}<h1 id="hs-titre" class="hs-titre">{% endif %}{{ tr("L'Afrique") }}<span>{{ tr("et son histoire") }}</span>{% if accueil %}</h2>{% else %}</h1>{% endif %}
+        <p class="hs-sous">{{ tr("Les légendes de la musique africaine, racontées avec les archives, les témoins et les faits vérifiés. Un artiste, un destin.") }}</p>
+    </header>
+    <div class="hs-une">
+        <button type="button" class="hs-ecran" data-hs-video="{{ e.integre }}" data-hs-lien="{{ e.lien }}" aria-label="{{ tr('Regarder') }} : {{ e.artiste }}, {{ e.titre }}">
+            <img src="{{ e.image }}" alt="{{ e.artiste }} : {{ e.accroche }}" width="1280" height="720" {{ Markup('loading="lazy"') if accueil else Markup('fetchpriority="high"') }}>
+            <span class="hs-lecture" aria-hidden="true"></span>
+            <span class="hs-duree">{{ e.duree }}</span>
+            <span class="hs-tampon">{{ tr("Première") if e.a_venir else tr("Nouvel épisode") }}</span>
+        </button>
+        <div>
+            <div class="hs-num" aria-hidden="true">{{ '%02d' % e.numero }}</div>
+            <p class="hs-artiste">{{ e.artiste }} · {{ e.pays }}</p>
+            <h3 class="hs-ep-titre">{{ e.titre }}</h3>
+            <p class="hs-accroche">« {{ e.accroche }} »</p>
+            <p class="hs-resume">{{ e.resume }}</p>
+            {% if e.a_venir %}
+            <div class="hs-compte" data-hs-compte="{{ e.sortie_iso }}" hidden>
+                <span><b data-j>0</b><small>{{ tr("jours") }}</small></span><span><b data-h>0</b><small>{{ tr("heures") }}</small></span>
+                <span><b data-m>0</b><small>{{ tr("min") }}</small></span><span><b data-s>0</b><small>{{ tr("s") }}</small></span>
+            </div>
+            <p class="hs-date">{{ tr("Première sur YouTube") }} : {{ e.sortie_fr }}</p>
+            {% endif %}
+            <div class="hs-btns">
+                <button type="button" class="hs-b hs-b--rouge" data-hs-video="{{ e.integre }}" data-hs-lien="{{ e.lien }}">▶ {{ tr("Regarder ici") }}</button>
+                <a class="hs-b hs-b--or" href="{{ abonner }}" target="_blank" rel="noopener">{{ tr("Suivre sur YouTube") }}</a>
+                {% if accueil %}<a class="hs-b" href="{{ path('histoire') }}">{{ tr("Tous les épisodes") }}</a>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<div class="hs-salle" data-hs-salle hidden role="dialog" aria-modal="true" aria-label="{{ tr('Lecteur vidéo') }}">
+    <div class="hs-salle-in">
+        <div class="hs-salle-video" data-hs-ecran></div>
+        <div class="hs-salle-bas">
+            <a class="hs-b hs-b--or" data-hs-yt href="{{ e.lien }}" target="_blank" rel="noopener">{{ tr("Ouvrir sur YouTube") }}</a>
+            <button type="button" class="hs-fermer" data-hs-fermer>{{ tr("Fermer") }} ✕</button>
+        </div>
+    </div>
+</div>
+<script src="{{ asset('js/histoire.js') }}" defer></script>

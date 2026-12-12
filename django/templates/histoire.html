@@ -1,0 +1,20 @@
+{#- « L'Afrique et son histoire » (13/12/2026) : la série vidéo Cauri raconte. Données : core/histoire.py. Styles : css/histoire.css -#}
+<link rel="stylesheet" href="{{ asset('css/histoire.css') }}">
+<link rel="preload" href="/assets/fonts/rubik-wet-paint.woff2" as="font" type="font/woff2" crossorigin>
+<div class="hs">
+    {{ partial('partials/histoire_une', episodes=episodes, abonner=abonner, accueil=False) }}
+    <section class="hs-liste hs-w" aria-labelledby="hs-tous">
+        <h2 id="hs-tous" class="hs-h2">{{ tr("Tous les épisodes") }}</h2>
+        <div class="hs-grille">
+            {% for x in episodes %}
+            <button type="button" class="hs-carte" data-hs-video="{{ x.integre }}" data-hs-lien="{{ x.lien }}">
+                <img src="{{ x.image }}" alt="{{ x.artiste }} : {{ x.accroche }}" loading="lazy" width="1280" height="720">
+                <span class="hs-carte-txt"><small>{{ tr("Épisode") }} {{ '%02d' % x.numero }} · {{ x.duree }}</small><b>{{ x.artiste }}</b><em>{{ x.titre }}</em></span>
+            </button>
+            {% endfor %}
+            <div class="hs-bientot"><b>{{ tr("Prochain épisode") }}</b><p>{{ tr("Une nouvelle légende arrive bientôt. Abonne-toi pour ne pas la manquer.") }}</p>
+                <a class="hs-b hs-b--or" href="{{ abonner }}" target="_blank" rel="noopener">{{ tr("Suivre sur YouTube") }}</a></div>
+        </div>
+    </section>
+    <div class="hs-pagne" aria-hidden="true"></div>
+</div>
