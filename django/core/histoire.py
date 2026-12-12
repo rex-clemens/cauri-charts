@@ -4,6 +4,7 @@ Ajouter un épisode = ajouter une entrée en tête de EPISODES (le plus récent 
 dans public/assets/img/histoire/. Page : templates/histoire.html ; bloc de l'accueil : templates/home.html.
 """
 from datetime import datetime, timezone
+from pathlib import Path
 
 from core import clock
 from core.helpers import asset
@@ -37,6 +38,9 @@ def episodes() -> list[dict]:
     for e in EPISODES:
         x = dict(e)
         x["image"] = asset(f"img/histoire/{e['slug']}.webp")
+        # bande-annonce muette en boucle sur la miniature (facultative) : public/assets/img/histoire/<slug>.mp4
+        bande = Path(__file__).resolve().parents[2] / "public" / "assets" / "img" / "histoire" / f"{e['slug']}.mp4"
+        x["bande"] = asset(f"img/histoire/{e['slug']}.mp4") if bande.is_file() else ""
         x["lien"] = f"https://www.youtube.com/watch?v={e['youtube']}"
         x["integre"] = f"https://www.youtube-nocookie.com/embed/{e['youtube']}?autoplay=1&rel=0&modestbranding=1"
         x["a_venir"] = maintenant < e["sortie"]

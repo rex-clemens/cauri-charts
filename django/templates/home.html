@@ -114,9 +114,11 @@
 {# 3 bis. « L'Afrique et son histoire » (13/12/2026) : la série vidéo Cauri raconte. Style : histoire.css #}
 {% if histoire and histoire.episodes %}
 <link rel="stylesheet" href="{{ asset('css/histoire.css') }}">
-<section class="hs hs--accueil acc-bloc" aria-labelledby="hs-titre">
-    {{ partial('partials/histoire_une', episodes=histoire.episodes, abonner=histoire.abonner, accueil=True) }}
-    <div class="hs-pagne" aria-hidden="true"></div>
+<section class="wrap acc-bloc" aria-labelledby="hs-titre">
+    <div class="hs hs--accueil">
+        {{ partial('partials/histoire_une', episodes=histoire.episodes, abonner=histoire.abonner, accueil=True) }}
+        <div class="hs-pagne" aria-hidden="true"></div>
+    </div>
 </section>
 {% endif %}
 

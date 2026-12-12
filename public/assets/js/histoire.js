@@ -30,6 +30,13 @@
   salle.addEventListener("click", (e) => { if (e.target === salle) fermer(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !salle.hidden) fermer(); });
 
+  // bande-annonce : arrêtée si l'on préfère moins d'animations, en pause pendant la lecture
+  const bandes = document.querySelectorAll(".hs-bande");
+  const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calme) bandes.forEach((v) => { v.removeAttribute("autoplay"); v.pause(); });
+  new MutationObserver(() => bandes.forEach((v) => (salle.hidden && !calme ? v.play().catch(() => {}) : v.pause())))
+    .observe(salle, { attributes: true, attributeFilter: ["hidden"] });
+
   document.querySelectorAll("[data-hs-compte]").forEach((c) => {
     const fin = Date.parse(c.dataset.hsCompte);
     const champ = (k) => c.querySelector("[data-" + k + "]");

@@ -12,6 +12,7 @@
     <div class="hs-une">
         <button type="button" class="hs-ecran" data-hs-video="{{ e.integre }}" data-hs-lien="{{ e.lien }}" aria-label="{{ tr('Regarder') }} : {{ e.artiste }}, {{ e.titre }}">
             <img src="{{ e.image }}" alt="{{ e.artiste }} : {{ e.accroche }}" width="1280" height="720" {{ Markup('loading="lazy"') if accueil else Markup('fetchpriority="high"') }}>
+            {% if e.bande %}<video class="hs-bande" src="{{ e.bande }}" poster="{{ e.image }}" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>{% endif %}
             <span class="hs-lecture" aria-hidden="true"></span>
             <span class="hs-duree">{{ e.duree }}</span>
             <span class="hs-tampon">{{ tr("Première") if e.a_venir else tr("Nouvel épisode") }}</span>
