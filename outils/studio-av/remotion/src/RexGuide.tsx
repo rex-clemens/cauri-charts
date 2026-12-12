@@ -24,12 +24,14 @@ export type SceneRex = {
   touches: Touche[];
   speciale?: "intro" | "fin";
 };
-export type RexProps = { duree: number; scenes: SceneRex[]; musique?: string };
+export type RexProps = { duree: number; scenes: SceneRex[]; musique?: string;
+  ecran?: { w: number; h: number; src: string } };   // taille (points CSS) et fichier du tournage ; défaut : 390 × 844, film.mp4
 export const dureeRex = (p: RexProps) => Math.max(30, Math.round(p.duree * 30));
 
-// le téléphone : écran 390 × 844 px CSS affiché en 600 × 1298
-const EW = 600, EH = Math.round(600 * 844 / 390), K = EW / 390;
-const TX = (1080 - EW) / 2, TY = 330;
+// le téléphone : écran du tournage (390 × 844 ou 360 × 520 points CSS) affiché sur 600 px de large
+const TY = 330;
+type Ecran = { w: number; h: number; src: string };
+const ECRAN_DEFAUT: Ecran = { w: 390, h: 844, src: "rex/film.mp4" };
 
 const Fond: React.FC = () => (
   <AbsoluteFill style={{ background: "linear-gradient(180deg, #F7F7F5 0%, #EEF6F2 55%, #E2EFE9 100%)" }} />
@@ -62,7 +64,10 @@ const Cercle: React.FC<{ x: number; y: number }> = ({ x, y }) => {
   </>;
 };
 
-const Telephone: React.FC<{ s: SceneRex }> = ({ s }) => {
+const Telephone: React.FC<{ s: SceneRex; ecran: Ecran }> = ({ s, ecran }) => {
+  // écran plus trapu (tournage 360 × 520) : téléphone plus large, pour rester lisible
+  const EW = ecran.h / ecran.w < 1.8 ? 760 : 600, TX = (1080 - EW) / 2;
+  const EH = Math.round(EW * ecran.h / ecran.w), K = EW / ecran.w;
   const f = useCurrentFrame(), { fps } = useVideoConfig();
   const k = spring({ frame: f, fps, config: { damping: 20 } });
   const v = s.film!;
@@ -73,7 +78,7 @@ const Telephone: React.FC<{ s: SceneRex }> = ({ s }) => {
         {(() => {
           // après la fin de son morceau de tournage, le dernier plan reste figé (jamais d'image de la partie suivante)
           const fin = v.duree ? Math.round(v.duree * 30) - 2 : Infinity;
-          const video = <OffthreadVideo src={staticFile("rex/film.mp4")} startFrom={Math.round(v.de * 30)} playbackRate={v.vitesse} muted
+          const video = <OffthreadVideo src={staticFile(ecran.src)} startFrom={Math.round(v.de * 30)} playbackRate={v.vitesse} muted
             style={{ width: EW, height: EH }} />;
           return f > fin ? <Freeze frame={fin}>{video}</Freeze> : video;
         })()}
@@ -185,7 +190,7 @@ const volumeMusique = (scenes: SceneRex[]) => (f: number) => {
   return parle ? 0.045 : 0.13;
 };
 
-export const RexGuide: React.FC<RexProps> = ({ scenes, musique }) => (
+export const RexGuide: React.FC<RexProps> = ({ scenes, musique, ecran = ECRAN_DEFAUT }) => (
   <AbsoluteFill style={{ background: "#F7F7F5" }}>
     <Fond />
     <Audio src={staticFile(`rex/${musique || "lit-veille.mp3"}`)} loop volume={volumeMusique(scenes)} />
@@ -196,7 +201,7 @@ export const RexGuide: React.FC<RexProps> = ({ scenes, musique }) => (
           {s.speciale ? <Speciale s={s} /> : <>
             <Titre s={s} />
             <Legende texte={s.legende} debut={Math.round(n * 0.55)} />
-            {s.film && <Telephone s={s} />}
+            {s.film && <Telephone s={s} ecran={ecran} />}
             <Ingride pose={s.pose} />
           </>}
           {s.cadenas && <Cadenas />}
