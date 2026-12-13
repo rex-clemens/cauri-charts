@@ -163,7 +163,44 @@ def for_page(kind: str, key: str) -> bytes:
             name, _, rest = item["title"].partition(" : ")
             img = card(name, [rest or item["summary"][:90]], _slide_url(slides[0]) if slides else None, "LE MAGAZINE", portrait=True)
             return jpeg(img)
+    if kind == "actu":
+        # 13/12/2026 : l'image d'un article (souvent 1920 px, 600 Ko) en 1200 × 675 légère, pour que WhatsApp et
+        # Facebook affichent l'aperçu ; image effacée par le ménage des 15 jours : aperçu par défaut
+        item = db.one("SELECT * FROM news WHERE slug = ? AND status = 'published'", [key])
+        img = _image_actu(item) if item else None
+        if img is not None:
+            img = img.convert("RGB")
+            w, h = img.size
+            cible = 1200 / 675
+            if w / h > cible:
+                nw = int(h * cible); img = img.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
+            else:
+                nh = int(w / cible); img = img.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
+            out = io.BytesIO()
+            img.resize((1200, 675), Image.LANCZOS).save(out, "JPEG", quality=80, optimize=True, progressive=True)
+            return out.getvalue()
     return jpeg(default())
+
+
+def _image_actu(item: dict):
+    """L'image d'un article (disque du serveur, base d'attente ou adresse complète) en PIL.Image ; None si absente."""
+    from core import storage
+    from core.helpers import news_visuel
+    v = news_visuel(item) or ""
+    try:
+        if v.startswith("/media/"):
+            f = storage.MEDIA / v[len("/media/"):]
+            if f.is_file():
+                return Image.open(io.BytesIO(f.read_bytes()))
+            r = storage.attente_lit(v.lstrip("/"))
+            return Image.open(io.BytesIO(r[0])) if r else None
+        if v.startswith("http"):
+            import requests
+            r = requests.get(v, timeout=15, headers={"User-Agent": "CauriCharts/1.0 (+https://cauricharts.com)"})
+            return Image.open(io.BytesIO(r.content)) if r.ok else None
+    except Exception:  # noqa: BLE001 — image illisible : aperçu par défaut
+        return None
+    return None
 
 
 def _slide_url(page_url: str) -> str:

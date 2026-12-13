@@ -66,6 +66,12 @@ def site_ld() -> dict:
                        "https://www.facebook.com/profile.php?id=61594631234765"]}
 
 
+def _date_iso(d) -> str:
+    """Date ISO 8601 avec fuseau (Google News) ; les dates de la base sont en UTC."""
+    t = str(d).replace(" ", "T")
+    return t if re.search(r"(Z|[+-]\d{2}:?\d{2})$", t) else t + "+00:00"
+
+
 def og_image(kind: str, key: str = "site") -> str:
     """Adresse de l'aperçu de lien généré pour la page (1200 × 630)."""
     return url(f"apercu/{kind}/{key}.jpg")
@@ -119,6 +125,9 @@ def _connecte(request) -> bool:
 
 def render(request, template: str, data: dict | None = None, status: int = 200, layout: str = "layout") -> HttpResponse:
     data = dict(data or {})
+    m = data.get("meta")
+    if isinstance(m, dict) and str(m.get("image") or "").startswith("/"):   # les robots d'aperçu veulent une adresse complète
+        data["meta"] = {**m, "image": url(m["image"].lstrip("/"))}
     if template in WITH_ASIDE and "aside" not in data:
         code = (data.get("artist") or {}).get("country_code") or (data.get("track") or {}).get("country_code") or conf.get("app.pilot_country")
         c = repos.country(code) or (repos.countries() or [None])[0]
@@ -769,7 +778,7 @@ def histoire(request):
         "meta": {"title": "L'Afrique et son histoire · la série vidéo · " + brand(),
                  "description": "Cauri raconte : les légendes de la musique africaine, racontées avec les archives, les témoins "
                                 "et les faits vérifiés. Épisode 1 : DJ Arafat, le rêve du stade.",
-                 "image": eps[0]["image"],
+                 "image": eps[0]["image"].replace(".webp", ".jpg"),   # JPEG : WhatsApp lit mal le WebP
                  "jsonld": [{"@type": "VideoObject", "name": f"{e['artiste']} : {e['titre']}", "description": e["resume"],
                              "thumbnailUrl": url(e["image"].split("?")[0].lstrip("/")), "uploadDate": e["sortie_iso"],
                              "embedUrl": f"https://www.youtube.com/embed/{e['youtube']}", "url": e["lien"]} for e in eps]},
@@ -887,16 +896,19 @@ def news_item(request, slug: str):
     v = news_visuel(item)
     image = (v if v.startswith("http") else url(v.lstrip("/"))) if v else None
     slides = edition_slides(item)
+    grande = image   # Google Discover : l'image d'origine, 1200 px de large au moins
     if slides:
         image = og_image("edition", item["slug"])  # aperçu léger 1200 × 630 avec la une du numéro
+    elif image:
+        image = og_image("actu", item["slug"])  # aperçu léger 1200 × 675 (WhatsApp, Facebook)
     return render(request, "news-item", {"item": item, "slides": slides, "robots": "noindex, follow" if repos.actu_perimee(item) else None, "meta": {
         "title": item["title"] + " · " + brand(), "description": item["summary"], "type": "article", "image": image,
         "jsonld": [{"@type": "NewsArticle", "headline": item["title"][:110], "description": item["summary"],
-                    "datePublished": str(item["published_at"]).replace(" ", "T"),
-                    "dateModified": str(item.get("updated_at") or item["published_at"]).replace(" ", "T"),
+                    "datePublished": _date_iso(item["published_at"]),
+                    "dateModified": _date_iso(item.get("updated_at") or item["published_at"]),
                     "url": url("actualites/" + item["slug"]), "mainEntityOfPage": url("actualites/" + item["slug"]),
                     "author": {"@type": "Organization", "name": brand(), "url": url("/")},
-                    **({"image": [image]} if image else {}),
+                    **({"image": [x for x in (grande, image) if x]} if image else {}),
                     "publisher": {"@type": "Organization", "name": brand(), "logo": {"@type": "ImageObject", "url": url("assets/img/brand/logo-share.png")}}}]}})
 
 

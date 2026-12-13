@@ -191,7 +191,7 @@ urlpatterns = [
     re_path(r"^show/clip/(?P<vid>[A-Za-z0-9_-]{6,20})\.mp4$", views_show.show_clip),
     re_path(r"^langue/(?P<loc>[a-z]{2})$", views.set_locale_view),
     re_path(r"^partage/(?P<run_id>\d+)-(?P<fmt>square|story)$", views.share_image),
-    re_path(r"^apercu/(?P<kind>classement|titre|artiste|edition|defaut)/(?P<key>[a-z0-9-]+)\.jpg$", views.apercu),
+    re_path(r"^apercu/(?P<kind>classement|titre|artiste|edition|actu|defaut)/(?P<key>[a-z0-9-]+)\.jpg$", views.apercu),
     path("robots.txt", views.robots),
     # Vérification du site par TikTok for Developers (URL prefix https://www.cauricharts.com/), 25/10/2026
     path("tiktokrGLodkebA5OdnAFwgh1Sz1A5xUkpncMr.txt", lambda r: HttpResponse(

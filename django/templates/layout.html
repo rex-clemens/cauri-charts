@@ -15,7 +15,7 @@
     <link rel="alternate" hreflang="en" href="{{ config('app.url') }}/en{{ '' if current == '/' else current }}">
     <link rel="alternate" hreflang="x-default" href="{{ config('app.url') }}{{ current }}">
     <script src="{{ asset('js/langue.js') }}"></script>
-    {% if robots %}<meta name="robots" content="{{ robots }}">{% endif %}
+    <meta name="robots" content="{{ robots if robots else 'max-image-preview:large, max-snippet:-1, max-video-preview:-1' }}">
     <meta property="og:site_name" content="{{ brand() }}">
     <meta property="og:title" content="{{ meta.title|tr }}">
     <meta property="og:description" content="{{ meta.description }}">
@@ -24,7 +24,7 @@
     {% if meta.image %}
     <meta property="og:image" content="{{ meta.image }}">
     {% if '/apercu/' in meta.image %}<meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    <meta property="og:image:height" content="{{ 675 if '/apercu/actu/' in meta.image else 630 }}">
     <meta property="og:image:type" content="image/jpeg">{% endif %}
     <meta property="og:image:alt" content="{{ meta.title }}">
     <meta name="twitter:image" content="{{ meta.image }}">
