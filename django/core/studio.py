@@ -1469,7 +1469,9 @@ def sequences(request, chemin):
         for _ in range(3):
             ids.append(SQ.genere(sorte, None, vus | set(ids)))
         return _json({"variantes": ids})
-    return _json({"debuts": SQ.DEBUTS, "fins": SQ.FINS})
+    # refonte des cartes (14/12/2026) : 4 débuts et 3 fins proposés, avec aperçu animé de leurs vrais textes
+    return _json({"debuts": {k: SQ.DEBUTS[k] for k in SQ.PROPOSES_DEBUT}, "fins": {k: SQ.FINS[k] for k in SQ.PROPOSES_FIN},
+                  "anime": True})
 
 
 def sequences_apercu(request, chemin):
@@ -1511,6 +1513,10 @@ def sequences_apercu(request, chemin):
         from core.services.social import studio_couvertures as SC
         im = SC.rendu(ident, "story", photo=fond, cover=ctx["cover"], titre=ctx["titre"], artistes=ctx["artiste"],
                       pays=ctx["pays"], etiquette=ctx["etiquette"]).resize((540, 960))
+    elif request.GET.get("anime"):   # aperçu qui se joue, avec les textes du projet (14/12/2026)
+        rep = HttpResponse(SQ.anime(sorte, ident, (360, 640), ctx, fond), content_type="image/webp")
+        rep["Cache-Control"] = "private, max-age=600"
+        return rep
     else:
         im = SQ.image_cle(sorte, ident, (540, 960), ctx, fond)
     out = io.BytesIO(); im.save(out, format="JPEG", quality=84)

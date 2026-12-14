@@ -1670,7 +1670,7 @@ let minuteurApercus = null;
 function suitTextes(job) {
   ['#cv-accroche', '#cv-etiquette', '#cv-artiste'].forEach(sel => { const el = $(sel); if (el) el.addEventListener('input', () => {
     clearTimeout(minuteurApercus);
-    minuteurApercus = setTimeout(() => document.querySelectorAll('img[data-sorte]').forEach(i => { i.src = urlApercu(i.dataset.sorte, i.dataset.ident, job); }), 700);
+    minuteurApercus = setTimeout(() => document.querySelectorAll('img[data-sorte]').forEach(i => { i.src = urlApercu(i.dataset.sorte, i.dataset.ident, job) + (i.dataset.anime ? '&anime=1' : ''); }), 700);
   }); });
 }
 
@@ -1683,7 +1683,9 @@ async function choixSequences(job, hab) {
     const tuile = (ident, nom, media) => `<button class="seq${hab[sorte] === ident ? ' on' : ''}" data-id="${esc(ident)}">${media}<small>${esc(nom)}</small></button>`;
     const video = n => `<video src="/assets/studio/sequences/${sorte}-${n}.mp4" muted loop playsinline autoplay preload="metadata"></video>`;
     const image = ident => `<img loading="lazy" alt="" data-sorte="${sorte}" data-ident="${esc(ident)}" src="${urlApercu(sorte, ident, job)}">`;
-    let html = Object.entries(liste).map(([n, nom]) => tuile(n, nom, video(n))).join('') + tuile(rien, sorte === 'debut' ? 'Aucun' : 'Aucune', '<span class="vide">Sans</span>');
+    // 14/12/2026 : aperçus animés avec les vrais textes du projet (plus des exemples génériques)
+    const anime = ident => `<img loading="lazy" alt="" data-sorte="${sorte}" data-ident="${esc(ident)}" data-anime="1" src="${urlApercu(sorte, ident, job)}&anime=1">`;
+    let html = Object.entries(liste).map(([n, nom]) => tuile(n, nom, SEQS.anime ? anime(n) : video(n))).join('') + tuile(rien, sorte === 'debut' ? 'Aucun' : 'Aucune', '<span class="vide">Sans</span>');
     if (hab[sorte] && hab[sorte].includes('~')) html = tuile(hab[sorte], 'Variante choisie', image(hab[sorte])) + html;
     boite.innerHTML = html;
     boite.onclick = e => { const b = e.target.closest('.seq'); if (!b) return; vibre(); hab[sorte] = b.dataset.id; boite.querySelectorAll('.seq').forEach(x => x.classList.toggle('on', x === b)); };

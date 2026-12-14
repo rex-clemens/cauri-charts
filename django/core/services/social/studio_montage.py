@@ -760,7 +760,13 @@ def apercu(fond: Image.Image, fmt: str, etiquette: str, accroche: str, artiste: 
     """L'image clé avec l'habillage complet (titre compris), telle qu'elle apparaîtra au début de la vidéo."""
     fixe, _zone, titre = calque(fmt, etiquette, accroche, artiste, credit, fond.size)
     im = fond.convert("RGBA")
-    im.alpha_composite(fixe); im.alpha_composite(titre)
+    im.alpha_composite(fixe)
+    try:   # 14/12/2026 : le début par défaut est le « Titre choc », plus la pastille
+        from core.services.social import studio_sequences as SQ
+        _d, image = SQ.debut(SQ.DEBUT_DEFAUT, fond.size, {"etiquette": etiquette, "accroche": accroche, "artiste": artiste})
+        im.alpha_composite(image(min(_d - .6, 1.8)))
+    except Exception:  # noqa: BLE001
+        im.alpha_composite(titre)
     return im.convert("RGB")
 
 
@@ -974,7 +980,9 @@ def monte(source: str, sortie: str, fmt: str, debut: float, fin: float, calque_p
     from core.services.social import studio_sequences as SQ
     from core.services.social.pourtoi import RES
     hab = habillage or {}
-    choix_debut, choix_fin = hab.get("debut") or "pastille", hab.get("fin") or "carte-verre"
+    from core.services.social import studio_sequences as _SQ
+    # 14/12/2026 : début par défaut = « Titre choc » (bandeaux jaunes qui claquent), plus la pastille
+    choix_debut, choix_fin = hab.get("debut") or _SQ.DEBUT_DEFAUT, hab.get("fin") or "carte-verre"
     if choix_fin == "aucune":
         avec_fin = False
     W, H = taille or FORMATS[fmt]
@@ -1092,6 +1100,29 @@ def monte(source: str, sortie: str, fmt: str, debut: float, fin: float, calque_p
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
     if r.returncode != 0:
         raise RuntimeError("montage : " + (r.stderr or "")[-300:])
+    # frappes sonores des cartes (14/12/2026) : un boum sur chaque ligne du titre choc, des impacts sur la carte de fin
+    coups = []
+    if titre and choix_debut.split("~")[0] == "titre-choc":
+        coups += [(t, 0.5) for t in _SQ.frappes_choc({**(hab.get("ctx") or {}), **titre})]
+    if avec_fin:
+        coups += [(t_fin + t, 0.55) for t in _SQ.frappes_fin(choix_fin)]
+    if coups:
+        try:
+            _ajoute_coups(sortie, coups)
+        except Exception as exc:  # noqa: BLE001 — la vidéo reste bonne sans ses boums
+            log_write("studio", "warning", f"frappes des cartes non posées : {str(exc)[:200]}")
+
+
+def _ajoute_coups(video: str, coups: list) -> None:
+    """Mixe un boum grave à chaque instant de `coups` [(instant, volume)] ; l'image est copiée telle quelle."""
+    fa = [f"{BOUM},volume={v},adelay={int(t * 1000)}:all=1[s{j}]" for j, (t, v) in enumerate(coups)]
+    fa.append("[0:a]" + "".join(f"[s{j}]" for j in range(len(coups)))
+              + f"amix=inputs={len(coups) + 1}:normalize=0:duration=first,alimiter=limit=0.89[a]")
+    tmp = video[:-4] + "-coups.mp4"
+    from core.services.social.encodage import AUDIO_HQ
+    subprocess.run([ffmpeg(), "-y", "-v", "error", "-i", video, "-filter_complex", ";".join(fa), "-map", "0:v", "-map", "[a]",
+                    "-c:v", "copy", *AUDIO_HQ, "-movflags", "+faststart", tmp], check=True, capture_output=True, timeout=600)
+    os.replace(tmp, video)
 
 
 # ---------------------------------------------------------------- ensemble

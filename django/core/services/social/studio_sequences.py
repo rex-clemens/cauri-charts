@@ -19,16 +19,20 @@ from core.services.social import top_titres as T
 from core.services.social.studio_habillage import DEVISE, FPS, _alpha, _encode, _ombre, _rebond, _sortie
 
 DEBUTS = {
-    "pastille": "Pastille (actuel)", "rideau": "Rideau aux couleurs", "pochette": "Pochette qui s'ouvre",
+    "titre-choc": "Titre choc", "pastille": "Pastille", "rideau": "Rideau aux couleurs", "pochette": "Pochette qui s'ouvre",
     "machine": "Machine à écrire", "gros-mots": "Mots géants", "bande-annonce": "Bande-annonce",
     "flash-info": "Flash info", "verre": "Carte de verre", "glitch": "Glitch", "polaroid": "Polaroïd",
 }
 FINS = {
-    "carte-verre": "Carte de verre (actuel)", "logo": "Logo seul", "devise": "Devise mot à mot",
+    "carte-verre": "Carte de verre", "lien-bio": "Lien en bio", "logo": "Logo seul", "devise": "Devise mot à mot",
     "rideau-pays": "Rideau aux couleurs", "abonne": "Abonne-toi", "recap": "Tu viens d'écouter",
     "iris": "Iris", "generique": "Générique", "bandeau": "Bandeau défilant", "vague": "Vague",
 }
 HISTORIQUES = {"pastille", "carte-verre"}
+# proposés dans le Studio (refonte du 14/12/2026) ; les autres restent lisibles pour les anciens projets
+PROPOSES_DEBUT = ["titre-choc", "flash-info", "verre", "pochette"]
+PROPOSES_FIN = ["abonne", "lien-bio", "carte-verre"]
+DEBUT_DEFAUT = "titre-choc"
 POLICES_TITRE = [("Anton-Regular.ttf", None), ("Unbounded.ttf", "Black"), ("BebasNeue-Regular.ttf", None),
                  ("ArchivoBlack-Regular.ttf", None), ("DelaGothicOne-Regular.ttf", None), ("Syne.ttf", "ExtraBold"),
                  ("BricolageGrotesque.ttf", "ExtraBold"), ("Montserrat.ttf", "Black"), ("Outfit.ttf", "Black"),
@@ -58,7 +62,7 @@ def depuis_id(ident: str, pays=None) -> tuple[str, dict]:
 def genere(sorte: str = "debut", graine=None, exclus=()) -> str:
     """Une variante neuve : « modele~graine » (modèle et style tirés au sort, rejouables à l'identique)."""
     r = random.Random(graine)
-    noms = [n for n in (DEBUTS if sorte == "debut" else FINS) if n not in HISTORIQUES]
+    noms = [n for n in (PROPOSES_DEBUT if sorte == "debut" else PROPOSES_FIN) if n not in HISTORIQUES]
     for _ in range(50):
         ident = f"{r.choice(noms)}~{r.randint(1000, 99999)}"
         if ident not in exclus:
@@ -842,10 +846,146 @@ def f_vague(W, H, ctx, st):
     return image
 
 
+
+# ================================================================ refonte des cartes (14/12/2026, le fondateur : « il faut que ça
+# pèse ») : 4 débuts et 3 fins proposés ; « Titre choc » = le style des bandes-annonces (bandeaux jaunes qui claquent)
+JAUNE_CHOC, NOIR_CHOC = (255, 205, 40), (0, 0, 0)
+ECART_CHOC = 0.28        # entre deux lignes du titre choc
+
+
+def _lignes_choc(txt: str, maxi: int = 12, max_lignes: int = 5) -> list[str]:
+    mots, lignes, cur = [], [], ""
+    for m in txt.upper().split():   # une lettre seule reste avec le mot d'avant (« DIDI B »)
+        if mots and len(m) == 1 and m.isalpha() and m not in ("À", "A", "Y"):
+            mots[-1] += " " + m
+        else:
+            mots.append(m)
+    for m in mots:
+        if cur and len(cur) + 1 + len(m) > maxi:
+            lignes.append(cur); cur = m
+        else:
+            cur = (cur + " " + m).strip()
+    lignes.append(cur)
+    if len(lignes) > max_lignes and maxi < 18:
+        return _lignes_choc(txt, maxi + 3, max_lignes)
+    return lignes[:max_lignes]
+
+
+def _bandeau_choc(txt: str, f, u: float) -> Image.Image:
+    d0 = ImageDraw.Draw(Image.new("RGBA", (4, 4)))
+    x0, y0, x1, y1 = d0.textbbox((0, 0), txt, font=f)
+    px, py = int(26 * u), int(14 * u)
+    im = Image.new("RGBA", (x1 - x0 + 2 * px, y1 - y0 + 2 * py), JAUNE_CHOC + (255,))
+    ImageDraw.Draw(im).text((px - x0, py - y0), txt, font=f, fill=NOIR_CHOC + (255,))
+    return im
+
+
+def frappes_choc(ctx: dict) -> list[float]:
+    """Instants des frappes du titre choc (pour les boums du montage)."""
+    return [0.15 + k * ECART_CHOC for k in range(len(_lignes_choc(_txt_principal(ctx))))]
+
+
+def d_titre_choc(W, H, ctx, st):
+    u = W / 1080
+    lignes = _lignes_choc(_txt_principal(ctx))
+    taille = int((190 if len(lignes) <= 3 else 165 if len(lignes) == 4 else 145) * u)
+    f = C.police("Anton-Regular.ttf", taille)
+    bandes = [_bandeau_choc(l, f, u) for l in lignes]
+    for k, b in enumerate(bandes):   # jamais plus large que l'écran
+        if b.width > W - 60 * u:
+            bandes[k] = b.resize((int(W - 60 * u), int(b.height * (W - 60 * u) / b.width)), Image.LANCZOS)
+    gap = int(14 * u)
+    haut = sum(b.height for b in bandes) + gap * (len(bandes) - 1)
+    y0 = max(int(150 * u), int(H * .42 - haut / 2))
+    fe = C.police("Anton-Regular.ttf", int(46 * u))
+    x0, y0_, x1, y1 = ImageDraw.Draw(Image.new("RGBA", (4, 4))).textbbox((0, 0), _eti(ctx), font=fe, stroke_width=int(5 * u))
+    eti = Image.new("RGBA", (x1 - x0, y1 - y0_), (0, 0, 0, 0))   # étiquette blanche cerclée de noir : lisible sur tout fond
+    ImageDraw.Draw(eti).text((-x0, -y0_), _eti(ctx), font=fe, fill=BLANC + (255,), stroke_width=int(5 * u), stroke_fill=NOIR_CHOC + (255,))
+    dernier = 0.15 + (len(bandes) - 1) * ECART_CHOC
+    duree = dernier + 1.7
+
+    def image(t):
+        c = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        ko = _sortie((t - (duree - .35)) / .35)            # sortie : le bloc glisse à gauche
+        dx = -W * 1.1 * ko
+        _centre(c, eti, W / 2 + dx, y0 - eti.height / 2 - 26 * u, a=min(1, max(0, t) * 4) * (1 - ko))
+        y = y0
+        for k, b in enumerate(bandes):
+            tk = 0.15 + k * ECART_CHOC
+            if t >= tk:
+                e = _rebond((t - tk) / .3)
+                s = 1.9 + (1 - 1.9) * e
+                rot = (7 if k % 2 else -7) * (1 - e)
+                _centre(c, b, W / 2 + dx, y + b.height / 2, s=max(.05, s), a=min(1, (t - tk) / .06), rot=rot)
+            y += b.height + gap
+        return c
+    return duree, image
+
+
+def f_lien_bio(W, H, ctx, st):
+    u = W / 1080
+    petit = _texte("LE CLASSEMENT COMPLET", C.police("Anton-Regular.ttf", int(58 * u)), C.NUIT + (255,))
+    gros = _bandeau_choc("LIEN EN BIO", C.police("Anton-Regular.ttf", int(170 * u)), u)
+    site = _pastille("cauricharts.com", C.police("Montserrat.ttf", int(42 * u), "ExtraBold"), st["at"] + (255,), u=u, padx=48, pady=20)
+    fl = Image.new("RGBA", (int(160 * u), int(190 * u)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(fl); w_, h_ = fl.size
+    d.polygon([(w_ / 2, 0), (w_, h_ * .48), (w_ * .66, h_ * .48), (w_ * .66, h_), (w_ * .34, h_), (w_ * .34, h_ * .48), (0, h_ * .48)],
+              fill=C.NUIT + (255,))
+    logo = _icone(int(90 * u))
+
+    def image(t):
+        c = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        _colle(c, _voile(W, H, _papier(st), .93), 0, 0, _sortie(t / .35))
+        kf = _rebond((t - .15) / .45)
+        saut = -18 * u * abs(math.sin(max(0, t - .6) * 6)) if t > .6 else 0
+        _centre(c, fl, W / 2, H * .22 + saut, s=max(.05, kf), a=min(1, max(0, t - .15) * 5))
+        _centre(c, petit, W / 2, H * .37, a=_sortie((t - .3) / .35))
+        kg = _rebond((t - .45) / .35)
+        _centre(c, gros, W / 2, H * .47, s=max(.05, 1.8 + (1 - 1.8) * kg), a=min(1, max(0, t - .45) * 8), rot=-6 * (1 - kg))
+        kb = _rebond((t - .9) / .45)
+        pouls = 1 + .04 * math.sin(max(0, t - 1.4) * 9) if t > 1.4 else 1
+        _centre(c, site, W / 2, H * .62, s=max(.05, kb) * pouls, a=min(1, max(0, t - .9) * 5))
+        _centre(c, logo, W / 2, H * .8, a=_sortie((t - 1.2) / .4))
+        return c
+    return image
+
+
+def f_abonne_choc(W, H, ctx, st):
+    """« Abonne-toi » refait en plus fort (14/12/2026) : bandeau jaune qui claque, bouton qui bat."""
+    u = W / 1080
+    gros = _bandeau_choc("ABONNE-TOI", C.police("Anton-Regular.ttf", int(180 * u)), u)
+    sous = _bloc(_lignes("Le classement officiel de la musique ouest-africaine, chaque vendredi",
+                         C.police("DMSans.ttf", int(36 * u), "Medium"), W - 220 * u),
+                 C.police("DMSans.ttf", int(36 * u), "Medium"), _encre(st) + (215,), 1.3)
+    ic = _lucide_user_plus(int(210 * u), st["at"] + (255,), 2.4 * u * 210 / 24 / 3)
+    bouton = _pastille("@cauricharts", C.police("Montserrat.ttf", int(46 * u), "ExtraBold"), st["at"] + (255,), u=u, padx=52, pady=22)
+    logo = _icone(int(90 * u))
+
+    def image(t):
+        c = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        _colle(c, _voile(W, H, _papier(st), .93), 0, 0, _sortie(t / .35))
+        ki = _rebond((t - .15) / .45)
+        _centre(c, ic, W / 2, H * .25, s=max(.05, ki), a=min(1, max(0, t - .15) * 5))
+        kg = _rebond((t - .4) / .35)
+        _centre(c, gros, W / 2, H * .41, s=max(.05, 1.9 + (1 - 1.9) * kg), a=min(1, max(0, t - .4) * 8), rot=7 * (1 - kg))
+        _centre(c, sous, W / 2, H * .41 + gros.height / 2 + sous.height / 2 + 46 * u, a=_sortie((t - .75) / .4))
+        kb = _rebond((t - 1.0) / .45)
+        pouls = 1 + .05 * math.sin(max(0, t - 1.5) * 9) if t > 1.5 else 1
+        _centre(c, bouton, W / 2, H * .66, s=max(.05, kb) * pouls, a=min(1, max(0, t - 1.0) * 5))
+        _centre(c, logo, W / 2, H * .82, a=_sortie((t - 1.3) / .4))
+        return c
+    return image
+
+
+def frappes_fin(ident: str) -> list[float]:
+    """Instants (depuis le début de la carte de fin) des impacts sonores ; [] pour les fins sans son."""
+    return {"abonne": [0.4, 1.0], "lien-bio": [0.45, 0.9]}.get((ident or "").split("~")[0], [])
+
+
 _D = {"pastille": d_pastille, "rideau": d_rideau, "pochette": d_pochette, "machine": d_machine, "gros-mots": d_gros_mots,
       "bande-annonce": d_bande_annonce, "flash-info": d_flash_info, "verre": d_verre, "glitch": d_glitch,
-      "polaroid": d_polaroid}
-_F = {"carte-verre": f_carte_verre, "logo": f_logo, "devise": f_devise, "rideau-pays": f_rideau_pays, "abonne": f_abonne,
+      "polaroid": d_polaroid, "titre-choc": d_titre_choc}
+_F = {"carte-verre": f_carte_verre, "logo": f_logo, "devise": f_devise, "rideau-pays": f_rideau_pays, "abonne": f_abonne_choc, "abonne-ancien": f_abonne, "lien-bio": f_lien_bio,
       "recap": f_recap, "iris": f_iris, "generique": f_generique, "bandeau": f_bandeau, "vague": f_vague}
 
 
@@ -855,7 +995,9 @@ def debut(ident: str, taille, ctx: dict, pays=None):
     """(durée, fonction t -> image) du début « modele » ou « modele~graine »."""
     nom, st = depuis_id(ident, pays or ctx.get("pays"))
     W, H = taille
-    return _D.get(nom, d_pastille)(W, H, ctx, st)
+    if nom in ("pochette", "polaroid") and not _visuel(ctx):   # sans pochette : carré orange vide (14/12/2026)
+        nom = DEBUT_DEFAUT
+    return _D.get(nom, d_titre_choc)(W, H, ctx, st)
 
 
 def fin(ident: str, taille, ctx: dict, pays=None):
@@ -879,3 +1021,17 @@ def image_cle(sorte: str, ident: str, taille, ctx: dict, fond: Image.Image | Non
     base = (fond.convert("RGBA").resize(taille) if fond else Image.new("RGBA", taille, (40, 40, 60, 255)))
     base.alpha_composite(image(t))
     return base.convert("RGB")
+
+
+def anime(sorte: str, ident: str, taille, ctx: dict, fond: Image.Image | None = None, fps: int = 10) -> bytes:
+    """Aperçu animé (WebP) d'un début ou d'une fin avec les vrais textes, posé sur une image du projet (14/12/2026 :
+    à la validation, le fondateur voyait une image fixe ou un exemple générique)."""
+    import io
+    duree, image = (debut if sorte == "debut" else fin)(ident, taille, ctx)
+    base = (fond.convert("RGBA").resize(taille) if fond else Image.new("RGBA", taille, (40, 40, 60, 255)))
+    images = []
+    for i in range(int(min(duree, 4.0) * fps) + 1):
+        im = base.copy(); im.alpha_composite(image(i / fps)); images.append(im.convert("RGB"))
+    out = io.BytesIO()
+    images[0].save(out, format="WEBP", save_all=True, append_images=images[1:], duration=int(1000 / fps), loop=0, quality=70)
+    return out.getvalue()
