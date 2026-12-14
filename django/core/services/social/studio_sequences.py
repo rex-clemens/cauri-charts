@@ -33,6 +33,7 @@ HISTORIQUES = {"pastille", "carte-verre"}
 PROPOSES_DEBUT = ["titre-choc", "flash-info", "verre", "pochette"]
 PROPOSES_FIN = ["abonne", "lien-bio", "carte-verre"]
 DEBUT_DEFAUT = "titre-choc"
+FIN_DEFAUT = "abonne"          # 14/12/2026 : le fondateur veut « Abonne-toi » par défaut
 POLICES_TITRE = [("Anton-Regular.ttf", None), ("Unbounded.ttf", "Black"), ("BebasNeue-Regular.ttf", None),
                  ("ArchivoBlack-Regular.ttf", None), ("DelaGothicOne-Regular.ttf", None), ("Syne.ttf", "ExtraBold"),
                  ("BricolageGrotesque.ttf", "ExtraBold"), ("Montserrat.ttf", "Black"), ("Outfit.ttf", "Black"),

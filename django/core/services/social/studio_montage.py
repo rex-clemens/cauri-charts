@@ -982,7 +982,7 @@ def monte(source: str, sortie: str, fmt: str, debut: float, fin: float, calque_p
     hab = habillage or {}
     from core.services.social import studio_sequences as _SQ
     # 14/12/2026 : début par défaut = « Titre choc » (bandeaux jaunes qui claquent), plus la pastille
-    choix_debut, choix_fin = hab.get("debut") or _SQ.DEBUT_DEFAUT, hab.get("fin") or "carte-verre"
+    choix_debut, choix_fin = hab.get("debut") or _SQ.DEBUT_DEFAUT, hab.get("fin") or _SQ.FIN_DEFAUT
     if choix_fin == "aucune":
         avec_fin = False
     W, H = taille or FORMATS[fmt]
