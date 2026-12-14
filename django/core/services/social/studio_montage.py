@@ -258,7 +258,7 @@ def titres_passages(source: str, parts: list[tuple[float, float]], infos: dict, 
     dans le passage, ou None). ([], []) si l'IA manque."""
     cle = env.get("GEMINI_API_KEY", "")
     if not cle or not parts:
-        return [], []
+        return [], [], ""
     contenu = [{"text": (
         "Tu montes la bande-annonce Cauri Charts (média de la musique ouest-africaine) d'une vidéo YouTube.\n"
         f"Titre de la vidéo : {infos.get('title') or ''}\nChaîne : {infos.get('channel') or infos.get('uploader') or ''}\n"
@@ -270,7 +270,9 @@ def titres_passages(source: str, parts: list[tuple[float, float]], infos: dict, 
         "Deux titres ne se ressemblent jamais.\n"
         "- « phrase » : la phrase la plus forte DITE dans le passage, recopiée MOT POUR MOT depuis les paroles (même "
         "langue, mêmes mots, 2 à 7 mots consécutifs), ou \"\" si rien de fort ou pas de parole.\n"
-        f'Réponds en JSON : {{"passages": [{{"titre": "...", "phrase": "..."}}, ...]}} avec exactement {len(parts)} entrées.')}]
+        "Écris aussi « titre_general » : le titre d'ouverture, 2 à 5 mots en français, MAJUSCULES, puissant, qui résume "
+        "toute la vidéo, sans rien inventer.\n"
+        f'Réponds en JSON : {{"titre_general": "...", "passages": [{{"titre": "...", "phrase": "..."}}, ...]}} avec exactement {len(parts)} entrées.')}]
     mots = []
     for i, (d, s) in enumerate(parts):
         img = os.path.join(dossier, f"passage{i}.jpg")
@@ -290,7 +292,8 @@ def titres_passages(source: str, parts: list[tuple[float, float]], infos: dict, 
             if r.status_code != 200:
                 continue
             t = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
-            ps = json.loads(t[t.find("{"): t.rfind("}") + 1]).get("passages", [])
+            rep = json.loads(t[t.find("{"): t.rfind("}") + 1])
+            ps, general = rep.get("passages", []), str(rep.get("titre_general") or "").strip().upper()[:50]
             if len(ps) != len(parts):
                 continue
             titres = [str(x.get("titre") or "").strip().upper()[:40] for x in ps]
@@ -300,10 +303,10 @@ def titres_passages(source: str, parts: list[tuple[float, float]], infos: dict, 
                 t0 = _instant_phrase(ph, horo) if ph else None
                 phrases.append((ph, t0) if t0 is not None else None)   # jamais une phrase qu'on n'entend pas
             if all(titres):
-                return titres, phrases
+                return titres, phrases, general
         except Exception as exc:  # noqa: BLE001
             log_write("studio", "warning", f"bande-annonce, titres ({modele}) : {str(exc)[:150]}")
-    return [], []
+    return [], [], ""
 
 
 def _police(taille: int):
@@ -341,7 +344,10 @@ def _pose(cadre: Image.Image, im: Image.Image, cx: int, cy: int, z: float, rot: 
     if alpha < 1:
         im.putalpha(im.getchannel("A").point(lambda v: int(v * alpha)))
     x, y = cx - im.width // 2, cy - im.height // 2
-    morceau = im.crop((max(0, -x), max(0, -y), min(im.width, cadre.width - x), min(im.height, cadre.height - y)))
+    boite = (max(0, -x), max(0, -y), min(im.width, cadre.width - x), min(im.height, cadre.height - y))
+    if boite[2] <= boite[0] or boite[3] <= boite[1]:   # entièrement hors du cadre
+        return
+    morceau = im.crop(boite)
     if morceau.width > 0 and morceau.height > 0:
         cadre.alpha_composite(morceau, (max(0, x), max(0, y)))
 
@@ -362,20 +368,21 @@ def _images_animees(W: int, H: int, duree: float, dessine, dossier: str, nom: st
     return os.path.join(rep, "%03d.png")
 
 
-def _anim_titre(W: int, H: int, titre: str, numero: str, dossier: str, k: int) -> tuple[str, float, list]:
+def _anim_titre(W: int, H: int, titre: str, numero: str, dossier: str, k, grand: bool = False) -> tuple[str, float, list]:
     """Titre de partie : « PARTIE n », puis chaque mot claque l'un après l'autre (grand zoom, tour, rebond), tenue, sortie.
     Renvoie (motif PNG, durée, instants des frappes)."""
     mots = titre.split()[:5]
-    blocs = [_bloc(m, int(W * 0.2), int(W * 0.9)) for m in mots]
-    num = _bloc(numero, int(W * 0.05), W, fond=None, encre=BLANC)
+    blocs = [_bloc(m, int(W * (0.23 if grand else 0.2)), int(W * 0.9)) for m in mots]
+    num = _bloc(numero, int(W * (0.06 if grand else 0.05)), W, fond=None, encre=BLANC) if numero else None
     hauteur = sum(b.height for b in blocs) + (len(blocs) - 1) * int(W * 0.02)
-    y0 = int(H * 0.42) - hauteur // 2
+    y0 = max(int(H * (0.38 if grand else 0.42)) - hauteur // 2, (num.height if num else 0) + int(H * 0.06))
     frappes = [0.12 + i * MOT_BA_S for i in range(len(blocs))]
-    duree = frappes[-1] + 1.25
+    duree = frappes[-1] + (1.9 if grand else 1.25)
 
     def dessine(cadre, t):
         sortie = max(0.0, (t - (duree - 0.22)) / 0.22)
-        _pose(cadre, num, W // 2, y0 - num.height, 1 - sortie, 0, min(1.0, t / 0.1))
+        if num:
+            _pose(cadre, num, W // 2, y0 - num.height, 1 - sortie, 0, min(1.0, t / 0.1))
         y = y0
         for i, b in enumerate(blocs):
             age = t - frappes[i]
@@ -398,7 +405,7 @@ def _anim_phrase(W: int, H: int, phrase: str, dossier: str, k: int) -> str:
 
     def dessine(cadre, t):
         sortie = max(0.0, (t - (PHRASE_BA_S - 0.2)) / 0.2)
-        y = int(H * 0.66)
+        y = int(H * 0.58)
         for i, b in enumerate(blocs):
             age = t - i * 0.1
             if age >= 0:
@@ -414,10 +421,10 @@ BOUM = "aevalsrc='0.9*sin(2*PI*(38+70*exp(-18*t))*t)*exp(-5*t)+0.25*(random(0)-0
 TIC = "aevalsrc='0.5*sin(2*PI*1750*t)*exp(-28*t)+0.35*sin(2*PI*2630*t)*exp(-36*t)':s=48000:d=0.25"
 
 
-def ajoute_titres(video: str, chapitres: list, phrases: list, dossier: str) -> None:
+def ajoute_titres(video: str, chapitres: list, phrases: list, dossier: str, ouverture: str = "", mention: str = "") -> None:
     """Pose les titres de partie et les phrases fortes (animés) sur la vidéo finale, avec leurs frappes sonores ;
     remplace `video`. chapitres = [(instant, titre)], phrases = [(instant, phrase)]."""
-    if not chapitres and not phrases:
+    if not chapitres and not phrases and not ouverture:
         return
     r = subprocess.run([ffmpeg(), "-i", video], capture_output=True, text=True)
     m = re.search(r", (\d{3,5})x(\d{3,5})", r.stderr)
@@ -427,8 +434,9 @@ def ajoute_titres(video: str, chapitres: list, phrases: list, dossier: str) -> N
     entrees, fv, v, coups = [ffmpeg(), "-y", "-v", "error", "-i", video], [], "0:v", []
     n = 1
     occupe = []
-    for k, (t, titre) in enumerate(chapitres):
-        motif, duree, frappes = _anim_titre(W, H, titre, f"PARTIE {k + 2}", dossier, k)
+    liste = ([(0.15, ouverture, mention, "ouv")] if ouverture else []) + [(t, x, f"PARTIE {k + 2}", k) for k, (t, x) in enumerate(chapitres)]
+    for t, titre, etiquette, k in liste:
+        motif, duree, frappes = _anim_titre(W, H, titre, etiquette, dossier, k, grand=k == "ouv")
         entrees += ["-framerate", "30", "-i", motif]
         fv.append(f"[{n}:v]format=rgba,setpts=PTS-STARTPTS+{t:.2f}/TB[g{n}]")
         fv.append(f"[{v}][g{n}]overlay=0:0:eof_action=pass[o{n}]")
@@ -519,7 +527,9 @@ def moments_doc(source: str, total: float, longueur: float, infos: dict, dossier
         "description de l'image), percutant comme une bande-annonce, sans rien inventer ;\n"
         "- « phrase » : la phrase forte dite à ce moment, recopiée MOT POUR MOT depuis la transcription (même langue, 2 à 7 "
         "mots consécutifs), ou \"\".\n"
-        f'Réponds en JSON : {{"moments": [{{"debut": 0, "titre": "...", "phrase": "..."}}, ...]}} avec {n} moments.\n\n'
+        "Écris aussi « titre_general » : le titre d'ouverture de la bande-annonce, 2 à 5 mots en français, MAJUSCULES, "
+        "puissant, qui résume tout le documentaire (son thème, sa promesse), sans rien inventer.\n"
+        f'Réponds en JSON : {{"titre_general": "...", "moments": [{{"debut": 0, "titre": "...", "phrase": "..."}}, ...]}} avec {n} moments.\n\n'
         "Transcription :\n" + "\n".join(lignes)[:60000])
     corps = {"contents": [{"parts": [{"text": consigne}]}],
              "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4, "maxOutputTokens": 4096}}
@@ -530,7 +540,9 @@ def moments_doc(source: str, total: float, longueur: float, infos: dict, dossier
             if r.status_code != 200:
                 continue
             t = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
-            ms = sorted(json.loads(t[t.find("{"): t.rfind("}") + 1]).get("moments", []), key=lambda x: float(x.get("debut") or 0))
+            rep = json.loads(t[t.find("{"): t.rfind("}") + 1])
+            general = str(rep.get("titre_general") or "").strip().upper()[:50]
+            ms = sorted(rep.get("moments", []), key=lambda x: float(x.get("debut") or 0))
             parts, titres, phrases, fin_prec = [], [], [], -1.0
             for x in ms:
                 d = float(x.get("debut") or 0) - 0.4
@@ -549,7 +561,7 @@ def moments_doc(source: str, total: float, longueur: float, infos: dict, dossier
                 if len(parts) < n:   # moments écartés : les autres s'allongent pour garder la durée demandée
                     s2 = round((total + (len(parts) - 1) * TRANSITION) / len(parts), 2)
                     parts = [(d, min(s2, round(longueur - d - 0.5, 2))) for d, _ in parts]
-                return parts, titres, phrases
+                return parts, titres, phrases, general
         except Exception as exc:  # noqa: BLE001
             log_write("studio", "warning", f"bande-annonce, moments ({modele}) : {str(exc)[:150]}")
     return None
@@ -561,10 +573,10 @@ def resume_video(source: str, total: float, longueur: float, dossier: str, infos
     et suivants — le 1er porte déjà l'accroche du Studio —, [(instant, phrase)])."""
     doc = moments_doc(source, total, longueur, infos, dossier) if infos is not None and longueur > 600 else None
     if doc:
-        parts, titres, phrases = doc
+        parts, titres, phrases, general = doc
     else:
         parts = moments_forts(source, total, longueur)
-        titres, phrases = titres_passages(source, parts, infos, dossier) if infos is not None else ([], [])
+        titres, phrases, general = titres_passages(source, parts, infos, dossier) if infos is not None else ([], [], "")
     args = [ffmpeg(), "-y", "-v", "error"]
     for d, s in parts:
         args += ["-ss", f"{d:.2f}", "-t", f"{s:.2f}", "-i", source]
@@ -588,7 +600,7 @@ def resume_video(source: str, total: float, longueur: float, dossier: str, infos
     sortie = os.path.join(dossier, "resume.mp4")
     subprocess.run(args + ["-filter_complex", ";".join(f), "-map", f"[{v}]", "-map", f"[{a}]", "-c:v", "libx264", "-crf", "18",
                            "-preset", "veryfast", "-c:a", "aac", "-b:a", "192k", sortie], check=True, capture_output=True, timeout=1500)
-    return (sortie, chapitres, fortes) if infos is not None else sortie
+    return (sortie, chapitres, fortes, (general, bool(doc))) if infos is not None else sortie
 
 
 def credit_auto(infos: dict) -> str:
@@ -1216,9 +1228,11 @@ def traite(job_id: int) -> dict:
                 if longueur and longueur > total * 1.5:
                     _maj(job_id, statut="telechargement")
                     try:
-                        source, chapitres, fortes = resume_video(source, total, longueur, tmp, infos)
+                        source, chapitres, fortes, (general, est_doc) = resume_video(source, total, longueur, tmp, infos)
                         debut, fin, longueur = 0.0, total, total
                         p["chapitres"], p["phrases_fortes"] = chapitres, fortes
+                        if general:   # gros titre d'ouverture (14/12/2026)
+                            p["titre_ba"], p["titre_ba_doc"] = general, est_doc
                     except Exception as exc:  # noqa: BLE001 — vidéo sans son, format exotique : extrait simple
                         log_write("studio", "warning", f"résumé impossible ({str(exc)[:200]}) : extrait simple")
             if longueur:
@@ -1277,11 +1291,12 @@ def traite(job_id: int) -> dict:
                 p.pop("couverture_ms", None)
             monte(source, video, fmt, debut, fin, png, zone, taille,
                   {"etiquette": etiquette, "accroche": accroche, "artiste": artiste, "credit": credit}, habillage=hab)
-            if p.get("chapitres") or p.get("phrases_fortes"):   # bande-annonce : titres et phrases fortes (14/12/2026)
+            if p.get("chapitres") or p.get("phrases_fortes") or p.get("titre_ba"):   # bande-annonce (14/12/2026)
                 try:
                     ajoute_titres(video, [(float(t), str(x)) for t, x in p.get("chapitres") or [] if float(t) < fin - debut - 2],
                                   [(float(t), str(x)) for t, x in p.get("phrases_fortes") or [] if 3.5 < float(t) < fin - debut - PHRASE_BA_S],
-                                  os.path.join(tmp, "titres"))
+                                  os.path.join(tmp, "titres"), p.get("titre_ba") or "",
+                                  "ON A REGARDÉ LE DOC" if p.get("titre_ba_doc") else "")
                 except Exception as exc:  # noqa: BLE001 — sans titres plutôt que pas de vidéo
                     log_write("studio", "warning", f"bande-annonce, titres non posés : {str(exc)[:200]}")
             if couv:   # la vignette (couverture Instagram / Facebook en direct, aperçu du Studio) = la couverture choisie
