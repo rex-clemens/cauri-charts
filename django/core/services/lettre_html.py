@@ -20,7 +20,9 @@ def _e(x) -> str:
 def base() -> str:
     """Adresse du site pour les images et les liens : TOUJOURS www (cauricharts.com redirige vers www, et plusieurs
     messageries n'affichent pas une image redirigée : logo et mascotte manquaient, 05/12/2026)."""
-    return conf.get("app.url").replace("://cauricharts.com", "://www.cauricharts.com")
+    u = conf.get("app.url").replace("://cauricharts.com", "://www.cauricharts.com")
+    # un e-mail est lu hors du serveur : jamais localhost (APP_URL absent, ex. tests GitHub cassés depuis le 11/12/2026)
+    return u if u.startswith("https://") else "https://www.cauricharts.com"
 
 
 def _bouton(lien: str, texte: str, fond: str = VIOLET, encre: str = "#ffffff") -> str:
