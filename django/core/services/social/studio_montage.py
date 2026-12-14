@@ -253,6 +253,19 @@ def _instant_phrase(phrase: str, mots: list) -> float | None:
     return None
 
 
+def _titre_court(t) -> str:
+    """Titre d'ouverture : 5 mots au plus, sans ponctuation seule ni petit mot en fin (« ASAKE : DU SACRIFICE À LA GLOIRE » sortait de
+    l'écran, deux-points sur sa ligne, 14/12/2026) ; après « : » si la fin tient seule."""
+    t = re.sub(r"\s+", " ", str(t or "").strip().upper())
+    if ":" in t and 2 <= len(t.split(":", 1)[1].split()) <= 5:
+        t = t.split(":", 1)[1]
+    mots = [m for m in re.split(r"[\s:;,.!?—–-]+", t) if m][:5]
+    while len(mots) > 2 and mots[-1] in ("À", "AU", "AUX", "DE", "DU", "DES", "LA", "LE", "LES", "ET", "EN", "POUR", "SUR", "UN", "UNE"):
+        mots.pop()
+    t = " ".join(mots).replace("’", "'")
+    return re.sub(r"\b(L|D|J|M|N|S|T|C|QU) (?=[AEIOUYHÀÂÉÈÊÎÔ])", r"\1'", t)[:50]   # « DE L OMBRE » → « DE L'OMBRE »
+
+
 def titres_passages(source: str, parts: list[tuple[float, float]], infos: dict, dossier: str) -> tuple[list, list]:
     """Pour chaque temps fort : un titre de partie (2 à 4 mots) et la phrase forte dite (mot pour mot, avec son instant
     dans le passage, ou None). ([], []) si l'IA manque."""
@@ -270,7 +283,7 @@ def titres_passages(source: str, parts: list[tuple[float, float]], infos: dict, 
         "Deux titres ne se ressemblent jamais.\n"
         "- « phrase » : la phrase la plus forte DITE dans le passage, recopiée MOT POUR MOT depuis les paroles (même "
         "langue, mêmes mots, 2 à 7 mots consécutifs), ou \"\" si rien de fort ou pas de parole.\n"
-        "Écris aussi « titre_general » : le titre d'ouverture, 2 à 5 mots en français, MAJUSCULES, puissant, qui résume "
+        "Écris aussi « titre_general » : le titre d'ouverture, 2 à 5 mots en français, MAJUSCULES, sans deux-points ni tiret (garde les apostrophes : L'OMBRE), puissant, qui résume "
         "toute la vidéo, sans rien inventer.\n"
         f'Réponds en JSON : {{"titre_general": "...", "passages": [{{"titre": "...", "phrase": "..."}}, ...]}} avec exactement {len(parts)} entrées.')}]
     mots = []
@@ -293,7 +306,7 @@ def titres_passages(source: str, parts: list[tuple[float, float]], infos: dict, 
                 continue
             t = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
             rep = json.loads(t[t.find("{"): t.rfind("}") + 1])
-            ps, general = rep.get("passages", []), str(rep.get("titre_general") or "").strip().upper()[:50]
+            ps, general = rep.get("passages", []), _titre_court(rep.get("titre_general"))
             if len(ps) != len(parts):
                 continue
             titres = [str(x.get("titre") or "").strip().upper()[:40] for x in ps]
@@ -527,7 +540,7 @@ def moments_doc(source: str, total: float, longueur: float, infos: dict, dossier
         "description de l'image), percutant comme une bande-annonce, sans rien inventer ;\n"
         "- « phrase » : la phrase forte dite à ce moment, recopiée MOT POUR MOT depuis la transcription (même langue, 2 à 7 "
         "mots consécutifs), ou \"\".\n"
-        "Écris aussi « titre_general » : le titre d'ouverture de la bande-annonce, 2 à 5 mots en français, MAJUSCULES, "
+        "Écris aussi « titre_general » : le titre d'ouverture de la bande-annonce, 2 à 5 mots en français, MAJUSCULES, sans deux-points ni tiret (garde les apostrophes : L'OMBRE), "
         "puissant, qui résume tout le documentaire (son thème, sa promesse), sans rien inventer.\n"
         f'Réponds en JSON : {{"titre_general": "...", "moments": [{{"debut": 0, "titre": "...", "phrase": "..."}}, ...]}} avec {n} moments.\n\n'
         "Transcription :\n" + "\n".join(lignes)[:60000])
@@ -541,7 +554,7 @@ def moments_doc(source: str, total: float, longueur: float, infos: dict, dossier
                 continue
             t = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
             rep = json.loads(t[t.find("{"): t.rfind("}") + 1])
-            general = str(rep.get("titre_general") or "").strip().upper()[:50]
+            general = _titre_court(rep.get("titre_general"))
             ms = sorted(rep.get("moments", []), key=lambda x: float(x.get("debut") or 0))
             parts, titres, phrases, fin_prec = [], [], [], -1.0
             for x in ms:
@@ -1275,7 +1288,11 @@ def traite(job_id: int) -> dict:
             # « plein » : 9:16 sans bandes, cadré sur les visages (22/11/2026) ; par défaut en story (04/12/2026, le fondateur :
             # « ça doit découper et créer en 9:16 », pas le clip 16:9 au milieu d'un fond flou)
             hab["cadrage"] = p.get("cadrage") or ("plein" if fmt == "story" else None)
-            if p.get("compteur"):   # vues YouTube qui défilent pendant le clip (10/12/2026)
+            if p.get("titre_ba"):   # bande-annonce : le gros titre d'ouverture remplace la carte d'accroche (14/12/2026,
+                hab["debut"] = "aucun"   # les deux se superposaient)
+            # vues YouTube qui défilent pendant le clip (10/12/2026) ; pas sur une bande-annonce : le compteur, au milieu de
+            # l'écran, passait sous les titres et les phrases fortes (14/12/2026)
+            if p.get("compteur") and not (p.get("chapitres") or p.get("phrases_fortes") or p.get("titre_ba")):
                 import re as _re
                 from core.services.social import refrain as RF
                 m = _re.search(r"(?:v=|youtu\.be/|shorts/|embed/)([\w-]{11})", job["lien"] or "")
