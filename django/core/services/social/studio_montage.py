@@ -207,9 +207,364 @@ def moments_forts(video: str, total: float, longueur: float) -> list[tuple[float
     return out
 
 
-def resume_video(source: str, total: float, longueur: float, dossier: str) -> str:
-    """Enchaîne les moments forts avec des fondus simples (image et son) : une seule vidéo de `total` secondes."""
-    parts = moments_forts(source, total, longueur)
+# Bande-annonce (14/12/2026, le fondateur : « que l'on sache qu'on a vu le documentaire nous aussi », « il faut que ça
+# pèse ») : transitions qui changent d'un passage à l'autre ; titre de partie qui arrive mot par mot et revient frapper ;
+# la phrase forte de chaque passage, mot pour mot, en gros avec zoom et rotation ; un « boum » grave sous chaque frappe.
+TRANSITIONS_BA = ["slideleft", "zoomin", "fadewhite", "smoothleft", "circleopen", "slideup", "wipeleft", "fadeblack"]
+MOT_BA_S = 0.24       # écart entre deux mots du titre
+PHRASE_BA_S = 2.4     # durée d'une phrase forte à l'écran
+JAUNE, NOIR, BLANC = (255, 205, 40, 255), (0, 0, 0, 255), (255, 255, 255, 255)
+
+
+def _paroles_passage(source: str, d: float, s: float, dossier: str, i: int) -> tuple[str, list]:
+    """Ce qui se dit dans un passage (Groq Whisper) : (texte, [(mot, instant dans le passage)]) ; ("", []) sinon."""
+    cle = env.get("GROQ_API_KEY", "")
+    if not cle:
+        return "", []
+    mp3 = os.path.join(dossier, f"passage{i}.mp3")
+    subprocess.run([ffmpeg(), "-v", "error", "-y", "-ss", f"{d:.2f}", "-t", f"{s:.2f}", "-i", source, "-vn", "-ac", "1",
+                    "-ar", "16000", "-b:a", "48k", mp3], capture_output=True, timeout=180)
+    if not os.path.isfile(mp3):
+        return "", []
+    try:
+        with open(mp3, "rb") as f:
+            r = requests.post("https://api.groq.com/openai/v1/audio/transcriptions", headers={"Authorization": "Bearer " + cle},
+                              files={"file": f}, timeout=120,
+                              data=[("model", "whisper-large-v3"), ("response_format", "verbose_json"),
+                                    ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment")])
+        j = r.json() if r.status_code == 200 else {}
+        return str(j.get("text") or "").strip()[:700], [(w["word"].strip(), float(w["start"])) for w in j.get("words") or []]
+    except Exception:  # noqa: BLE001
+        return "", []
+
+
+def _norm_mot(m: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", m.lower()) if c.isalnum())
+
+
+def _instant_phrase(phrase: str, mots: list) -> float | None:
+    """Instant où commence `phrase` dans les mots horodatés (mots consécutifs identiques), sinon None."""
+    cible = [_norm_mot(m) for m in phrase.split() if _norm_mot(m)]
+    liste = [(_norm_mot(m), t) for m, t in mots]
+    for k in range(len(liste) - len(cible) + 1):
+        if cible and all(liste[k + j][0] == cible[j] for j in range(len(cible))):
+            return liste[k][1]
+    return None
+
+
+def titres_passages(source: str, parts: list[tuple[float, float]], infos: dict, dossier: str) -> tuple[list, list]:
+    """Pour chaque temps fort : un titre de partie (2 à 4 mots) et la phrase forte dite (mot pour mot, avec son instant
+    dans le passage, ou None). ([], []) si l'IA manque."""
+    cle = env.get("GEMINI_API_KEY", "")
+    if not cle or not parts:
+        return [], []
+    contenu = [{"text": (
+        "Tu montes la bande-annonce Cauri Charts (média de la musique ouest-africaine) d'une vidéo YouTube.\n"
+        f"Titre de la vidéo : {infos.get('title') or ''}\nChaîne : {infos.get('channel') or infos.get('uploader') or ''}\n"
+        f"Description : {str(infos.get('description') or '')[:500]}\n"
+        f"Voici {len(parts)} passages, dans l'ordre (une image et les paroles transcrites de chacun). Pour CHAQUE passage :\n"
+        "- « titre » : titre de partie en français, 2 à 4 mots, MAJUSCULES, percutant comme une bande-annonce, qui dit ce "
+        "qui se passe dans CE passage (le moment, le lieu, l'émotion, ce qui est dit). Seulement ce qui se voit ou "
+        "s'entend : rien d'inventé, aucun nom absent des paroles, du titre ou de la description, aucune date devinée. "
+        "Deux titres ne se ressemblent jamais.\n"
+        "- « phrase » : la phrase la plus forte DITE dans le passage, recopiée MOT POUR MOT depuis les paroles (même "
+        "langue, mêmes mots, 2 à 7 mots consécutifs), ou \"\" si rien de fort ou pas de parole.\n"
+        f'Réponds en JSON : {{"passages": [{{"titre": "...", "phrase": "..."}}, ...]}} avec exactement {len(parts)} entrées.')}]
+    mots = []
+    for i, (d, s) in enumerate(parts):
+        img = os.path.join(dossier, f"passage{i}.jpg")
+        subprocess.run([ffmpeg(), "-v", "error", "-y", "-ss", f"{d + s / 2:.2f}", "-i", source, "-frames:v", "1",
+                        "-vf", "scale=512:-2", "-q:v", "5", img], capture_output=True, timeout=120)
+        texte, horo = _paroles_passage(source, d, s, dossier, i)
+        mots.append(horo)
+        contenu.append({"text": f"Passage {i + 1} — paroles : {texte or '(pas de parole)'}"})
+        if os.path.isfile(img):
+            contenu.append({"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(open(img, "rb").read()).decode()}})
+    corps = {"contents": [{"parts": contenu}],
+             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.5, "maxOutputTokens": 4096}}
+    for modele in dict.fromkeys([env.get("GEMINI_MODEL", "gemini-3.5-flash"), "gemini-flash-lite-latest"]):
+        try:
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent",
+                              headers={"x-goog-api-key": cle}, timeout=120, json=corps)
+            if r.status_code != 200:
+                continue
+            t = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
+            ps = json.loads(t[t.find("{"): t.rfind("}") + 1]).get("passages", [])
+            if len(ps) != len(parts):
+                continue
+            titres = [str(x.get("titre") or "").strip().upper()[:40] for x in ps]
+            phrases = []
+            for x, horo in zip(ps, mots):
+                ph = str(x.get("phrase") or "").strip().strip("«»\"' ")
+                t0 = _instant_phrase(ph, horo) if ph else None
+                phrases.append((ph, t0) if t0 is not None else None)   # jamais une phrase qu'on n'entend pas
+            if all(titres):
+                return titres, phrases
+        except Exception as exc:  # noqa: BLE001
+            log_write("studio", "warning", f"bande-annonce, titres ({modele}) : {str(exc)[:150]}")
+    return [], []
+
+
+def _police(taille: int):
+    from PIL import ImageFont
+    from core.services.social import image as PI
+    return ImageFont.truetype(str(PI.FONT_DIR / "Anton-Regular.ttf"), taille)
+
+
+def _bloc(texte: str, taille: int, largeur_max: int, fond=JAUNE, encre=NOIR) -> Image.Image:
+    """Un mot ou une ligne : lettres Anton sur bandeau (ou contour noir si fond=None), rogné à la largeur utile."""
+    f = _police(taille)
+    d0 = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
+    while d0.textlength(texte, font=f) > largeur_max and taille > 30:
+        taille -= 4
+        f = _police(taille)
+    x0, y0, x1, y1 = d0.textbbox((0, 0), texte, font=f, stroke_width=0 if fond else 8)
+    pad = int(taille * 0.22) if fond else 0
+    im = Image.new("RGBA", (x1 - x0 + 2 * pad, y1 - y0 + 2 * pad), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    if fond:
+        d.rectangle((0, 0, im.width, im.height), fill=fond)
+        d.text((pad - x0, pad - y0), texte, font=f, fill=encre)
+    else:
+        d.text((-x0, -y0), texte, font=f, fill=encre, stroke_width=8, stroke_fill=NOIR)
+    return im
+
+
+def _pose(cadre: Image.Image, im: Image.Image, cx: int, cy: int, z: float, rot: float, alpha: float = 1.0) -> None:
+    """Colle `im` centré en (cx, cy), zoomé de z et tourné de rot degrés ; rogné s'il déborde du cadre."""
+    if z <= 0.02 or alpha <= 0:
+        return
+    im = im.resize((max(2, int(im.width * z)), max(2, int(im.height * z))), Image.BILINEAR)
+    if abs(rot) > 0.2:
+        im = im.rotate(rot, expand=True, resample=Image.BILINEAR)
+    if alpha < 1:
+        im.putalpha(im.getchannel("A").point(lambda v: int(v * alpha)))
+    x, y = cx - im.width // 2, cy - im.height // 2
+    morceau = im.crop((max(0, -x), max(0, -y), min(im.width, cadre.width - x), min(im.height, cadre.height - y)))
+    if morceau.width > 0 and morceau.height > 0:
+        cadre.alpha_composite(morceau, (max(0, x), max(0, y)))
+
+
+def _rebond(age: float, entree: float = 0.26) -> float:
+    e = min(1.0, max(0.0, age / entree))
+    return 1 + 2.70158 * (e - 1) ** 3 + 1.70158 * (e - 1) ** 2   # easeOutBack : dépasse puis se pose
+
+
+def _images_animees(W: int, H: int, duree: float, dessine, dossier: str, nom: str) -> str:
+    """Images PNG plein cadre (transparentes) d'une animation de `duree` s à 30 i/s ; dessine(cadre, t)."""
+    rep = os.path.join(dossier, nom)
+    os.makedirs(rep, exist_ok=True)
+    for j in range(int(duree * 30)):
+        cadre = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dessine(cadre, j / 30)
+        cadre.save(os.path.join(rep, f"{j:03d}.png"), compress_level=1)
+    return os.path.join(rep, "%03d.png")
+
+
+def _anim_titre(W: int, H: int, titre: str, numero: str, dossier: str, k: int) -> tuple[str, float, list]:
+    """Titre de partie : « PARTIE n », puis chaque mot claque l'un après l'autre (grand zoom, tour, rebond), tenue, sortie.
+    Renvoie (motif PNG, durée, instants des frappes)."""
+    mots = titre.split()[:5]
+    blocs = [_bloc(m, int(W * 0.2), int(W * 0.9)) for m in mots]
+    num = _bloc(numero, int(W * 0.05), W, fond=None, encre=BLANC)
+    hauteur = sum(b.height for b in blocs) + (len(blocs) - 1) * int(W * 0.02)
+    y0 = int(H * 0.42) - hauteur // 2
+    frappes = [0.12 + i * MOT_BA_S for i in range(len(blocs))]
+    duree = frappes[-1] + 1.25
+
+    def dessine(cadre, t):
+        sortie = max(0.0, (t - (duree - 0.22)) / 0.22)
+        _pose(cadre, num, W // 2, y0 - num.height, 1 - sortie, 0, min(1.0, t / 0.1))
+        y = y0
+        for i, b in enumerate(blocs):
+            age = t - frappes[i]
+            if age >= 0:
+                eb = _rebond(age)
+                sens = -1 if i % 2 else 1
+                _pose(cadre, b, W // 2, y + b.height // 2, (2.6 + (1 - 2.6) * eb) * (1 - sortie), sens * 10 * (1 - eb),
+                      min(1.0, age / 0.06))
+            y += b.height + int(W * 0.02)
+    return _images_animees(W, H, duree, dessine, dossier, f"titre{k}"), duree, frappes
+
+
+def _anim_phrase(W: int, H: int, phrase: str, dossier: str, k: int) -> str:
+    """Phrase forte, mot pour mot : en très gros, lettres blanches cernées de noir, arrivée en zoom avec rotation."""
+    mots = phrase.split()
+    coupe = (len(mots) + 1) // 2 if len(mots) > 3 else len(mots)
+    lignes = [" ".join(mots[:coupe]), " ".join(mots[coupe:])] if coupe < len(mots) else [" ".join(mots)]
+    blocs = [_bloc(f"« {l} »" if len(lignes) == 1 else (f"« {l}" if i == 0 else f"{l} »"), int(W * 0.11), int(W * 0.9),
+                   fond=None, encre=BLANC if i else JAUNE) for i, l in enumerate(lignes)]
+
+    def dessine(cadre, t):
+        sortie = max(0.0, (t - (PHRASE_BA_S - 0.2)) / 0.2)
+        y = int(H * 0.66)
+        for i, b in enumerate(blocs):
+            age = t - i * 0.1
+            if age >= 0:
+                eb = _rebond(age, 0.3)
+                _pose(cadre, b, W // 2, y, (2.2 + (1 - 2.2) * eb) * (1 + 0.04 * t) * (1 - sortie),
+                      (7 if i % 2 else -7) * (1 - eb), min(1.0, age / 0.06))
+            y += b.height + int(W * 0.01)
+    return _images_animees(W, H, PHRASE_BA_S, dessine, dossier, f"phrase{k}")
+
+
+# sons des frappes, fabriqués par ffmpeg (aucun fichier à embarquer) : boum grave qui descend, et « tic » aigu bref
+BOUM = "aevalsrc='0.9*sin(2*PI*(38+70*exp(-18*t))*t)*exp(-5*t)+0.25*(random(0)-0.5)*exp(-40*t)':s=48000:d=0.9"
+TIC = "aevalsrc='0.5*sin(2*PI*1750*t)*exp(-28*t)+0.35*sin(2*PI*2630*t)*exp(-36*t)':s=48000:d=0.25"
+
+
+def ajoute_titres(video: str, chapitres: list, phrases: list, dossier: str) -> None:
+    """Pose les titres de partie et les phrases fortes (animés) sur la vidéo finale, avec leurs frappes sonores ;
+    remplace `video`. chapitres = [(instant, titre)], phrases = [(instant, phrase)]."""
+    if not chapitres and not phrases:
+        return
+    r = subprocess.run([ffmpeg(), "-i", video], capture_output=True, text=True)
+    m = re.search(r", (\d{3,5})x(\d{3,5})", r.stderr)
+    if not m:
+        return
+    W, H = int(m.group(1)), int(m.group(2))
+    entrees, fv, v, coups = [ffmpeg(), "-y", "-v", "error", "-i", video], [], "0:v", []
+    n = 1
+    occupe = []
+    for k, (t, titre) in enumerate(chapitres):
+        motif, duree, frappes = _anim_titre(W, H, titre, f"PARTIE {k + 2}", dossier, k)
+        entrees += ["-framerate", "30", "-i", motif]
+        fv.append(f"[{n}:v]format=rgba,setpts=PTS-STARTPTS+{t:.2f}/TB[g{n}]")
+        fv.append(f"[{v}][g{n}]overlay=0:0:eof_action=pass[o{n}]")
+        v, n = f"o{n}", n + 1
+        coups += [(t + f, BOUM, 0.55) for f in frappes]
+        occupe.append((t, t + duree))
+    for k, (t, phrase) in enumerate(phrases):
+        for a, b in occupe:   # jamais par-dessus un titre : la phrase attend sa fin
+            if a - PHRASE_BA_S < t < b:
+                t = b + 0.1
+        motif = _anim_phrase(W, H, phrase, dossier, k)
+        entrees += ["-framerate", "30", "-i", motif]
+        fv.append(f"[{n}:v]format=rgba,setpts=PTS-STARTPTS+{t:.2f}/TB[g{n}]")
+        fv.append(f"[{v}][g{n}]overlay=0:0:eof_action=pass[o{n}]")
+        v, n = f"o{n}", n + 1
+        coups += [(t, TIC, 0.45), (t, BOUM, 0.4)]
+        occupe.append((t, t + PHRASE_BA_S))
+    fa, noms = [], []
+    for j, (t, src, vol) in enumerate(coups):
+        fa.append(f"{src},volume={vol},adelay={int(t * 1000)}:all=1[s{j}]")
+        noms.append(f"[s{j}]")
+    fa.append(f"[0:a]{''.join(noms)}amix=inputs={len(noms) + 1}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5[a]")
+    tmp = video[:-4] + "-titres.mp4"
+    subprocess.run(entrees + ["-filter_complex", ";".join(fv + fa), "-map", f"[{v}]", "-map", "[a]", "-c:v", "libx264",
+                              "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                              "-movflags", "+faststart", tmp], check=True, capture_output=True, timeout=1800)
+    os.replace(tmp, video)
+
+
+def _transcription_complete(source: str, longueur: float, dossier: str) -> list:
+    """Toute la vidéo transcrite (Groq Whisper, morceaux de 10 min) : [(mot, instant absolu)] ; [] si impossible."""
+    cle = env.get("GROQ_API_KEY", "")
+    if not cle:
+        return []
+    mots, k, t0 = [], 0, 0.0
+    while t0 < longueur:
+        mp3 = os.path.join(dossier, f"morceau{k}.mp3")
+        subprocess.run([ffmpeg(), "-v", "error", "-y", "-ss", f"{t0:.1f}", "-t", "600", "-i", source, "-vn", "-ac", "1",
+                        "-ar", "16000", "-b:a", "32k", mp3], capture_output=True, timeout=300)
+        try:
+            for essai in range(3):
+                with open(mp3, "rb") as f:
+                    r = requests.post("https://api.groq.com/openai/v1/audio/transcriptions",
+                                      headers={"Authorization": "Bearer " + cle}, files={"file": f}, timeout=300,
+                                      data=[("model", "whisper-large-v3"), ("response_format", "verbose_json"),
+                                            ("timestamp_granularities[]", "word"), ("timestamp_granularities[]", "segment")])
+                if r.status_code == 200:
+                    mots += [(w["word"].strip(), t0 + float(w["start"])) for w in r.json().get("words") or []]
+                    break
+                time.sleep(20 * (essai + 1))   # limite de débit de Groq
+        except Exception as exc:  # noqa: BLE001
+            log_write("studio", "warning", f"bande-annonce, transcription {k} : {str(exc)[:150]}")
+        t0, k = t0 + 600, k + 1
+    return mots
+
+
+def moments_doc(source: str, total: float, longueur: float, infos: dict, dossier: str):
+    """Documentaire ou longue vidéo (14/12/2026) : on « regarde » tout — transcription complète — et l'IA choisit les
+    temps forts de l'histoire (ce qui est dit, ce qui se passe), avec un titre qui raconte et la phrase citée mot pour mot.
+    Renvoie (parts, titres, phrases) comme moments_forts + titres_passages, ou None (on revient au volume sonore)."""
+    cle = env.get("GEMINI_API_KEY", "")
+    mots = _transcription_complete(source, longueur, dossier) if cle else []
+    if len(mots) < 200:
+        return None
+    n = max(4, min(8, round(total / 11)))
+    seg = (total + (n - 1) * TRANSITION) / n
+    lignes, cur, debut_l = [], [], None   # transcription horodatée, par lignes d'environ 12 s
+    for m, t in mots:
+        if debut_l is None:
+            debut_l = t
+        cur.append(m)
+        if t - debut_l > 12:
+            lignes.append(f"[{int(debut_l)}] {' '.join(cur)}")
+            cur, debut_l = [], None
+    if cur:
+        lignes.append(f"[{int(debut_l)}] {' '.join(cur)}")
+    consigne = (
+        "Tu montes la bande-annonce Cauri Charts (média de la musique ouest-africaine) d'un documentaire. Tu l'as regardé "
+        "en entier : voici sa transcription horodatée (secondes entre crochets).\n"
+        f"Titre : {infos.get('title') or ''}\nChaîne : {infos.get('channel') or infos.get('uploader') or ''}\n"
+        f"Description : {str(infos.get('description') or '')[:800]}\n\n"
+        f"Choisis {n} temps forts dans l'ordre chronologique, répartis sur tout le documentaire (jamais dans le générique "
+        f"d'ouverture avant {int(longueur * 0.05)} s ni dans celui de fin après {int(longueur * 0.93 - seg)} s), qui racontent son histoire "
+        "(le parcours, les confidences, les épreuves, les triomphes) : surtout des moments où quelqu'un dit une phrase forte, "
+        "et un ou deux moments de scène. Pour chacun :\n"
+        "- « debut » : la seconde où commence la phrase (prise dans les crochets, ajustée) ;\n"
+        "- « titre » : titre de partie en français, 2 à 4 mots, MAJUSCULES, qui raconte ce moment de l'histoire (pas une "
+        "description de l'image), percutant comme une bande-annonce, sans rien inventer ;\n"
+        "- « phrase » : la phrase forte dite à ce moment, recopiée MOT POUR MOT depuis la transcription (même langue, 2 à 7 "
+        "mots consécutifs), ou \"\".\n"
+        f'Réponds en JSON : {{"moments": [{{"debut": 0, "titre": "...", "phrase": "..."}}, ...]}} avec {n} moments.\n\n'
+        "Transcription :\n" + "\n".join(lignes)[:60000])
+    corps = {"contents": [{"parts": [{"text": consigne}]}],
+             "generationConfig": {"responseMimeType": "application/json", "temperature": 0.4, "maxOutputTokens": 4096}}
+    for modele in dict.fromkeys([env.get("GEMINI_MODEL", "gemini-3.5-flash"), "gemini-flash-lite-latest"]):
+        try:
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent",
+                              headers={"x-goog-api-key": cle}, timeout=180, json=corps)
+            if r.status_code != 200:
+                continue
+            t = "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
+            ms = sorted(json.loads(t[t.find("{"): t.rfind("}") + 1]).get("moments", []), key=lambda x: float(x.get("debut") or 0))
+            parts, titres, phrases, fin_prec = [], [], [], -1.0
+            for x in ms:
+                d = float(x.get("debut") or 0) - 0.4
+                if d < longueur * 0.05 or d + seg > longueur * 0.93:   # jamais les génériques d'ouverture et de fin
+                    continue
+                if d < fin_prec:   # deux moments qui se chevauchent : on garde le premier
+                    continue
+                ph = str(x.get("phrase") or "").strip().strip("«»\"' ")
+                fen = [(m, tt - d) for m, tt in mots if d <= tt < d + seg]
+                t_ph = _instant_phrase(ph, fen) if ph else None
+                parts.append((round(d, 2), round(seg, 2)))
+                titres.append(str(x.get("titre") or "").strip().upper()[:40])
+                phrases.append((ph, t_ph) if t_ph is not None else None)
+                fin_prec = d + seg
+            if len(parts) >= 3 and all(titres):
+                if len(parts) < n:   # moments écartés : les autres s'allongent pour garder la durée demandée
+                    s2 = round((total + (len(parts) - 1) * TRANSITION) / len(parts), 2)
+                    parts = [(d, min(s2, round(longueur - d - 0.5, 2))) for d, _ in parts]
+                return parts, titres, phrases
+        except Exception as exc:  # noqa: BLE001
+            log_write("studio", "warning", f"bande-annonce, moments ({modele}) : {str(exc)[:150]}")
+    return None
+
+
+def resume_video(source: str, total: float, longueur: float, dossier: str, infos: dict | None = None) -> str | tuple:
+    """Enchaîne les moments forts : une seule vidéo de `total` secondes. Avec `infos` (bande-annonce, 14/12/2026) :
+    transitions variées, titres de partie et phrases fortes ; renvoie alors (vidéo, [(instant, titre)] des passages 2
+    et suivants — le 1er porte déjà l'accroche du Studio —, [(instant, phrase)])."""
+    doc = moments_doc(source, total, longueur, infos, dossier) if infos is not None and longueur > 600 else None
+    if doc:
+        parts, titres, phrases = doc
+    else:
+        parts = moments_forts(source, total, longueur)
+        titres, phrases = titres_passages(source, parts, infos, dossier) if infos is not None else ([], [])
     args = [ffmpeg(), "-y", "-v", "error"]
     for d, s in parts:
         args += ["-ss", f"{d:.2f}", "-t", f"{s:.2f}", "-i", source]
@@ -217,15 +572,23 @@ def resume_video(source: str, total: float, longueur: float, dossier: str) -> st
     for i in range(len(parts)):
         f.append(f"[{i}:v]scale=trunc(iw/2)*2:trunc(ih/2)*2,fps=30,format=yuv420p,setpts=PTS-STARTPTS[v{i}]")
         f.append(f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[a{i}]")
+    chapitres, fortes = [], []
+    if phrases and phrases[0]:
+        fortes.append((round(phrases[0][1], 2), phrases[0][0]))
     for i in range(1, len(parts)):
-        f.append(f"[{v}][v{i}]xfade=transition=fade:duration={TRANSITION}:offset={decal - TRANSITION:.2f}[x{i}]")
+        trans = TRANSITIONS_BA[(i - 1) % len(TRANSITIONS_BA)] if infos is not None else "fade"
+        f.append(f"[{v}][v{i}]xfade=transition={trans}:duration={TRANSITION}:offset={decal - TRANSITION:.2f}[x{i}]")
         f.append(f"[{a}][a{i}]acrossfade=d={TRANSITION}[y{i}]")
+        if titres:
+            chapitres.append((round(decal - TRANSITION / 2, 2), titres[i]))
+        if phrases and phrases[i]:   # le passage i commence à decal - TRANSITION dans le résumé
+            fortes.append((round(decal - TRANSITION + phrases[i][1], 2), phrases[i][0]))
         v, a = f"x{i}", f"y{i}"
         decal += parts[i][1] - TRANSITION
     sortie = os.path.join(dossier, "resume.mp4")
     subprocess.run(args + ["-filter_complex", ";".join(f), "-map", f"[{v}]", "-map", f"[{a}]", "-c:v", "libx264", "-crf", "18",
                            "-preset", "veryfast", "-c:a", "aac", "-b:a", "192k", sortie], check=True, capture_output=True, timeout=1500)
-    return sortie
+    return (sortie, chapitres, fortes) if infos is not None else sortie
 
 
 def credit_auto(infos: dict) -> str:
@@ -853,8 +1216,9 @@ def traite(job_id: int) -> dict:
                 if longueur and longueur > total * 1.5:
                     _maj(job_id, statut="telechargement")
                     try:
-                        source = resume_video(source, total, longueur, tmp)
+                        source, chapitres, fortes = resume_video(source, total, longueur, tmp, infos)
                         debut, fin, longueur = 0.0, total, total
+                        p["chapitres"], p["phrases_fortes"] = chapitres, fortes
                     except Exception as exc:  # noqa: BLE001 — vidéo sans son, format exotique : extrait simple
                         log_write("studio", "warning", f"résumé impossible ({str(exc)[:200]}) : extrait simple")
             if longueur:
@@ -913,6 +1277,13 @@ def traite(job_id: int) -> dict:
                 p.pop("couverture_ms", None)
             monte(source, video, fmt, debut, fin, png, zone, taille,
                   {"etiquette": etiquette, "accroche": accroche, "artiste": artiste, "credit": credit}, habillage=hab)
+            if p.get("chapitres") or p.get("phrases_fortes"):   # bande-annonce : titres et phrases fortes (14/12/2026)
+                try:
+                    ajoute_titres(video, [(float(t), str(x)) for t, x in p.get("chapitres") or [] if float(t) < fin - debut - 2],
+                                  [(float(t), str(x)) for t, x in p.get("phrases_fortes") or [] if 3.5 < float(t) < fin - debut - PHRASE_BA_S],
+                                  os.path.join(tmp, "titres"))
+                except Exception as exc:  # noqa: BLE001 — sans titres plutôt que pas de vidéo
+                    log_write("studio", "warning", f"bande-annonce, titres non posés : {str(exc)[:200]}")
             if couv:   # la vignette (couverture Instagram / Facebook en direct, aperçu du Studio) = la couverture choisie
                 Image.open(couv).convert("RGB").save(vignette, quality=92)
             else:
