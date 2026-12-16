@@ -9,6 +9,8 @@ tout de suite un artiste ou un label qui le demande. Les clips téléchargés ne
 Refrain : la partie à la fois la plus forte et la plus répétée du morceau (matrice d'autosimilarité de l'empreinte
 spectrale, calculée avec numpy). Téléchargement : yt-dlp (avec Node pour le JavaScript de YouTube) ; sur un poste
 de travail, les serveurs de GitHub étant souvent bloqués par YouTube."""
+from __future__ import annotations
+
 import json
 import re
 import os
@@ -18,7 +20,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-import numpy as np
+try:   # absent du serveur, qui choisit les clips sans les monter (refrains du soir, 17/12/2026)
+    import numpy as np
+except ImportError:
+    np = None
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from core import conf, db, env
