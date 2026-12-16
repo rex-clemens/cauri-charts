@@ -56,13 +56,11 @@ def channels(http: HttpClient | None = None) -> list:
 
 
 def text(post: dict, service: str) -> str:
-    """Légende : titre, texte, hashtags ; le lien n'est cliquable que sur Facebook (« lien en bio » ailleurs)."""
-    from core.services.social import bilingue
-    link = url("/") if service == "facebook" else bilingue.LIEN
+    """Légende : le texte court de la plume (DeepSeek, 16/12/2026), les crédits, trois hashtags ; le lien sur Facebook seul."""
+    from core.services.social import plume
+    link = url("/") if service == "facebook" else ""
     if "localhost" in link or "127.0.0.1" in link:
         link = "https://www.cauricharts.com/"  # un post programmé depuis un poste de travail garde le vrai lien du site
-    # Français puis anglais (🇬🇧), dans la limite des légendes Instagram et TikTok (2 200 caractères)
-    texte = bilingue.legende(post, link) + mention(post, service)
     # 09/12/2026 (refonte du Studio, étape 4) : une légende écrite à la main pour ce réseau remplace la légende commune
     try:
         f = post.get("facts") if isinstance(post.get("facts"), dict) else json.loads(post.get("facts") or "{}")
@@ -71,15 +69,17 @@ def text(post: dict, service: str) -> str:
         perso = ""
     if perso:   # on garde le lien, les hashtags et la mention de l'artiste s'ils n'y sont pas déjà
         extras = ""
-        if link not in perso:
+        if link and link not in perso:
             extras += "\n\n" + link
-        tags = str(post.get("hashtags") or "").strip()
+        tags = " ".join(str(post.get("hashtags") or "").split()[:plume.TAGS])
         if tags and tags.split()[0].lower() not in perso.lower():
             extras += "\n\n" + tags
         m = mention(post, service)
         if m.strip() and m.strip().lower() not in perso.lower():
             extras += m
         texte = perso[:max(0, 2200 - len(extras))] + extras
+    else:
+        texte = plume.legende(post, link) + mention(post, service)
     texte = hashtags_pays(texte)[:2200] if service == "tiktok" else texte[:2200]
     return minuscules_hashtags(texte)
 
@@ -211,8 +211,10 @@ def video_url(post: dict, service: str = "") -> str | None:
     return f"{base}/media/social/{post['video']}"
 
 
-INSTAGRAM_PAR_JOUR = 5   # vidéos automatiques par jour (celles du Studio ne comptent pas)
-FACEBOOK_PAR_JOUR = 5
+# 16/12/2026 (décision du fondateur) : 4 à 5 posts automatiques par jour au lieu de 11 — 3 vidéos (les refrains du soir) et
+# 2 posts image au plus, TOUS réseaux confondus. Le Studio et le classement officiel ne sont jamais bloqués.
+INSTAGRAM_PAR_JOUR = 3
+FACEBOOK_PAR_JOUR = 3
 # Programme du 11/11/2026 (bilan des 30 derniers jours : un reel touche en moyenne 76 comptes, un carrousel 2,7, une story
 # 0,9 ; Cauri Monde en images 2,6 ; anecdotes et citations 1 à 3) : sur Instagram et Facebook, la vidéo d'abord ; en images,
 # seulement le classement officiel et les tops validés, 2 par jour au plus. TikTok inchangé (270 comptes en moyenne).
@@ -237,6 +239,15 @@ def _envoyes_aujourdhui(service: str, video: bool) -> int:
                             AND ({'' if video else 'NOT '}(coalesce(p.video, '') <> ''))""") or 0)
 
 
+def images_pleines(post: dict) -> bool:
+    """Vrai si deux AUTRES posts image automatiques sont déjà partis aujourd'hui, quel que soit le réseau."""
+    return int(db.value("""SELECT COUNT(DISTINCT p.id) FROM audit_log a
+                           JOIN social_posts p ON a.entity_id = CAST(p.id AS TEXT)
+                           WHERE a.action = 'buffer.post' AND a.created_at >= CURRENT_DATE AND p.id <> ?
+                           AND p.theme NOT LIKE 'format-studio%' AND p.theme NOT LIKE 'format-officiel%'
+                           AND coalesce(p.video, '') = ''""", [post.get("id") or 0]) or 0) >= IMAGES_PAR_JOUR
+
+
 def instagram_ok(post: dict, service: str = "instagram") -> bool:
     """Post retenu pour Instagram (et Facebook, qui suit) — programme du 11/11/2026 : la vidéo d'abord.
     Studio et classement officiel passent toujours ; une vidéo passe (5 par jour au plus) ; en images, seulement le
@@ -249,7 +260,7 @@ def instagram_ok(post: dict, service: str = "instagram") -> bool:
         return _envoyes_aujourdhui(service, True) < (INSTAGRAM_PAR_JOUR if service == "instagram" else FACEBOOK_PAR_JOUR)
     if not theme.startswith(IMAGES_INSTAGRAM):
         return False
-    return _envoyes_aujourdhui(service, False) < IMAGES_PAR_JOUR
+    return not images_pleines(post)
 
 
 def facebook_ok(post: dict) -> bool:
@@ -260,7 +271,6 @@ def facebook_ok(post: dict) -> bool:
 # TikTok (23/10/2026) : 72 % de l'audience en France, attirée par les sujets mondiaux (Céline Dion, Kendrick…), et deux
 # vidéos du Studio exclues du fil « Pour toi » (contenu repris d'un autre compte). TikTok devient le réseau de l'Afrique :
 # sujets africains seulement, jamais une vidéo reprise, 3 par jour au plus, aux heures de pointe ouest-africaines.
-TIKTOK_PAR_JOUR = 3
 TIKTOK_HEURES = ((12, 14), (18, 22), (22, 23))   # GMT ; 22-23 h GMT = 23 h-minuit à Paris, pic d'audience (décision du 07/11/2026)
 # Rap et musique urbaine francophones que suit le public TikTok (France 33 % des vues ; « Ninho revient sur une agression »
 # 512 vues) : acceptés sur TikTok comme les sujets africains (décision du fondateur, 07/11/2026). Le reste du monde reste refusé.
@@ -301,10 +311,8 @@ def tiktok_refus(post: dict) -> str | None:
             return "tiktok : sujet mondial (TikTok réservé à l'Afrique et au rap francophone)"
     if video_seule(post):
         return None   # vidéos (clips, interviews) prioritaires sur TikTok : hors limite (24/10/2026), la limite vise les photos
-    deja =int(db.value("""SELECT COUNT(DISTINCT substring(reason from 'post-(\\d+)-')) FROM audit_log
-                           WHERE action = 'buffer.post' AND reason LIKE 'post-%-tiktok%' AND created_at >= CURRENT_DATE""") or 0)
-    if deja >= TIKTOK_PAR_JOUR:
-        return f"tiktok : {TIKTOK_PAR_JOUR} posts par jour au plus"
+    if images_pleines(post):
+        return f"tiktok : {IMAGES_PAR_JOUR} posts image par jour au plus"
     return None
 
 

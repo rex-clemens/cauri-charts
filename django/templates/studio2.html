@@ -406,6 +406,15 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
     <section class="vue" id="v-creer">
       <h1>Créer</h1>
       <p class="sous">Choisis ce que tu veux publier. Chaque outil te guide étape par étape. Le plus simple : colle un lien sur l'Accueil, le Studio choisit l'outil pour toi.</p>
+      <div class="carte" id="rs-carte">
+        <h2>Refrains du soir, avec Sika</h2>
+        <p class="msg" style="margin:-4px 0 12px">Colle jusqu'à 3 liens de clips, un par ligne. Le Studio trouve le refrain en 9:16, Sika annonce la sortie.</p>
+        <label class="champ">Liens<textarea id="rs-liens" rows="3" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://youtu.be/…"></textarea></label>
+        <label class="champ">Précision pour Sika (facultatif)<input id="rs-contexte" maxlength="300" placeholder="Ex. : premier extrait de son album"></label>
+        <button class="bascule" id="rs-droits" role="switch" aria-checked="false" style="margin-bottom:14px"><i></i><span><b>Je republie en connaissance de cause</b>Si une plateforme bloque la vidéo, je la supprime.</span></button>
+        <button class="btn large" id="rs-ok" type="button">Fabriquer les refrains</button>
+        <p class="msg" id="rs-msg"></p>
+      </div>
       <div class="outils" id="outils"></div>
       <div class="carte">
         <button class="plus" id="plus-outil" aria-expanded="false"><span>Créer un raccourci (un outil déjà réglé)</span><svg class="i"><use href="#i-bas"/></svg></button>
@@ -1200,6 +1209,20 @@ function brancheAssistant(pref, o) {
   };
 }
 
+// ---- REFRAINS DU SOIR : liens collés par le fondateur (17/12/2026)
+bascule($('#rs-droits'));
+$('#rs-ok').onclick = async () => {
+  const b = $('#rs-ok'), liens = $('#rs-liens').value.split(/\s+/).filter(Boolean);
+  if (!liens.length) return msg('#rs-msg', 'Colle au moins un lien.', false);
+  if (liens.length > 3) return msg('#rs-msg', 'Trois liens au plus à la fois.', false);
+  if (!actif($('#rs-droits'))) return msg('#rs-msg', 'Active l\'interrupteur des droits pour continuer.', false);
+  b.disabled = true; vibre();
+  try { const r = await post('/refrains/liens', {liens, contexte: $('#rs-contexte').value, droits: true});
+    $('#rs-liens').value = $('#rs-contexte').value = '';
+    msg('#rs-msg', `${r.ids.length} refrain${r.ids.length > 1 ? 's' : ''} en fabrication sur le PC. Tu seras prévenu quand c'est prêt.` + (r.refus.length ? ' ' + r.refus.join(' ; ') : ''), true); }
+  catch (e) { msg('#rs-msg', e.message, false); } finally { b.disabled = false; }
+};
+
 // ---- VIDÉO DE CLIP
 const clip = {etape: 1, fin: 'Fabriquer la vidéo', type: 'refrain'};
 const AIDES = {refrain: 'Le Studio trouve tout seul le refrain.', extrait: 'Tu choisis le début ; la durée fait le reste.', resume: 'Pour une vidéo longue : les temps forts enchaînés.'};
@@ -1450,7 +1473,7 @@ function apercuBouton(conteneur, donnees) {
 const dateFr = iso => new Date(iso).toLocaleString('fr-FR', {weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
 function quandHTML(id) {
   return `<div class="champ" style="margin-bottom:6px">Quand ?</div><div class="puces" id="${id}"><button type="button" class="puce on" data-q="">Maintenant</button>`
-    + `<button type="button" class="puce" data-q="soir">Ce soir 19 h</button><button type="button" class="puce" data-q="demain">Demain midi</button><button type="button" class="puce" data-q="choisir">Choisir le jour…</button></div>`
+    + `<button type="button" class="puce" data-q="soir">Ce soir 19 h</button><button type="button" class="puce" data-q="soir20">Ce soir 20 h</button><button type="button" class="puce" data-q="demain">Demain midi</button><button type="button" class="puce" data-q="choisir">Choisir le jour…</button></div>`
     + `<input type="datetime-local" id="${id}-dt" hidden style="margin:0 0 12px;width:100%;padding:10px;border-radius:12px;border:1px solid var(--trait2)">`;
 }
 function quandBranche(id) {
@@ -1459,7 +1482,7 @@ function quandBranche(id) {
 function quandValeur(id) {   // '' = maintenant ; sinon l'heure en ISO ; lève une erreur lisible
   const q = ($('#' + id + ' .puce.on') || {dataset: {}}).dataset.q || '', d = new Date();
   if (!q) return '';
-  if (q === 'soir') { d.setUTCHours(19, 0, 0, 0); if (d - Date.now() < 10 * 6e4) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString(); }
+  if (q === 'soir' || q === 'soir20') { d.setUTCHours(q === 'soir' ? 19 : 20, 0, 0, 0); if (d - Date.now() < 10 * 6e4) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString(); }
   if (q === 'demain') { d.setUTCDate(d.getUTCDate() + 1); d.setUTCHours(12, 0, 0, 0); return d.toISOString(); }
   const v = $('#' + id + '-dt').value; if (!v) throw new Error('Choisis le jour et l\'heure.');
   const x = new Date(v); if (x - Date.now() < 6 * 6e4) throw new Error('Choisis une heure à venir (au moins dans 6 minutes).');
@@ -1564,6 +1587,7 @@ function demandeReseaux(titre, choix, defaut, video) {
     $('#fe-titre').textContent = titre;
     const ap = APERCU; APERCU = null;
     $('#fe-quand-zone').innerHTML = ap ? quandHTML('fe-quand') : ''; if (ap) quandBranche('fe-quand');
+    if (ap && ap.soir20 && new Date().getUTCHours() < 20) $('#fe-quand [data-q="soir20"]').click();   // refrains du soir (16/12/2026)
     $('#fe-leg-zone').innerHTML = ap ? legendesHTML('fe-leg') : ''; if (ap) legendesBranche('fe-leg', () => ap.legende || '');
     if (ap) apercuBouton($('#fe-apercu'), () => ({...ap, legendes: legendesValeur('fe-leg')})); else $('#fe-apercu').innerHTML = '';
     let memo = null; try { memo = JSON.parse(localStorage.getItem('studio-reseaux') || 'null'); } catch (e) {}   // derniers réseaux choisis (v3)
@@ -1781,7 +1805,7 @@ function projetClip(j) {
       $('#cp-ig').value = a.instagram ? '@' + a.instagram : ''; $('#cp-tt').value = a.tiktok ? '@' + a.tiktok : ''; $('#cp-ig').dataset.avant = $('#cp-ig').value; $('#cp-tt').dataset.avant = $('#cp-tt').value; }).catch(() => {});
     const publier = async forcer => {
       const m = choisie('#cp-mode').m || 'complete', fr = $('#cp-fr').value || p.legende_fr || '';
-      APERCU = {images: [j.vignette], video: j.video, legende: m === 'aucune' ? $('#cp-accroche').value : m === 'courte' ? ($('#cp-accroche').value || fr.split('\n')[0]) : fr};
+      APERCU = {images: [j.vignette], video: j.video, legende: m === 'aucune' ? $('#cp-accroche').value : m === 'courte' ? ($('#cp-accroche').value || fr.split('\n')[0]) : fr, soir20: !!p.refrain_soir};
       const c = await demandeReseaux(j.statut === 'envoye' ? 'Republier' : 'Publier', [
         {id: 'auto', titre: 'Publier maintenant', sous: 'Avec le son de la vidéo, dans 2 minutes.', icone: 'envoi'},
         {id: 'notif', titre: 'J\'ajoute ma musique', sous: 'Instagram et TikTok t\'envoient une notification pour choisir le son.', icone: 'musique'}], p.reseaux, true);

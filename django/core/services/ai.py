@@ -124,7 +124,7 @@ class GroqClient:
         if not self.is_available():
             raise PlatformException(f"{self.NAME} : clé absente")
         from core.services import ia_budget
-        if self.NAME == "DeepSeek" and not ia_budget.peut("deepseek"):
+        if self.NAME == "DeepSeek" and not ia_budget.peut("deepseek", 0.8):   # 20 % gardés pour la plume (16/12/2026)
             raise PlatformException("DeepSeek : budget du jour atteint")
         last = "aucun modèle disponible"
         for model in self.models:

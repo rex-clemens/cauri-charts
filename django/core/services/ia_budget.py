@@ -105,7 +105,8 @@ def gemini(prompt: str, recherche: bool = True, reflexion: str = "low", part: fl
     return texte, sources
 
 
-def deepseek(prompt: str, modele: str = "deepseek-v4-pro", max_tokens: int = 32000, part: float = 1.0, timeout: int = 1800) -> str:
+def deepseek(prompt: str, modele: str = "deepseek-v4-pro", max_tokens: int = 32000, part: float = 1.0, timeout: int = 1800,
+             reflexion: bool = True) -> str:
     """Appel DeepSeek compté (même règle que gemini()). Refusé si le budget du jour est atteint."""
     import json as _json
     from core.services.platforms import HttpClient, PlatformException
@@ -114,7 +115,8 @@ def deepseek(prompt: str, modele: str = "deepseek-v4-pro", max_tokens: int = 320
     r = HttpClient(timeout).request("POST", "https://api.deepseek.com/chat/completions",
                                     {"Authorization": "Bearer " + env.get("DEEPSEEK_API_KEY", ""), "Content-Type": "application/json"},
                                     _json.dumps({"model": modele, "messages": [{"role": "user", "content": prompt}],
-                                                 "max_tokens": max_tokens}, ensure_ascii=False).encode())
+                                                 "max_tokens": max_tokens,
+                                                 **({} if reflexion else {"thinking": {"type": "disabled"}})}, ensure_ascii=False).encode())
     try:
         d = _json.loads(r["body"])
     except ValueError:

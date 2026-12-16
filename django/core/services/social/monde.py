@@ -791,8 +791,7 @@ def construit(fiches: list, jour: date, theme: str, kicker: str, entete: str, fi
             article = None
     legende = _legende(fiches, entete)
     if illustration_ia:
-        from core.services.social.bilingue import mention_illustration
-        legende = mention_illustration(legende)
+        legende += "\n\nIllustration générée par IA"
     hashtags = "#CauriMonde #CauriCharts #ActuMusique #Musique #" + re.sub(r"\W", "", _sans_accents(une_fiche["artiste"]).title())[:30]
     faits = {"day": jour.isoformat(), "fiches": [{k: v for k, v in f.items() if k not in ("items", "mots", "noms", "date")} for f in fiches],
              "due": due.isoformat() if due else None}

@@ -68,6 +68,11 @@ def monde(request):
             studio.envoie_programmes()
         except Exception:  # noqa: BLE001
             pass
+        try:   # 16/12/2026 : refrains du soir, jusqu'à 3 nouveaux clips déposés dans la file du PC à partir de 14 h GMT
+            from core.services.social import refrains_soir
+            refrains_soir.tourne()
+        except Exception:  # noqa: BLE001
+            pass
         try:   # toutes les 3 h : vues et j'aime des posts partis chez Meta (14 derniers jours)
             from datetime import datetime as _dt, timezone as _tz
             _n = _dt.now(_tz.utc)

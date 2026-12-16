@@ -650,7 +650,7 @@ Rends un objet JSON, rien d'autre :
 {"etiquette": "2 ou 3 mots en majuscules (ex. MOMENT VIRAL, EN CONCERT, EN STUDIO, BACKSTAGE)",
  "accroche": "le TITRE selon les règles : l'info directe, les noms d'abord, 70 caractères maximum, sans point final ; jamais une description de ce qu'on voit (vêtements, décor)",
  "artiste": "nom de l'artiste principal si certain, sinon chaîne vide",
- "legende_fr": "en français, de la longueur de la légende d'origine (une ligne si le créateur a écrit une ligne, rien de plus qu'une phrase s'il n'a rien écrit, 3 phrases au plus sinon) : le contexte, ce qui rend ce moment important, puis une vraie question au public",
+ "legende_fr": "en français, une ou deux phrases, 180 signes au plus : le contexte, ce qui rend ce moment important",
  "legende_en": "la même légende en anglais"}"""
 
 
@@ -690,7 +690,12 @@ def analyse(images: list[str], infos: dict) -> dict:
         if not texte:
             raise RuntimeError(dernier or "aucune réponse")
         d = json.loads(texte[texte.find("{"): texte.rfind("}") + 1])
-        return {k: str(d.get(k) or "").strip() for k in ("etiquette", "accroche", "artiste", "legende_fr", "legende_en")}
+        d = {k: str(d.get(k) or "").strip() for k in ("etiquette", "accroche", "artiste", "legende_fr", "legende_en")}
+        if d["legende_fr"]:   # 16/12/2026 : DeepSeek a le dernier mot sur le texte, avant la validation du fondateur
+            from core.services.social import plume
+            source = "\n".join([d["accroche"], d["legende_fr"], str(infos.get("contexte") or "")[:600]]).strip()
+            d["legende_fr"] = plume.reecris(source, plume.recentes()) or d["legende_fr"]
+        return d
     except Exception as exc:  # noqa: BLE001
         log_write("social", "warning", f"studio, analyse IA : {str(exc)[:200]}")
         return {}
@@ -1286,6 +1291,9 @@ def traite(job_id: int) -> dict:
                 raise RuntimeError("le début est après la fin de la vidéo")
             _maj(job_id, statut="analyse")
             sugg = analyse(images_cles(source, tmp, debut, fin), {**infos, "contexte": p.get("contexte") or ""})
+            if p.get("refrain_soir"):   # refrains du soir : Sika annonce la sortie, DeepSeek écrit (17/12/2026)
+                from core.services.social import refrains_soir
+                refrains_soir.ecris(p, infos, sugg)
             credit = p.get("credit") or credit_auto(infos)
             etiquette = p.get("etiquette") or sugg.get("etiquette") or "VIDÉO"
             accroche = p.get("accroche") or sugg.get("accroche") or (infos.get("title") or "")[:70]
@@ -1347,6 +1355,9 @@ def traite(job_id: int) -> dict:
                                   "ON A REGARDÉ LE DOC" if p.get("titre_ba_doc") else "")
                 except Exception as exc:  # noqa: BLE001 — sans titres plutôt que pas de vidéo
                     log_write("studio", "warning", f"bande-annonce, titres non posés : {str(exc)[:200]}")
+            if p.get("sika"):   # refrains du soir (16/12/2026) : Sika dit une info au début de l'extrait
+                from core.services.social import refrains_soir
+                p["sika_posee"] = refrains_soir.habille(video, p["sika"], tmp)
             if couv:   # la vignette (couverture Instagram / Facebook en direct, aperçu du Studio) = la couverture choisie
                 Image.open(couv).convert("RGB").save(vignette, quality=92)
             else:
@@ -1364,6 +1375,9 @@ def traite(job_id: int) -> dict:
                 storage.store_media("social", os.path.basename(tg), open(tg, "rb").read(), "video/mp4")
             storage.store_media("social", nom + ".jpg", open(vignette, "rb").read(), "image/jpeg")
             _maj(job_id, statut="pret", video=nom + ".mp4", vignette=nom + ".jpg", params=p)
+            if p.get("refrain_soir"):
+                from core.services import notif
+                notif.envoie(f"Refrain du soir : {artiste}", f"« {accroche} » est prêt. Regarde-le et programme-le pour 20 h.", projet=job_id)
             return {"statut": "pret", "video": nom + ".mp4"}
         except TacheAnnulee:
             return {"statut": "annule"}

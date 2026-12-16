@@ -235,7 +235,8 @@ def test_menage_disque_efface_les_images_passageres_de_plus_de_15_jours(monkeypa
     monkeypatch.setattr(storage, "MEDIA", tmp_path)
     from core import db as _db
     monkeypatch.setattr(_db, "all",
-                        lambda *a, **k: [{"image_square": "social/a-venir.jpg", "image_story": None, "video": None,
+                        lambda sql, *a, **k: [{"video": "programmee.mp4", "vignette": "programmee.jpg", "params": "{}"}]
+                        if "studio_jobs" in sql else [{"image_square": "social/a-venir.jpg", "image_story": None, "video": None,
                                           "carousel": '["a-venir-1.jpg"]'}])
     now = 1_000_000_000.0
     def fichier(chemin, jours):
@@ -246,8 +247,9 @@ def test_menage_disque_efface_les_images_passageres_de_plus_de_15_jours(monkeypa
         return f
     vieux, recent = fichier("social/vieux.jpg", 16), fichier("news/recent.jpg", 3)
     episode, a_venir = fichier("social/cauri-raconte-x.mp4", 20), fichier("social/a-venir-1.jpg", 40)
+    programmee = fichier("social/programmee.mp4", 45)   # extrait du Studio programmé pour plus tard
     artiste, news_vieux = fichier("artists/plans/p.jpg", 400), fichier("news/ancien.jpg", 90)
     assert storage.menage_disque(now).startswith("2 ")
     assert not vieux.exists() and not news_vieux.exists()
-    assert recent.exists() and episode.exists() and a_venir.exists() and artiste.exists()
+    assert recent.exists() and episode.exists() and a_venir.exists() and artiste.exists() and programmee.exists()
     assert storage.menage_disque(now + 60) == "déjà fait"

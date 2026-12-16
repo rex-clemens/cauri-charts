@@ -4,8 +4,8 @@
 name: Vidéos du jour
 
 on:
-  schedule:
-    - cron: "0 10 * * *"
+  # 16/12/2026 : plus de lancement automatique (YouTube refuse les serveurs de GitHub, rien ne sortait). Remplacé par les
+  # refrains du soir (core/services/social/refrains_soir.py), fabriqués sur le PC. Reste lançable à la main.
   workflow_dispatch:
     inputs:
       essai:

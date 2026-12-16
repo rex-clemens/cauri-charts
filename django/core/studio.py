@@ -407,6 +407,24 @@ def fabriquer(request, chemin):
     return _json({"id": job_id, "erreur": erreur})
 
 
+def refrains_liens(request, chemin):
+    """POST {liens: [...], contexte, droits} : jusqu'à 3 refrains 9:16 avec Sika, fabriqués sur le PC (17/12/2026)."""
+    _verifie(chemin)
+    u = _utilisateur(request)
+    if not u or request.method != "POST":
+        return _json({"erreur": "connexion requise"}, 401)
+    c = _corps(request)
+    if not c.get("droits"):
+        return _json({"erreur": "active l'interrupteur des droits"}, 400)
+    l = c.get("liens") if isinstance(c.get("liens"), list) else str(c.get("liens") or "").split()
+    if not l:
+        return _json({"erreur": "colle au moins un lien"}, 400)
+    from core.services.social import refrains_soir
+    creer_tables()
+    r = refrains_soir.liens([str(x) for x in l], u["id"], str(c.get("contexte") or "").strip())
+    return _json(r if r["ids"] else {"erreur": " ; ".join(r["refus"]) or "aucun lien utilisable"}, 200 if r["ids"] else 400)
+
+
 PLATEFORMES_POST = ("instagram", "facebook", "tiktok", "telegram")
 
 

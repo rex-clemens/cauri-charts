@@ -66,6 +66,7 @@ jobs:
       AI_PROVIDER: groq   # texte : Groq gratuit d'abord, Gemini (payant) en secours — budget 5 € / mois
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}   # la plume relit les légendes (16/12/2026)
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
@@ -140,6 +141,7 @@ jobs:
       AI_PROVIDER: groq   # texte : Groq gratuit d'abord, Gemini (payant) en secours — budget 5 € / mois
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}

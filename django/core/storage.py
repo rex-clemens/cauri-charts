@@ -119,6 +119,10 @@ def menage_disque(maintenant: float | None = None, toutes_les: int = 6 * 3600) -
         for r in db.all("SELECT image_square, image_story, video, carousel FROM social_posts WHERE slot_date >= CURRENT_DATE - 1"):
             gardes |= {Path(str(x)).name for x in (r["image_square"], r["image_story"], r["video"]) if x}
             gardes |= set(re.findall(r"[\w.-]+\.(?:jpg|png|mp4)", r["carousel"] or ""))
+        # 16/12/2026 : projets du Studio programmés pour plus tard (extraits de janvier) : gardés jusqu'à leur envoi
+        for r in db.all("SELECT video, vignette, params FROM studio_jobs WHERE params LIKE ?", ['%"programme": {%']):
+            gardes |= {Path(str(x)).name for x in (r["video"], r["vignette"]) if x}
+            gardes |= set(re.findall(r"[\w.-]+\.(?:jpg|png|mp4)", str(r["params"] or "")))
     except Exception:  # noqa: BLE001
         gardes = None
     if gardes is None:

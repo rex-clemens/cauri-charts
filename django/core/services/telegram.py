@@ -84,14 +84,15 @@ def send_chart(code: str = chart_top.REGION, force: bool = False, http: HttpClie
 
 
 def post_caption(post: dict, limit: int = 1024) -> str:
-    """Légende HTML d'un post (titre, texte, hashtags, lien), tronquée à la limite des légendes Telegram."""
-    tail = f"\n\n{escape((post.get('hashtags') or '').lower())}\n👉 <a href=\"{url('/')}\">cauricharts.com</a>"
-    head = f"<b>{escape(post['title'])}</b>\n\n"
-    body = escape(post.get("caption") or "")
-    room = limit - len(head) - len(tail)
+    """Légende HTML d'un post (le même texte court que sur les autres réseaux, hashtags, lien), à la limite de Telegram."""
+    from core.services.social import plume
+    tail = f"\n👉 <a href=\"{url('/')}\">cauricharts.com</a>"
+    room = limit - len(tail)
+    brut = plume.legende(post)
+    body = escape(plume.legende(post, limite=room - (len(escape(brut)) - len(brut))) if len(escape(brut)) > room else brut)
     if len(body) > room:
         body = body[: max(0, room - 1)].rsplit("\n", 1)[0].rstrip() + "…"
-    return head + body + tail
+    return body + tail
 
 
 def send_post(post: dict, force: bool = False, http: HttpClient | None = None) -> str:
@@ -144,14 +145,6 @@ def send_post(post: dict, force: bool = False, http: HttpClient | None = None) -
             if k == 0:
                 media[0].update({"caption": caption, "parse_mode": "HTML"})
             call("sendMediaGroup", {"chat_id": chat, "media": media}, http)
-    try:
-        from core.services.social import bilingue
-        anglais = bilingue.en(post, 3000)   # la même traduction que sur Instagram, TikTok et Facebook
-        if anglais:
-            call("sendMessage", {"chat_id": chat, "text": f"{bilingue.DRAPEAU_EN} <b>{escape(anglais['title'])}</b>\n\n{escape(anglais['caption'])}",
-                                 "parse_mode": "HTML", "disable_web_page_preview": True}, http)
-    except PlatformException:
-        pass   # la version anglaise ne bloque jamais l'envoi du post
     audit.log(None, "telegram.post", "social_post", post["id"], key, {"images": len(photos)}, None)
     return f"envoyé ({key}, {len(photos)} images)"
 

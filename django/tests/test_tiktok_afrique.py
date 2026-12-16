@@ -28,9 +28,9 @@ def test_sujet_mondial_refuse_sujet_africain_garde(monkeypatch):
     assert buffer.tiktok_refus(_post()) is None
 
 
-def test_trois_par_jour(monkeypatch):
-    monkeypatch.setattr(buffer.db, "value", lambda *a, **k: 3)
-    assert "3 posts" in buffer.tiktok_refus(_post())
+def test_deux_posts_image_par_jour(monkeypatch):
+    monkeypatch.setattr(buffer.db, "value", lambda *a, **k: 2)
+    assert "2 posts" in buffer.tiktok_refus(_post())
 
 
 def test_heures_de_pointe_africaines():
