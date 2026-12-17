@@ -247,7 +247,8 @@ def passe() -> dict:
         sonne += [x for x in reseaux.pop("a_sonner", []) if x["id"] not in {y["id"] for y in sonne}]
     except Exception as exc:  # noqa: BLE001 — la veille des réseaux ne bloque jamais la garde
         log_write("veille", "warning", f"réseaux des artistes : {exc}")
-    sonne = sorted(sonne, key=lambda x: -x["importance"])[:SONNE_MAX]
+    # un pic de vues TikTok reste dans la veille : il ne prend plus la place d'une vraie info (17/12/2026)
+    sonne = sorted((x for x in sonne if "-pic-" not in str(x.get("cle") or "")), key=lambda x: -x["importance"])[:SONNE_MAX]
     sonner(sonne)
     resume = {"recherches": len(flux), "vides": sum(1 for x in flux if not x), "articles": len(articles),
               "nouvelles_sources": nouvelles, "nouvelles_alertes": alertes, "notifiees": len(sonne), **reseaux}

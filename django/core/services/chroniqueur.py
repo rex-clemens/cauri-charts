@@ -247,6 +247,11 @@ def projet_studio(alerte_id: int, statut: str = "a_valider", lien_article: str =
     return int(jid)
 
 
+def pic_tiktok(al: dict) -> bool:
+    """Une vidéo TikTok qui marche n'est pas une histoire : elle reste une alerte de la veille, jamais un article (17/12/2026)."""
+    return "-pic-" in str(al.get("cle") or "")
+
+
 def automatique(alerte_ids: list) -> None:
     """Pour chaque alerte forte : le Chroniqueur écrit, puis un projet « Chronique » arrive dans le Studio (À valider),
     avec une notification qui reste affichée comme celles de Buffer. Record, distinction, sortie et concert validés par
@@ -262,6 +267,8 @@ def automatique(alerte_ids: list) -> None:
             for aid in alerte_ids:
                 al = db.one("SELECT * FROM veille_alertes WHERE id = ?", [aid])
                 if not al or al.get("chronique_etat") in ("pret", "publie", "en_cours"):
+                    continue
+                if pic_tiktok(al):
                     continue
                 try:
                     db.run("UPDATE veille_alertes SET chronique_etat = 'en_cours' WHERE id = ?", [aid])
