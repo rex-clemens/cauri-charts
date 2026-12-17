@@ -408,8 +408,10 @@ h2 { margin: 0 0 10px; font: 700 17px/1.3 Unbounded, sans-serif }
       <p class="sous">Choisis ce que tu veux publier. Chaque outil te guide étape par étape. Le plus simple : colle un lien sur l'Accueil, le Studio choisit l'outil pour toi.</p>
       <div class="carte" id="rs-carte">
         <h2>Refrains du soir, avec Sika</h2>
-        <p class="msg" style="margin:-4px 0 12px">Colle jusqu'à 3 liens de clips, un par ligne. Le Studio trouve le refrain en 9:16, Sika annonce la sortie.</p>
-        <label class="champ">Liens<textarea id="rs-liens" rows="3" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://youtu.be/…"></textarea></label>
+        <p class="msg" style="margin:-4px 0 12px">Envoie jusqu'à 3 clips, ou colle leurs liens. Le Studio trouve le refrain en 9:16, Sika annonce la sortie.</p>
+        <label class="btn second" style="cursor:pointer;margin-bottom:12px"><svg class="i"><use href="#i-photo"/></svg>Envoyer un clip<input id="rs-fichiers" type="file" accept="video/*" multiple hidden></label>
+        <div id="rs-clips"></div>
+        <label class="champ">… ou des liens, un par ligne<textarea id="rs-liens" rows="3" inputmode="url" autocomplete="off" autocapitalize="off" placeholder="https://youtu.be/…"></textarea></label>
         <label class="champ">Précision pour Sika (facultatif)<input id="rs-contexte" maxlength="300" placeholder="Ex. : premier extrait de son album"></label>
         <button class="bascule" id="rs-droits" role="switch" aria-checked="false" style="margin-bottom:14px"><i></i><span><b>Je republie en connaissance de cause</b>Si une plateforme bloque la vidéo, je la supprime.</span></button>
         <button class="btn large" id="rs-ok" type="button">Fabriquer les refrains</button>
@@ -1211,9 +1213,52 @@ function brancheAssistant(pref, o) {
 
 // ---- REFRAINS DU SOIR : liens collés par le fondateur (17/12/2026)
 bascule($('#rs-droits'));
+let rsClips = [];   // clips envoyés en fichier (17/12/2026) : {f, artiste, titre, nouveau, media}
+const RS_MO = 100;
+function rsDessine() {
+  $('#rs-clips').innerHTML = rsClips.map((c, i) => `<div style="margin-bottom:16px;padding-bottom:6px;border-bottom:1px solid var(--trait, #8884)"><p class="msg" style="margin:0 0 10px;overflow-wrap:anywhere">${esc(c.f.name)} · ${Math.max(1, Math.round(c.f.size / 1048576))} Mo</p>
+    <label class="champ">Artiste<input data-rs="${i}" data-k="artiste" maxlength="70" value="${esc(c.artiste)}"></label>
+    <label class="champ">Titre<input data-rs="${i}" data-k="titre" maxlength="70" value="${esc(c.titre)}"></label>
+    <button class="bascule" data-rsn="${i}" type="button" role="switch" aria-checked="${c.nouveau}" style="margin-bottom:10px"><i></i><span><b>Vient de sortir</b>Active seulement si le clip a moins de 14 jours.</span></button>
+    <button class="lien rouge" data-rsx="${i}" type="button">Retirer</button></div>`).join('');
+  $$('#rs-clips [data-rs]').forEach(x => x.oninput = () => { rsClips[x.dataset.rs][x.dataset.k] = x.value; });
+  $$('#rs-clips [data-rsn]').forEach(x => x.onclick = () => { const c = rsClips[x.dataset.rsn]; c.nouveau = !c.nouveau; x.setAttribute('aria-checked', c.nouveau); });
+  $$('#rs-clips [data-rsx]').forEach(x => x.onclick = () => { rsClips.splice(+x.dataset.rsx, 1); rsDessine(); });
+}
+$('#rs-fichiers').onchange = e => {
+  const refus = [];
+  for (const f of e.target.files) {
+    if (f.size > RS_MO * 1048576) { refus.push(`${f.name} dépasse ${RS_MO} Mo`); continue; }
+    if (rsClips.length >= 3) { refus.push('trois clips au plus à la fois'); break; }
+    const m = f.name.replace(/\.\w{2,4}$/, '').replace(/_/g, ' ').replace(/\s*[\[(][^\])]*[\])]/g, '').trim().split(/\s+[-–—|]\s+/);
+    rsClips.push({f, artiste: m.length > 1 ? m[0] : '', titre: m.length > 1 ? m[1] : '', nouveau: false, media: 0});
+  }
+  e.target.value = ''; rsDessine(); msg('#rs-msg', refus.join(' ; '), false);
+};
+async function rsEnvoie(c, n, total) {
+  const T = 3.5 * 1024 * 1024, parts = Math.max(1, Math.ceil(c.f.size / T));
+  const ext = /\.\w{2,4}$/.test(c.f.name) ? c.f.name.split('.').pop().toLowerCase() : (c.f.type === 'video/quicktime' ? 'mov' : 'mp4');
+  const r = await post('/medias/envoi', {nom: c.f.name, ext, taille: c.f.size, parts, dossier: ''});
+  for (let k = 0; k < parts; k++) { await envoie(`/medias/${r.id}/morceau?k=${k}`, c.f.slice(k * T, (k + 1) * T)); msg('#rs-msg', `Envoi du clip ${n}/${total} · ${Math.round((k + 1) / parts * 100)} %. Garde la page ouverte.`, true); }
+  await post('/medias/' + r.id + '/fin'); c.media = r.id;
+}
+async function rsLance() {   // les fichiers d'abord, puis la fabrication ; un clip déjà arrivé n'est pas renvoyé après une coupure
+  const b = $('#rs-ok'), l = [...rsClips];
+  if (l.some(c => !c.artiste.trim() || !c.titre.trim())) return msg('#rs-msg', "Écris l'artiste et le titre de chaque clip.", false);
+  if (!actif($('#rs-droits'))) return msg('#rs-msg', "Active l'interrupteur des droits pour continuer.", false);
+  b.disabled = $('#rs-fichiers').disabled = true; vibre();
+  try {
+    for (const [n, c] of l.entries()) if (!c.media) await rsEnvoie(c, n + 1, l.length);
+    const r = await post('/refrains/liens', {fichiers: l.map(c => ({media: c.media, artiste: c.artiste.trim(), titre: c.titre.trim(), nouveau: c.nouveau})), contexte: $('#rs-contexte').value, droits: true});
+    rsClips = []; rsDessine(); $('#rs-contexte').value = '';
+    msg('#rs-msg', `${r.ids.length} refrain${r.ids.length > 1 ? 's' : ''} en fabrication sur le PC. Tu seras prévenu quand c'est prêt.` + (r.refus.length ? ' ' + r.refus.join(' ; ') : ''), true);
+  } catch (e) { msg('#rs-msg', e.message, false); } finally { b.disabled = $('#rs-fichiers').disabled = false; }
+}
 $('#rs-ok').onclick = async () => {
   const b = $('#rs-ok'), liens = $('#rs-liens').value.split(/\s+/).filter(Boolean);
-  if (!liens.length) return msg('#rs-msg', 'Colle au moins un lien.', false);
+  if (rsClips.length && liens.length) return msg('#rs-msg', 'Les clips ou les liens, pas les deux en même temps.', false);
+  if (rsClips.length) return rsLance();
+  if (!liens.length) return msg('#rs-msg', 'Envoie un clip ou colle un lien.', false);
   if (liens.length > 3) return msg('#rs-msg', 'Trois liens au plus à la fois.', false);
   if (!actif($('#rs-droits'))) return msg('#rs-msg', 'Active l\'interrupteur des droits pour continuer.', false);
   b.disabled = true; vibre();

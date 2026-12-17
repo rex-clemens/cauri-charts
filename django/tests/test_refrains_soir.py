@@ -52,3 +52,21 @@ def test_tourne_seulement_l_apres_midi(monkeypatch):
 
 def test_video_id():
     assert R._video_id("https://www.youtube.com/watch?v=eC4xZxVWkKE") == R._video_id("https://youtu.be/eC4xZxVWkKE") == "eC4xZxVWkKE"
+
+
+def test_clips_envoyes_en_fichier(monkeypatch):
+    """17/12/2026 : le fondateur envoie le clip lui-même ; « vient de sortir » n'est dit que s'il l'a coché."""
+    import json
+    deposes = []
+    medias = {5: {"id": 5, "url": "https://x/5.mp4", "genre": "video", "statut": "pret"},
+              6: {"id": 6, "url": "", "genre": "video", "statut": "envoi"}}
+    monkeypatch.setattr(R.db, "one", lambda sql, p=None: medias.get(p[0]) if "studio_medias" in sql else None)
+    monkeypatch.setattr(R.db, "insert", lambda t, d: deposes.append(d) or len(deposes))
+    r = R.fichiers([{"media": 5, "artiste": "Asake ", "titre": "In God We Trust", "nouveau": True},
+                    {"media": 6, "artiste": "A", "titre": "B"}, {"media": 5, "artiste": "", "titre": "B"}], 1)
+    assert r["ids"] == [1] and len(r["refus"]) == 2
+    p = json.loads(deposes[0]["params"])
+    assert deposes[0]["statut"] == "attente_pc" and p["artiste"] == "Asake" and p["fichier"] == 5 and p["publie"]
+    t = R.source({"artiste": "Asake", "title": "In God We Trust", "publie": p["publie"], "fichier": 5})
+    assert t == "Nouveau clip de Asake : « In God We Trust », sorti ces derniers jours."
+    assert R.source({"artiste": "A", "title": "B", "fichier": 5}) == "Clip de A : « B »."

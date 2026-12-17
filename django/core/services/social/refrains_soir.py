@@ -143,7 +143,7 @@ def source(c: dict) -> str:
     desc = re.sub(r"https?://\S+|#\S+|\S+@\S+", "", c.get("description") or "")
     desc = "\n".join(l.strip() for l in desc.split("\n") if len(l.strip()) > 3)[:900]
     t = (f"{'Nouveau clip' if recent else 'Clip'} de {c['artiste']}" + (f" ({country_name(c['pays'])})" if c.get("pays") else "")
-         + f" : « {c['title']} »" + (f", {sortie} sur YouTube." if sortie else "."))
+         + f" : « {c['title']} »" + (f", {sortie}" + ("." if c.get("fichier") else " sur YouTube.") if sortie else "."))
     if c.get("vues") and len(desc) < 40:   # les vues seulement quand on ne sait rien d'autre de la sortie (17/12/2026)
         rond = 10 ** max(0, len(str(c["vues"])) - 2)
         t += f"\nPlus de {c['vues'] // rond * rond:,} vues.".replace(",", " ")
@@ -176,7 +176,7 @@ def ecris(p: dict, infos: dict, suggestion: dict | None = None) -> None:
         chaine = avant[0].strip()   # chaîne d'un label : l'artiste est dans « Artiste - Titre »
     artiste = p.get("artiste") or infos.get("artist") or (suggestion or {}).get("artiste") or chaine
     titre = p.get("accroche") or titre_propre(infos.get("track") or infos.get("title") or "", artiste)
-    c = {"artiste": artiste, "title": titre, "pays": p.get("pays"), "publie": str(infos.get("upload_date") or ""),
+    c = {"artiste": artiste, "title": titre, "pays": p.get("pays"), "publie": str(p.get("publie") or infos.get("upload_date") or ""), "fichier": p.get("fichier"),
          "vues": int(infos.get("view_count") or 0), "description": infos.get("description") or "", "contexte": p.get("contexte")}
     txt = source(c)
     recent = _sortie(c["publie"])[1]
@@ -217,6 +217,29 @@ def liens(textes: list, auteur: int, contexte: str = "") -> dict:
                       WHERE tpi.platform = 'youtube' AND tpi.external_id = ? LIMIT 1""", [vid]) if vid else None
         plus = {"track_id": int(r["id"]), "accroche": r["title"][:70], "artiste": r["name"], "pays": r["pays"]} if r else {}
         faits.append(_depose(lien[:1000], jour, auteur, contexte=contexte[:300], origine="lien collé par le fondateur", **plus))
+    return {"ids": faits, "refus": refus}
+
+
+def fichiers(envois: list, auteur: int, contexte: str = "") -> dict:
+    """Clips envoyés en fichier par le fondateur (17/12/2026 : YouTube bloque les téléchargements du PC). Chaque envoi :
+    {media, artiste, titre, nouveau}. Un fichier ne dit ni qui chante ni quand c'est sorti : le fondateur le précise."""
+    jour, faits, refus = datetime.now(timezone.utc).date(), [], []
+    for e in envois[:PAR_JOUR]:
+        artiste, titre = (re.sub(r"\s+", " ", str(e.get(k) or "")).strip()[:70] for k in ("artiste", "titre"))
+        m = db.one("SELECT id, url, genre, statut FROM studio_medias WHERE id = ?", [int(e.get("media") or 0)])
+        if not m or m["statut"] != "pret" or m["genre"] != "video" or not m["url"]:
+            refus.append(f"« {titre or 'clip'} » : la vidéo n'est pas arrivée")
+            continue
+        if not artiste or not titre:
+            refus.append("il manque l'artiste ou le titre")
+            continue
+        r = db.one("""SELECT a.id, COALESCE(a.base_country, gc.code) AS pays FROM artists a LEFT JOIN countries gc ON gc.id = a.guessed_country_id
+                      WHERE LOWER(a.name) = LOWER(?) ORDER BY a.youtube_subscribers DESC NULLS LAST LIMIT 1""", [artiste])
+        t = db.value("SELECT id FROM tracks WHERE artist_id = ? AND LOWER(title) = LOWER(?) LIMIT 1", [r["id"], titre]) if r else None
+        plus = {**({"pays": r["pays"]} if r and r["pays"] else {}), **({"track_id": int(t)} if t else {}),
+                **({"publie": jour.isoformat()} if e.get("nouveau") else {})}
+        faits.append(_depose(m["url"], jour, auteur, contexte=contexte[:300], origine="clip envoyé par le fondateur",
+                             fichier=int(m["id"]), artiste=artiste, accroche=titre, credit=artiste, **plus))
     return {"ids": faits, "refus": refus}
 
 

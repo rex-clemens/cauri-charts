@@ -348,7 +348,8 @@ def _lance(job_id: int) -> str | None:
         db.update("studio_jobs", {"statut": "attente_pc"}, "id = :id", {"id": job_id})
         storage.marque_relais(f"relais/studio/job-{job_id}.json", json.dumps({"job": job_id}).encode())
 
-    if hote.endswith("youtube.com") or hote.endswith("youtu.be") or paroles or yt_montage:
+    sika = '"refrain_soir": ' in str((j or {}).get("params") or "")   # image et voix de Sika : sur le PC (17/12/2026)
+    if hote.endswith("youtube.com") or hote.endswith("youtu.be") or paroles or yt_montage or sika:
         au_pc()
         return None
     jeton = env.get("GH_DISPATCH_TOKEN", "")
@@ -408,7 +409,7 @@ def fabriquer(request, chemin):
 
 
 def refrains_liens(request, chemin):
-    """POST {liens: [...], contexte, droits} : jusqu'à 3 refrains 9:16 avec Sika, fabriqués sur le PC (17/12/2026)."""
+    """POST {liens: [...] ou fichiers: [{media, artiste, titre, nouveau}], contexte, droits} : jusqu'à 3 refrains 9:16 avec Sika, fabriqués sur le PC (17/12/2026)."""
     _verifie(chemin)
     u = _utilisateur(request)
     if not u or request.method != "POST":
@@ -417,10 +418,15 @@ def refrains_liens(request, chemin):
     if not c.get("droits"):
         return _json({"erreur": "active l'interrupteur des droits"}, 400)
     l = c.get("liens") if isinstance(c.get("liens"), list) else str(c.get("liens") or "").split()
-    if not l:
-        return _json({"erreur": "colle au moins un lien"}, 400)
+    envois = c.get("fichiers") if isinstance(c.get("fichiers"), list) else []
+    envois = [x for x in envois if isinstance(x, dict) and str(x.get("media") or "").isdigit()]
+    if not l and not envois:
+        return _json({"erreur": "colle un lien ou envoie un clip"}, 400)
     from core.services.social import refrains_soir
     creer_tables()
+    if envois:
+        r = refrains_soir.fichiers(envois, u["id"], str(c.get("contexte") or "").strip())
+        return _json(r if r["ids"] else {"erreur": " ; ".join(r["refus"]) or "aucun clip utilisable"}, 200 if r["ids"] else 400)
     r = refrains_soir.liens([str(x) for x in l], u["id"], str(c.get("contexte") or "").strip())
     return _json(r if r["ids"] else {"erreur": " ; ".join(r["refus"]) or "aucun lien utilisable"}, 200 if r["ids"] else 400)
 
