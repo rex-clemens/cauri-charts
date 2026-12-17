@@ -12,6 +12,7 @@ Les leçons actives sont ajoutées aux consignes des rédacteurs IA (consignes()
 Chaque avis est gardé (redaction_avis) et repris dans Admin > Contrôles et le rapport du matin.
 """
 import json
+import re
 from datetime import datetime, timedelta, timezone
 
 from core import db
@@ -120,6 +121,31 @@ def relire(texte: str, sources: str, sujet: str, contexte: str = "", post_id: in
     return {"verdict": verdict, "texte": final, "avis": tous}
 
 
+# 17/12/2026 : « Already Falling » (Davido, juillet) et « Heaven Baby » (Ayra Starr, août) publiés comme des titres « sans
+# confirmation officielle », d'après des sites de MP3 pirates, alors que leurs clips ont des millions de vues dans notre base.
+DOUTE = re.compile(r"aucune (confirmation|annonce|affiche|date)|(sans|pas de) confirmation|non[- ]officiel|reste(nt)? à confirmer|"
+                   r"n.(est|a|ont|a pas été) (pas )?(encore )?(été )?confirm|non confirm|\bmp3\b|page de paroles|crédité", re.I)
+SORTIE = re.compile(r"\bsort(ent|ie|i)?\b|\bnouveau|\bnouvelle|\bapparaît|\blance|\bdévoile|\bpublie|en ligne", re.I)
+
+
+def pas_une_info(f: dict) -> str:
+    """Raison d'écarter une info Cauri Monde, ou chaîne vide : ce qui n'est pas confirmé n'est pas une info, et un titre
+    déjà sorti depuis plus de 30 jours dans notre base n'est pas une sortie."""
+    texte = f"{f.get('titre', '')} {f.get('resume', '')}"
+    if m := DOUTE.search(texte):
+        return f"rien de confirmé (« {m.group()} »)"
+    artiste = str(f.get("artiste") or "").strip()
+    if artiste and SORTIE.search(str(f.get("titre") or "")):
+        for titre in re.findall(r"[«\"“']\s*([^»\"”']{3,60}?)\s*[»\"”']", str(f.get("titre") or "")):
+            vieux = db.value("""SELECT MIN(tpi.published_at) FROM track_platform_ids tpi JOIN tracks t ON t.id = tpi.track_id
+                                JOIN artists a ON a.id = t.artist_id WHERE lower(a.name) = lower(?)
+                                AND (lower(t.title) = lower(?) OR lower(t.title) LIKE lower(?)) AND tpi.published_at < CURRENT_DATE - 30""",
+                             [artiste, titre, titre.replace("%", "") + " (%"])
+            if vieux:
+                return f"« {titre} » est déjà sorti le {str(vieux)[:10]}"
+    return ""
+
+
 def fiche_monde(f: dict) -> dict | None:
     """Garde-fou de Cauri Monde : la fiche (titre + résumé) face à ses articles. None = bloquée, sinon la fiche corrigée."""
     sources = "\n".join(f"- {it.get('source', '')} ({str(it.get('date', ''))[:16]}) : {it.get('title', '')} — "
@@ -132,7 +158,11 @@ def fiche_monde(f: dict) -> dict | None:
         return None
     if r["texte"] != texte and "RÉSUMÉ :" in r["texte"]:
         titre, _, resume = r["texte"].partition("RÉSUMÉ :")
+        resume = re.split(r"\n\s*SOURCES?\s*:", resume)[0]   # le relecteur recopiait parfois la liste des articles (17/12/2026)
         f = {**f, "titre": titre.replace("TITRE :", "").strip() or f["titre"], "resume": resume.strip() or f["resume"]}
+    if raison := pas_une_info(f):
+        log_write("redaction", "warning", f"Cauri Monde écarté : {f.get('titre')} — {raison}")
+        return None
     return f
 
 

@@ -159,6 +159,10 @@ def _noms(titre: str) -> set:
 
 # ---------------------------------------------------------------- collecte et regroupement
 
+# sites de téléchargement ou de paroles recopiées : jamais une source (17/12/2026)
+SITES_PIRATES = re.compile(r"mp3|tunesloaded|voxtrendy|vistanaij|trendyhiphop|naijaloaded|download|lyrics|paroles", re.I)
+
+
 def collecte(heures: int = 36, artistes: list | None = None) -> list:
     """Articles des dernières `heures`, tous médias confondus (en parallèle, un flux en panne ne bloque rien)."""
     limite = datetime.now(timezone.utc) - timedelta(hours=heures)
@@ -188,6 +192,8 @@ def collecte(heures: int = 36, artistes: list | None = None) -> list:
             it["poids"] = 2
     out = []
     for it in items:
+        if SITES_PIRATES.search(str(it.get("source") or "")):
+            continue
         d = it.get("published_at")
         if isinstance(d, str):
             try:
