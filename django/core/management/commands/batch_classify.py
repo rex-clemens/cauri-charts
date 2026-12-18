@@ -150,12 +150,18 @@ class Command(BaseCommand):
     def add_arguments(self, p):
         p.add_argument("--limit", type=int, default=300)
         p.add_argument("--batch-size", type=int, default=15)
+        # 18/12/2026 (décision du fondateur) : 3 passages par semaine sur le serveur, DeepSeek seul (presque gratuit),
+        # au plus N artistes par pays pour que les petits pays (Niger, Liberia, Gambie…) soient triés aussi
+        p.add_argument("--par-pays", type=int, default=0, help="Au plus N artistes par pays (0 = ordre global)")
+        p.add_argument("--deepseek-seul", action="store_true", help="Sans Gemini (Google Search payant)")
 
     def handle(self, *args, **o):
         def task():
             http = HttpClient(120)
             deepseek = ai.DeepSeekClient(http)
             gemini = ai.GeminiClient(http)
+            if o.get("deepseek_seul"):
+                gemini.is_available = lambda: False
 
             if not deepseek.is_available() and not gemini.is_available():
                 out("Aucune IA disponible (DEEPSEEK_API_KEY et GEMINI_API_KEY absentes)")
@@ -168,11 +174,19 @@ class Command(BaseCommand):
                 avail.append("Gemini/Google")
             out(f"IA disponibles : {', '.join(avail)}")
 
-            artists = db.all(f"""SELECT a.id, a.name FROM artists a
-                WHERE a.status = 'pending' AND a.origin_source IS NULL
-                ORDER BY (SELECT COUNT(*) FROM chart_observations o JOIN tracks t ON t.id = o.track_id
-                          WHERE t.artist_id = a.id) DESC
-                LIMIT {max(0, int(o['limit']))}""")
+            # incertains déjà demandés il y a moins de 14 jours : pas redemandés (ils revenaient en tête à chaque passage)
+            frais = "(a.origin_checked_at IS NULL OR a.origin_checked_at::timestamp < NOW() - INTERVAL '14 days')"
+            obs = "(SELECT COUNT(*) FROM chart_observations o JOIN tracks t ON t.id = o.track_id WHERE t.artist_id = a.id)"
+            if o.get("par_pays"):
+                artists = db.all(f"""SELECT id, name FROM (
+                    SELECT a.id, a.name, ROW_NUMBER() OVER (PARTITION BY COALESCE(a.submission_country_id, a.guessed_country_id, 0)
+                        ORDER BY {obs} DESC, COALESCE(a.youtube_subscribers, 0) DESC, COALESCE(a.fans, 0) DESC) AS rang
+                    FROM artists a WHERE a.status = 'pending' AND a.origin_source IS NULL AND {frais}) x
+                    WHERE rang <= {max(1, int(o['par_pays']))} LIMIT {max(0, int(o['limit']))}""")
+            else:
+                artists = db.all(f"""SELECT a.id, a.name FROM artists a
+                    WHERE a.status = 'pending' AND a.origin_source IS NULL AND {frais}
+                    ORDER BY {obs} DESC LIMIT {max(0, int(o['limit']))}""")
             out(f"Artistes à classifier : {len(artists)}")
 
             total = {"confirmed": 0, "rejected": 0, "uncertain": 0}
