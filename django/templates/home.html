@@ -34,6 +34,7 @@
         {% if rows %}
         {# 19/12/2026 (le fondateur) : Sika à gauche, Jonas à droite, devant le carrousel du classement (tenue de Noël pendant les fêtes) #}
         <div class="acc-scene">
+            <img class="acc-duo" src="{{ asset('img/accueil-duo-noel.webp') }}" alt="Sika et Jonas, les visages de Cauri Charts" width="720" height="540">
             {{ partial('partials/top-flow', rows=rows, entries=entries) }}
             <img class="acc-perso acc-perso--g" src="{{ asset('img/accueil-sika-noel.webp') }}" alt="" aria-hidden="true" width="420" height="745">
             <img class="acc-perso acc-perso--d" src="{{ asset('img/accueil-jonas-noel.webp') }}" alt="" aria-hidden="true" width="405" height="760">
