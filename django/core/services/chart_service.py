@@ -306,16 +306,23 @@ class ChartService:
         if p.get("youtube_seul"):
             # les vues YouTube sont MONDIALES : l'artiste doit être sûrement du pays (essai S48 : Orochi, rappeur brésilien
             # rangé en Guinée-Bissau, et Bjorn Bonebreaker, pays deviné différent, entraient par leurs vues)
-            recents = {int(r["track_id"]) for r in db.all(
-                """SELECT tpi.track_id FROM track_platform_ids tpi JOIN tracks t ON t.id = tpi.track_id JOIN artists a ON a.id = t.artist_id
+            premiers = {int(r["track_id"]): str(r["premier"])[:10] for r in db.all(
+                """SELECT tpi.track_id, MIN(tpi.published_at) AS premier FROM track_platform_ids tpi JOIN tracks t ON t.id = tpi.track_id JOIN artists a ON a.id = t.artist_id
                    JOIN countries c ON c.id = ?
                    WHERE tpi.platform = 'youtube' AND tpi.is_official = 1 AND tpi.published_at IS NOT NULL
                      AND a.submission_country_id = c.id AND (a.origin_country IS NULL OR a.origin_country = c.code)
                      AND (a.guessed_country_id IS NULL OR a.guessed_country_id = c.id)
                    GROUP BY tpi.track_id HAVING MIN(tpi.published_at) >= ?""",
                 [cid, (date.fromisoformat(period.end) - timedelta(days=365)).isoformat()])}
-            seul_yt = (ids - {o[0] for o in obs}) & recents
-        detail, pays = F7.scores(sorted(ids), x, infos, yt, set(suspects), p, seul_yt)
+            seul_yt = (ids - {o[0] for o in obs}) & set(premiers)
+            # 18/12/2026, décision du fondateur (GANG GANG de Paki Chenzu : 375 000 vues dans la semaine, hors du Top Togo) :
+            # un son sorti depuis moins de 4 semaines n'a pas encore eu le temps d'entrer dans les classements d'écoute ;
+            # ses vues comptent en entier. Passé 4 semaines, le coefficient « youtube_seul » reprend.
+            limite = (date.fromisoformat(period.end) - timedelta(days=28)).isoformat()
+            frais = {t for t in seul_yt if premiers[t] >= limite}
+        else:
+            frais = set()
+        detail, pays = F7.scores(sorted(ids), x, infos, yt, set(suspects), p, seul_yt, frais)
         prev = {int(r["track_id"]): r["breakdown"] for r in db.all(
             "SELECT track_id, breakdown FROM weekly_scores WHERE country_id = ? AND week_start = ?", [cid, Period.week_of(period.start).previous().start])}
         for i in items:

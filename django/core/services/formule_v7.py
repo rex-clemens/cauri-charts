@@ -178,7 +178,8 @@ def fraude(vues: dict, likes: dict, histo: dict, seuil_vues: int = 10000, alpha:
 
 # ---------------------------------------------------------------- étapes 2 à 4 et 8 : score du pays
 
-def scores(ids: list, x: dict, infos: dict, yt: dict, suspects: set, p: dict, seul_yt: set | None = None) -> tuple[dict, dict]:
+def scores(ids: list, x: dict, infos: dict, yt: dict, suspects: set, p: dict, seul_yt: set | None = None,
+           frais: set | None = None) -> tuple[dict, dict]:
     """Score de chaque titre sur 10 000 points dans le pays, détail par titre, fiabilité du pays.
     p : paramètres (omega, kappa, pi_max, lambda, youtube_seul). Renvoie ({track_id: détail}, {fiabilite, poids, pi_yt}).
     seul_yt : titres absents de TOUS les classements d'écoute du pays pendant la semaine. Décision du fondateur (28/11/2026) :
@@ -197,8 +198,9 @@ def scores(ids: list, x: dict, infos: dict, yt: dict, suspects: set, p: dict, se
     out, S = {}, {}
     for t in ids:
         if f_seul > 0 and t in (seul_yt or ()) and t in yt and t not in suspects:
-            S[t] = f_seul * yt[t]
-            out[t] = {"geo": S[t], "poids": {"youtube": 1.0}, "parts": {"youtube": round(yt[t], 8)}, "youtube_seul": f_seul}
+            f = float(p.get("youtube_seul_frais", 1.0)) if t in (frais or ()) else f_seul   # son de moins de 4 semaines (18/12/2026)
+            S[t] = f * yt[t]
+            out[t] = {"geo": S[t], "poids": {"youtube": 1.0}, "parts": {"youtube": round(yt[t], 8)}, "youtube_seul": f}
             continue
         b = dict(b_audio)
         if t in yt and t not in suspects:
