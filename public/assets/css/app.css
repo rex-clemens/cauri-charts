@@ -810,6 +810,14 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 :root { --ciel: #EAF5FF; --ciel-2: #D6ECFF; --ciel-ligne: rgba(120, 180, 235, .35); --violet-verre: rgba(139, 82, 255, .10); }
 .acc-wrap { max-width: 1120px; }
 .acc-hero { background: linear-gradient(180deg, var(--ciel) 0%, #fff 78%); padding: 18px 0 28px; border-bottom: 1px solid var(--ciel-ligne); }
+/* Sika et Jonas de part et d'autre du classement (19/12/2026), dans les marges des écrans larges */
+.acc-hero { position: relative; overflow: hidden; }
+.acc-hero > .acc-wrap { position: relative; z-index: 1; }
+.acc-perso { display: none; position: absolute; top: 70px; width: min(250px, calc((100vw - 960px) / 2 - 16px)); height: auto; z-index: 0; pointer-events: none;
+    filter: drop-shadow(0 14px 30px rgba(139, 82, 255, .28)); }
+.acc-perso--g { right: calc(50% + 488px); }
+.acc-perso--d { left: calc(50% + 488px); }
+@media (min-width: 1180px) { .acc-perso { display: block; } }
 .acc-pays { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 14px; scroll-snap-type: x proximity; }
 .acc-pays::-webkit-scrollbar { display: none; }
 .acc-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-size: .86rem; font-weight: 600;
