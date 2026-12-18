@@ -117,6 +117,9 @@ def telecharge(lien: str, dossier: str) -> tuple[str, dict]:
     if re.search(r"tiktok\.com", lien, re.I):
         # TikTok refuse les serveurs (« Unexpected response from webpage request ») : on se présente comme Chrome (curl_cffi)
         cmd[3:3] = ["--impersonate", "chrome"]
+    if re.search(r"youtu\.?be", lien, re.I):
+        # 18/12/2026 : avec les cookies, YouTube refuse (403) les fichiers « https » (souvent le son) mais donne les m3u8
+        cmd[cmd.index("bv*+ba/b")] = "bv*[protocol^=m3u8]+ba[protocol^=m3u8]/b[protocol^=m3u8]/bv*+ba/b"
     for essai in range(3):
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
         fichiers = [f for f in glob.glob(os.path.join(dossier, "source.*")) if not f.endswith(".json")]

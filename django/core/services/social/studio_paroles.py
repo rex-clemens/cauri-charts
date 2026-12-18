@@ -352,10 +352,12 @@ def _lien_ecoutable(lien: str, p: dict) -> str:
     if not titre:
         raise RuntimeError("lien de plateforme d'écoute : indique le titre et l'artiste, ou colle un lien YouTube")
     import sys
-    r = subprocess.run([sys.executable, "-m", "yt_dlp", "--js-runtimes", "node", "--no-warnings", "--print", "webpage_url", f"ytsearch1:{artiste} {titre} audio officiel"],
+    r = subprocess.run([sys.executable, "-m", "yt_dlp", "--js-runtimes", "node", "--no-warnings", "--flat-playlist", "--print", "url", f"ytsearch1:{artiste} {titre} audio officiel"],
                        capture_output=True, text=True, timeout=120)
     url = (r.stdout or "").strip().splitlines()[:1]
     if not url:
+        if "not a bot" in (r.stderr or ""):  # 18/12/2026 : blocage YouTube affiché comme « introuvable »
+            raise RuntimeError("YouTube bloque un moment les téléchargements depuis cette connexion. Réessaie plus tard.")
         raise RuntimeError(f"audio de « {titre} » introuvable sur YouTube : colle le lien YouTube du titre")
     log_write("studio", "info", f"{lien} -> {url[0]} (audio YouTube de « {artiste} – {titre} »)")
     return url[0]
