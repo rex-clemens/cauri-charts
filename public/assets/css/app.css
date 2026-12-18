@@ -820,8 +820,9 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 /* sur téléphone (19/12/2026, le fondateur) : leur photo ensemble, en bandeau au-dessus du classement */
 @media (max-width: 700px) {
     .acc-perso { display: none; }
-    .acc-duo { display: block; width: 100%; height: 210px; object-fit: cover; object-position: center 30%; border-radius: 20px; margin-bottom: 14px;
-        box-shadow: 0 12px 30px rgba(20, 8, 60, .3); }
+    /* détourés et posés devant le Top, comme sur ordinateur (19/12/2026) */
+    .acc-duo { display: block; position: relative; z-index: 5; width: min(80%, 330px); height: auto; margin: 0 auto -46px;
+        filter: drop-shadow(0 12px 22px rgba(20, 8, 60, .4)); pointer-events: none; }
 }
 .acc-pays { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 14px; scroll-snap-type: x proximity; }
 .acc-pays::-webkit-scrollbar { display: none; }
