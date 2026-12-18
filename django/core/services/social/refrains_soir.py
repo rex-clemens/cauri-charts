@@ -159,7 +159,22 @@ def titre_propre(titre: str, artiste: str = "") -> str:
     morceaux = re.split(r"\s+[-–—|]\s+", t, maxsplit=1)
     if len(morceaux) == 2 and (not artiste or artiste.lower() in morceaux[0].lower()):
         t = morceaux[1]
-    return t.strip(" -–—|\"“”«»")[:70] or (titre or "")[:70]
+    t = invites(t)[0].strip(" -–—|\"“”«»")
+    if t.isupper() and len(t) > 2:   # « TAKE » -> « Take » (18/12/2026 : Sika lisait « TAKE FT TIAKOLA »)
+        t = t.capitalize()
+    return t[:70] or (titre or "")[:70]
+
+
+FEAT = re.compile(r"\s*[\[(]?\s*\b(?:ft|feat|featuring|avec|with)\b\.?\s+([^\])]+?)\s*[\])]?\s*$", re.I)
+
+
+def invites(titre: str) -> tuple[str, str]:
+    """« TAKE FT TIAKOLA » -> (« TAKE », « Tiakola ») : l'invité n'est pas dans le nom du son."""
+    m = FEAT.search(titre or "")
+    if not m:
+        return titre or "", ""
+    nom = m.group(1).strip()
+    return titre[:m.start()], (nom.title() if nom.isupper() else nom)
 
 
 def _recents_sika() -> list:
@@ -176,7 +191,9 @@ def ecris(p: dict, infos: dict, suggestion: dict | None = None) -> None:
         chaine = avant[0].strip()   # chaîne d'un label : l'artiste est dans « Artiste - Titre »
     artiste = p.get("artiste") or infos.get("artist") or (suggestion or {}).get("artiste") or chaine
     titre = p.get("accroche") or titre_propre(infos.get("track") or infos.get("title") or "", artiste)
-    c = {"artiste": artiste, "title": titre, "pays": p.get("pays"), "publie": str(p.get("publie") or infos.get("upload_date") or ""), "fichier": p.get("fichier"),
+    invite = invites(re.sub(r"\s*[\[(][^\])]*(official|officiel|video|vid[ée]o|clip|audio|visuali[sz]er)[^\])]*[\])]", "",
+                            brut, flags=re.I))[1]
+    c = {"artiste": artiste + (f" (en duo avec {invite})" if invite else ""), "title": titre, "pays": p.get("pays"), "publie": str(p.get("publie") or infos.get("upload_date") or ""), "fichier": p.get("fichier"),
          "vues": int(infos.get("view_count") or 0), "description": infos.get("description") or "", "contexte": p.get("contexte")}
     txt = source(c)
     recent = _sortie(c["publie"])[1]

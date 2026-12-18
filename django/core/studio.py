@@ -348,7 +348,7 @@ def _lance(job_id: int) -> str | None:
         db.update("studio_jobs", {"statut": "attente_pc"}, "id = :id", {"id": job_id})
         storage.marque_relais(f"relais/studio/job-{job_id}.json", json.dumps({"job": job_id}).encode())
 
-    sika = '"refrain_soir": ' in str((j or {}).get("params") or "")   # image et voix de Sika : sur le PC (17/12/2026)
+    sika = re.search(r'"refrain_soir": |"avec_sika": true', str((j or {}).get("params") or ""))   # image et voix de Sika : sur le PC (17/12/2026)
     if hote.endswith("youtube.com") or hote.endswith("youtu.be") or paroles or yt_montage or sika:
         au_pc()
         return None
@@ -1461,6 +1461,38 @@ def valider_job(request, chemin, ident):
     return _json({"ok": not erreur, "erreur": erreur})
 
 
+def refaire_job(request, chemin, ident):
+    """Vidéo prête refaite avec les choix du fondateur (18/12/2026) : ouverture et fin (avec la voix) ou non, Sika ou non."""
+    _verifie(chemin)
+    if not _utilisateur(request) or request.method != "POST":
+        return _json({"erreur": "connexion requise"}, 401)
+    j = db.one("SELECT * FROM studio_jobs WHERE id = ?", [int(ident)])
+    if not j or j["statut"] not in ("pret", "envoye", "erreur"):
+        return _json({"erreur": "cette vidéo ne peut pas être refaite maintenant"}, 400)
+    c = _corps(request)
+    p = json.loads(j["params"] or "{}")
+    hab = dict(p.get("habillage") or {})
+    if c.get("cartes", True):
+        hab = {k: v for k, v in hab.items() if not (k == "debut" and v == "aucun") and not (k == "fin" and v == "aucune")}
+    else:
+        hab.update(debut="aucun", fin="aucune")
+    p["habillage"] = hab
+    if c.get("sika", bool(p.get("sika"))):
+        p.pop("sans_sika", None)
+        if not p.get("refrain_soir"):
+            p["avec_sika"] = True
+    else:
+        p["sans_sika"] = True
+        p.pop("avec_sika", None)
+    p.pop("sika_posee", None)
+    p["valider"] = False
+    db.update("studio_jobs", {"params": json.dumps(p, ensure_ascii=False), "statut": "attente", "erreur": None}, "id = :id", {"id": j["id"]})
+    erreur = _lance(j["id"])
+    if erreur:
+        db.update("studio_jobs", {"statut": "erreur", "erreur": erreur}, "id = :id", {"id": j["id"]})
+    return _json({"ok": not erreur, "erreur": erreur})
+
+
 def _habillage_valide(h: dict) -> dict:
     from core.services.social import studio_sequences as SQ
     out = {}
@@ -1850,7 +1882,7 @@ def photos_profils(request, chemin):
 
 # toutes les actions JSON du studio : erreurs lisibles
 for _nom in ("fabriquer", "idees", "idees_fabriquer", "brouillon", "photos_profils", "photos_tri_retirer", "photos_nouveau", "photos_importer", "photos_enregistrer", "photos_suggestions", "photos_publier",
-             "apercu_job", "valider_job", "banque", "banque_artiste", "banque_retirer", "artistes", "reglages"):
+             "apercu_job", "valider_job", "refaire_job", "banque", "banque_artiste", "banque_retirer", "artistes", "reglages"):
     globals()[_nom] = _erreur_lisible(globals()[_nom])
 
 

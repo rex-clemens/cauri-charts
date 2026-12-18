@@ -1294,7 +1294,7 @@ def traite(job_id: int) -> dict:
                 raise RuntimeError("le début est après la fin de la vidéo")
             _maj(job_id, statut="analyse")
             sugg = analyse(images_cles(source, tmp, debut, fin), {**infos, "contexte": p.get("contexte") or ""})
-            if p.get("refrain_soir"):   # refrains du soir : Sika annonce la sortie, DeepSeek écrit (17/12/2026)
+            if p.get("refrain_soir") or p.get("avec_sika"):   # Sika annonce la sortie, DeepSeek écrit (17/12/2026 ; sur tout clip, 18/12)
                 from core.services.social import refrains_soir
                 refrains_soir.ecris(p, infos, sugg)
             credit = p.get("credit") or credit_auto(infos)
@@ -1358,7 +1358,7 @@ def traite(job_id: int) -> dict:
                                   "ON A REGARDÉ LE DOC" if p.get("titre_ba_doc") else "")
                 except Exception as exc:  # noqa: BLE001 — sans titres plutôt que pas de vidéo
                     log_write("studio", "warning", f"bande-annonce, titres non posés : {str(exc)[:200]}")
-            if p.get("sika"):   # refrains du soir (16/12/2026) : Sika dit une info au début de l'extrait
+            if p.get("sika") and not p.get("sans_sika"):   # Sika dit une info au début (16/12/2026) ; décochable (18/12)
                 from core.services.social import refrains_soir
                 p["sika_posee"] = refrains_soir.habille(video, p["sika"], tmp)
             if couv:   # la vignette (couverture Instagram / Facebook en direct, aperçu du Studio) = la couverture choisie

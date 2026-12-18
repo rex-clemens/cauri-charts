@@ -1863,6 +1863,18 @@ function projetClip(j) {
       setTimeout(() => ouvreProjet(j.id), 1500);
     };
     bouton(j.statut === 'envoye' ? 'Republier' : 'Publier', publier);
+    // 18/12/2026 : le fondateur choisit l'ouverture et la fin (avec la voix) et Sika, puis refait la vidéo
+    const hb = p.habillage || {}, avecCartes = !(hb.debut === 'aucun' && hb.fin === 'aucune'), avecSika = !!p.sika && !p.sans_sika;
+    $('#pj-corps').insertAdjacentHTML('beforeend', `<div class="carte"><h2>Refaire la vidéo</h2>
+      <label class="interrupteur"><input type="checkbox" id="rf-cartes" ${avecCartes ? 'checked' : ''}><span class="glissiere"></span><span><b>Ouverture et fin</b>
+      <small>Le titre au début, la carte de fin et la voix « Cauri Charts ».</small></span></label>
+      <label class="interrupteur"><input type="checkbox" id="rf-sika" ${avecSika ? 'checked' : ''}><span class="glissiere"></span><span><b>Sika sur le son</b>
+      <small>Sika annonce la sortie au début de l'extrait.</small></span></label></div>`);
+    bouton('Refaire avec ces choix', async () => {
+      const r = await post('/job/' + j.id + '/refaire', {cartes: $('#rf-cartes').checked, sika: $('#rf-sika').checked});
+      msg('#pj-msg', r.erreur || 'La vidéo est refaite sur le PC, elle revient dans quelques minutes.', !r.erreur);
+      setTimeout(() => ouvreProjet(j.id), 1500);
+    }, true);
   }
 }
 
