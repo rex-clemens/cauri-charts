@@ -50,3 +50,40 @@ def importe() -> int:
         n += 1
     os.replace(chemin, os.path.join(DOSSIER, f"resultats-{jour}.json"))
     return n
+
+
+# ---------------------------------------------------------------- liens Spotify manquants (19/12/2026)
+# Le fondateur : « pour les artistes dont on n'a pas les liens, un algorithme qui les cherche, gratuit, sans limite ».
+# o2switch cherche (outils/serveur/spotify_liens.py) ; un lien n'est gardé que si l'artiste Spotify a au moins un titre
+# en commun avec ceux qu'on connaît déjà de lui.
+
+def exporte_liens() -> int:
+    os.makedirs(DOSSIER, exist_ok=True)
+    lignes = []
+    for a in db.all("""SELECT id, name FROM artists WHERE status = 'active' AND (spotify_id IS NULL OR spotify_id = '')
+                       ORDER BY id"""):
+        titres = [r["title"] for r in db.all("SELECT title FROM tracks WHERE artist_id = ? ORDER BY id DESC LIMIT 40", [a["id"]])]
+        if titres:
+            lignes.append({"id": int(a["id"]), "nom": a["name"], "titres": titres})
+    with open(os.path.join(DOSSIER, "a_chercher.json"), "w", encoding="utf8") as f:
+        json.dump(lignes, f, ensure_ascii=False)
+    return len(lignes)
+
+
+def importe_liens() -> int:
+    chemin = os.path.join(DOSSIER, "liens.json")
+    if not os.path.isfile(chemin):
+        return 0
+    with open(chemin, encoding="utf8") as f:
+        liens = json.load(f)
+    n = 0
+    for x in liens:
+        sid = str(x.get("sid") or "")
+        if not sid or db.value("SELECT 1 FROM artists WHERE spotify_id = ?", [sid]):
+            continue   # lien déjà porté par un autre artiste : on ne devine pas
+        n += db.run("""UPDATE artists SET spotify_id = ?, origin_note = COALESCE(origin_note, '') || ?
+                       WHERE id = ? AND (spotify_id IS NULL OR spotify_id = '')""",
+                    [sid, f" | Spotify trouvé le {date.today().isoformat()} (titres communs : {', '.join(x.get('preuve') or [])[:120]})",
+                     int(x["id"])]) or 0
+    os.replace(chemin, os.path.join(DOSSIER, f"liens-{date.today().isoformat()}.json"))
+    return n

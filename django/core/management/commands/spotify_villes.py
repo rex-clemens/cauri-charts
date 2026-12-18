@@ -10,9 +10,15 @@ class Command(BaseCommand):
     def add_arguments(self, p):
         p.add_argument("--exporte", action="store_true")
         p.add_argument("--importe", action="store_true")
+        p.add_argument("--exporte-liens", action="store_true")
+        p.add_argument("--importe-liens", action="store_true")
 
     def handle(self, *args, **o):
         if o["exporte"]:
             self.stdout.write(f"{SV.exporte()} artistes à lire")
         if o["importe"]:
             self.stdout.write(f"{SV.importe()} artistes rangés")
+        if o["exporte_liens"]:
+            self.stdout.write(f"{SV.exporte_liens()} artistes sans lien Spotify à chercher")
+        if o["importe_liens"]:
+            self.stdout.write(f"{SV.importe_liens()} liens Spotify ajoutés")
