@@ -1,44 +1,62 @@
-{#- « À la radio » (18/12/2026) : titres reconnus sur les radios suivies. Données : core/radio.py. Styles : css/radio.css -#}
+{#- « À la radio » (18/12/2026, refait le 19/12 : « attractif, frappant, Sika, pas de liste infinie »). Données : core/radio.py. Styles : css/radio.css -#}
 <link rel="stylesheet" href="{{ asset('css/radio.css') }}">
 <div class="rd">
-    <header class="rd-tete rd-w">
-        <span class="rd-sur">{{ tr("Nouveau · en essai") }}</span>
-        <h1>{{ tr("À la radio") }}</h1>
-        <p class="rd-sous">{{ tr("Cauri Charts écoute les radios d'Afrique de l'Ouest et reconnaît chaque titre diffusé. Ce que vous entendez à Lomé et à Abidjan, en direct.") }}</p>
-        <ul class="rd-chiffres">
-            <li><b>{{ nb_radios }}</b><span>{{ tr("radios suivies") }}</span></li>
-            <li><b>{{ nb_pays }}</b><span>{{ tr("pays") }}</span></li>
-            <li><b>{{ nb_diffusions }}</b><span>{{ tr("titres reconnus cette semaine") }}</span></li>
-        </ul>
-    </header>
+    <section class="rd-hero">
+        <div class="rd-hero-in">
+            <div class="rd-hero-txt">
+                <p class="rd-onair"><span class="rd-led" aria-hidden="true"></span>{{ tr("En direct des ondes") }}</p>
+                <h1>{{ tr("À la") }} <span>{{ tr("radio") }}</span></h1>
+                <p class="rd-sous">{{ tr("On écoute les radios de Lomé et d'Abidjan, et on reconnaît chaque titre qui passe. La vraie rue, en direct.") }}</p>
+                <div class="rd-bulle"><b>Sika</b><p>{{ sika }}</p></div>
+                <ul class="rd-chiffres">
+                    <li><b>{{ nb_radios }}</b>{{ tr("radios") }}</li>
+                    <li><b>{{ nb_pays }}</b>{{ tr("pays") }}</li>
+                    <li><b>{{ nb_diffusions }}</b>{{ tr("titres reconnus") }}</li>
+                </ul>
+            </div>
+            <div class="rd-sika" aria-hidden="true">
+                <div class="rd-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <img src="{{ asset('img/radio/sika-micro.webp') }}" alt="" width="560" height="995">
+            </div>
+        </div>
+    </section>
 
+    {% if direct %}
     <section class="rd-w" aria-labelledby="rd-direct">
-        <h2 id="rd-direct" class="rd-h2"><span class="rd-point" aria-hidden="true"></span>{{ tr("En ce moment") }}</h2>
-        <div class="rd-grille">
-            {% for x in direct %}
-            <article class="rd-carte">
-                <small>{{ x.pays }}</small>
-                <b>{{ x.radio }}</b>
-                {% if x.titre %}<p><em>{{ x.titre }}</em><br>{{ x.artiste }}</p><time>{{ x.il_y_a }}</time>
-                {% else %}<p class="rd-vide">{{ tr("Pas encore de titre reconnu") }}</p>{% endif %}
+        <h2 id="rd-direct" class="rd-h2">{{ tr("Ça vient de passer") }}</h2>
+        {% set x = direct[0] %}
+        <article class="rd-une rd-{{ x.code|lower }}">
+            <span class="rd-tag">{{ x.radio }} · {{ x.pays }} · {{ x.il_y_a }}</span>
+            <b>{{ x.titre }}</b>
+            <em>{{ x.artiste }}</em>
+        </article>
+        <div class="rd-bande">
+            {% for x in direct[1:] %}
+            <article class="rd-mini rd-{{ x.code|lower }}">
+                <span>{{ x.radio }}</span><b>{{ x.titre }}</b><em>{{ x.artiste }}</em><time>{{ x.il_y_a }}</time>
             </article>
             {% endfor %}
         </div>
     </section>
+    {% endif %}
 
-    {% for pays, liste in tops.items() %}
-    <section class="rd-w" aria-labelledby="rd-top-{{ loop.index }}">
-        <h2 id="rd-top-{{ loop.index }}" class="rd-h2">{{ tr("Top radio de la semaine") }} · {{ pays }}</h2>
-        {% if liste %}
-        <ol class="rd-top">
-            {% for t in liste %}
-            <li><span class="rd-rang">{{ t.rang }}</span><span class="rd-t"><b>{{ t.titre }}</b><small>{{ t.artiste }}</small></span>
-                <span class="rd-n">{{ t.passages }} {{ tr("passage") if t.passages == 1 else tr("passages") }}<small>{{ t.radios }} {{ tr("radio") if t.radios == 1 else tr("radios") }}</small></span></li>
+    <section class="rd-w" aria-labelledby="rd-top">
+        <h2 id="rd-top" class="rd-h2">{{ tr("Top 5 radio de la semaine") }}</h2>
+        <div class="rd-tops">
+            {% for pays, liste in tops.items() %}
+            <div class="rd-pays rd-{{ 'tg' if pays == 'Togo' else 'ci' }}">
+                <h3>{{ pays }}</h3>
+                {% if liste %}
+                <ol>
+                    {% for t in liste %}
+                    <li><span class="rd-rang">{{ t.rang }}</span><span class="rd-t"><b>{{ t.titre }}</b><small>{{ t.artiste }}</small></span><span class="rd-n">{{ t.passages }}×</span></li>
+                    {% endfor %}
+                </ol>
+                {% else %}<p class="rd-vide">{{ tr("Les premiers titres arrivent.") }}</p>{% endif %}
+            </div>
             {% endfor %}
-        </ol>
-        {% else %}<p class="rd-vide">{{ tr("Les premiers titres arrivent : revenez dans quelques heures.") }}</p>{% endif %}
+        </div>
     </section>
-    {% endfor %}
 
-    <p class="rd-w rd-note">{{ tr("Méthode : 12 secondes de chaque radio toutes les 10 minutes, reconnues automatiquement. Un même titre relevé deux fois de suite ne compte qu'une fois. Suivi depuis le") }} {{ depuis }}. {{ tr("La radio ne compte pas encore dans nos classements.") }}</p>
+    <p class="rd-w rd-note">{{ tr("12 secondes de chaque radio toutes les 10 minutes, reconnues automatiquement ; un titre relevé deux fois de suite ne compte qu'une fois. Suivi depuis le") }} {{ depuis }}. {{ tr("La radio ne compte pas encore dans nos classements.") }}</p>
 </div>

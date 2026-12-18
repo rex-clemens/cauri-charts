@@ -45,7 +45,7 @@ def diffusions(lignes: list[dict]) -> list[dict]:
 
 def page() -> dict:
     from django.core.cache import cache
-    deja = cache.get("radio:page:v1")
+    deja = cache.get("radio:page:v2")
     if deja is not None:
         return deja
     lignes = _lignes()
@@ -57,8 +57,10 @@ def page() -> dict:
         radios.setdefault((x["pays"], x["radio"]), None)
     for x in d:
         radios[(x["pays"], x["radio"])] = x
-    direct = [{"pays": PAYS.get(p, p), "radio": r, "titre": (x or {}).get("titre"), "artiste": (x or {}).get("artiste"),
-               "il_y_a": _il_y_a(maintenant - x["_t"]) if x else ""} for (p, r), x in sorted(radios.items())]
+    # 19/12/2026 (le fondateur : « pas de liste infinie ») : seulement les 8 derniers titres entendus, du plus récent
+    entendus = sorted((x for x in radios.values() if x), key=lambda x: x["_t"], reverse=True)[:8]
+    direct = [{"pays": PAYS.get(x["pays"], x["pays"]), "code": x["pays"], "radio": x["radio"], "titre": x["titre"],
+               "artiste": x.get("artiste") or "", "il_y_a": _il_y_a(maintenant - x["_t"])} for x in entendus]
     tops = {}
     for code, nom in PAYS.items():
         c = Counter((x["titre"], x.get("artiste") or "") for x in semaine if x["pays"] == code)
@@ -67,11 +69,19 @@ def page() -> dict:
             if x["pays"] == code:
                 sur[(x["titre"], x.get("artiste") or "")].add(x["radio"])
         tops[nom] = [{"rang": i + 1, "titre": t, "artiste": a, "passages": n, "radios": len(sur[(t, a)])}
-                     for i, ((t, a), n) in enumerate(c.most_common(20))]
-    data = {"direct": direct, "tops": tops, "nb_radios": len(radios), "nb_pays": len({p for p, _ in radios}),
+                     for i, ((t, a), n) in enumerate(c.most_common(5))]
+    # Sika présente la page : le N°1 radio de la semaine à Lomé, sinon le dernier titre entendu
+    tg = tops.get("Togo") or []
+    if tg and tg[0]["passages"] >= 3:
+        sika = f"Cette semaine à Lomé, c'est « {tg[0]['titre']} » de {tg[0]['artiste']} qui tourne le plus à la radio."
+    elif direct:
+        sika = f"Je viens d'entendre « {direct[0]['titre']} » de {direct[0]['artiste']} sur {direct[0]['radio']}."
+    else:
+        sika = "J'écoute les radios de Lomé et d'Abidjan pour vous. Les premiers titres arrivent."
+    data = {"direct": direct, "sika": sika, "tops": tops, "nb_radios": len(radios), "nb_pays": len({p for p, _ in radios}),
             "nb_diffusions": len(semaine), "depuis": min((x["_t"] for x in lignes), default=None)}
     data["depuis"] = data["depuis"].strftime("%d/%m/%Y") if data["depuis"] else ""
-    cache.set("radio:page:v1", data, 300)
+    cache.set("radio:page:v2", data, 300)
     return data
 
 

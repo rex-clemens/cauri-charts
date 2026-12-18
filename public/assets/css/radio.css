@@ -1,31 +1,78 @@
-/* « À la radio » (18/12/2026) — templates/radios.html */
-.rd { padding: 24px 0 56px; }
-.rd-w { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-.rd-tete { padding-top: 16px; padding-bottom: 8px; }
-.rd-sur { display: inline-block; font: 700 .75rem/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-.rd-tete h1 { font: 700 clamp(2.2rem, 6vw, 3.6rem)/1.05 var(--serif); margin: 10px 0 12px; color: var(--ink); }
-.rd-sous { max-width: 640px; color: var(--ink-2); font-size: 1.05rem; line-height: 1.5; margin: 0 0 20px; }
-.rd-chiffres { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin: 0; padding: 0; }
-.rd-chiffres li { background: var(--surface-2); border-radius: 12px; padding: 12px 16px; min-width: 120px; }
-.rd-chiffres b { display: block; font: 700 1.6rem/1 var(--sans); color: var(--ink); }
-.rd-chiffres span { font-size: .85rem; color: var(--muted); }
-.rd-h2 { display: flex; align-items: center; gap: 10px; font: 700 1.35rem/1.2 var(--sans); margin: 36px 0 14px; color: var(--ink); }
-.rd-point { width: 10px; height: 10px; border-radius: 50%; background: #E02424; animation: rd-bat 1.6s ease-in-out infinite; }
-@keyframes rd-bat { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .rd-point { animation: none; } }
-.rd-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.rd-carte { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--surface); }
-.rd-carte small { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
-.rd-carte > b { display: block; margin: 2px 0 8px; color: var(--ink); }
-.rd-carte p { margin: 0; color: var(--ink-2); line-height: 1.35; }
-.rd-carte em { font-style: normal; font-weight: 700; color: var(--ink); }
-.rd-carte time { display: block; margin-top: 6px; font-size: .8rem; color: var(--muted); }
-.rd-vide { color: var(--muted); }
-.rd-top { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.rd-top li { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
-.rd-rang { width: 2ch; font: 700 1.2rem/1 var(--sans); color: var(--accent); text-align: right; }
+/* « À la radio » — refait le 19/12/2026 : studio de nuit, néons, Sika au micro. templates/radios.html */
+.rd { --nuit: #120A24; --nuit-2: #1E1238; --neon: #FF3D7F; --or: #FFC23D; --tg: #1FB45A; --ci: #FF8A1F; --blanc: #FFF8EE;
+      background: var(--nuit); color: var(--blanc); padding-bottom: 64px; overflow: hidden; }
+.rd-w { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+
+/* ── en-tête ── */
+.rd-hero { position: relative; background:
+    radial-gradient(60% 80% at 85% 30%, rgba(255, 61, 127, .45), transparent 70%),
+    radial-gradient(50% 70% at 10% 90%, rgba(255, 194, 61, .25), transparent 70%),
+    linear-gradient(160deg, var(--nuit-2), var(--nuit)); }
+.rd-hero-in { max-width: 1160px; margin: 0 auto; padding: 40px 20px 0; display: grid; grid-template-columns: 1.15fr .85fr; gap: 24px; align-items: end; }
+.rd-hero-txt { padding-bottom: 40px; }
+.rd-onair { display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 8px 14px; border-radius: 99px;
+            background: rgba(255, 61, 127, .15); border: 1px solid var(--neon); font: 800 .8rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--neon); }
+.rd-led { width: 10px; height: 10px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 12px var(--neon); animation: rd-bat 1.4s ease-in-out infinite; }
+.rd-hero h1 { font: 900 clamp(3rem, 9vw, 6.4rem)/.92 var(--sans); letter-spacing: -.04em; margin: 18px 0 14px; text-transform: uppercase; color: var(--blanc); }
+.rd-hero h1 span { display: block; color: transparent; -webkit-text-stroke: 2px var(--or); text-shadow: 0 0 40px rgba(255, 194, 61, .35); }
+.rd-sous { font-size: 1.1rem; line-height: 1.5; max-width: 520px; margin: 0 0 22px; color: rgba(255, 248, 238, .82); }
+.rd-bulle { position: relative; max-width: 520px; background: var(--blanc); color: var(--nuit); border-radius: 20px 20px 20px 4px; padding: 14px 18px; margin-bottom: 24px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, .35); }
+.rd-bulle b { display: block; font: 900 .75rem/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--neon); margin-bottom: 6px; }
+.rd-bulle p { margin: 0; font-size: 1.05rem; line-height: 1.4; font-weight: 600; }
+.rd-chiffres { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.rd-chiffres li { padding: 10px 16px; border-radius: 14px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .12); color: rgba(255, 248, 238, .75); font-size: .9rem; }
+.rd-chiffres b { font: 900 1.5rem/1 var(--sans); color: var(--or); margin-right: 6px; }
+.rd-sika { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: 420px; }
+.rd-sika img { position: relative; width: min(100%, 380px); height: auto; filter: drop-shadow(0 20px 50px rgba(255, 61, 127, .45)); }
+.rd-eq { position: absolute; bottom: 24%; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: flex-end; height: 60%; opacity: .55; }
+.rd-eq i { width: 18px; border-radius: 9px 9px 0 0; background: linear-gradient(var(--neon), var(--or)); animation: rd-eq 1.1s ease-in-out infinite alternate; }
+.rd-eq i:nth-child(2) { animation-delay: -.3s } .rd-eq i:nth-child(3) { animation-delay: -.7s } .rd-eq i:nth-child(4) { animation-delay: -.2s }
+.rd-eq i:nth-child(5) { animation-delay: -.9s } .rd-eq i:nth-child(6) { animation-delay: -.5s } .rd-eq i:nth-child(7) { animation-delay: -.1s }
+@keyframes rd-eq { from { height: 15% } to { height: 100% } }
+@keyframes rd-bat { 50% { opacity: .3 } }
+@media (prefers-reduced-motion: reduce) { .rd-eq i, .rd-led { animation: none; } .rd-eq i { height: 60%; } }
+
+/* ── titres ── */
+.rd-h2 { font: 900 clamp(1.5rem, 3.4vw, 2.2rem)/1.1 var(--sans); text-transform: uppercase; letter-spacing: -.02em; margin: 48px 0 18px; color: var(--blanc); }
+.rd-h2::after { content: ""; display: block; width: 64px; height: 5px; margin-top: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--neon), var(--or)); }
+
+/* ── ça vient de passer ── */
+.rd-une { position: relative; padding: 26px 28px; border-radius: 24px; margin-bottom: 14px; overflow: hidden;
+          background: linear-gradient(120deg, var(--neon), #7B2CFF); box-shadow: 0 18px 50px rgba(255, 61, 127, .3); }
+.rd-une.rd-ci { background: linear-gradient(120deg, var(--ci), var(--neon)); }
+.rd-une.rd-tg { background: linear-gradient(120deg, var(--tg), #0E7C9C); }
+.rd-une .rd-tag { font: 800 .78rem/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; opacity: .9; }
+.rd-une b { display: block; font: 900 clamp(1.8rem, 5vw, 3.2rem)/1.05 var(--sans); margin: 10px 0 4px; letter-spacing: -.02em; }
+.rd-une em { font-style: normal; font-size: 1.2rem; font-weight: 600; opacity: .92; }
+.rd-bande { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin; }
+.rd-mini { flex: 0 0 220px; scroll-snap-align: start; padding: 16px; border-radius: 18px; background: var(--nuit-2); border-top: 4px solid var(--neon); }
+.rd-mini.rd-tg { border-top-color: var(--tg); } .rd-mini.rd-ci { border-top-color: var(--ci); }
+.rd-mini span { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: rgba(255, 248, 238, .6); }
+.rd-mini b { display: block; margin: 8px 0 2px; font-size: 1.05rem; line-height: 1.2; }
+.rd-mini em { font-style: normal; color: var(--or); font-weight: 600; }
+.rd-mini time { display: block; margin-top: 8px; font-size: .78rem; color: rgba(255, 248, 238, .5); }
+
+/* ── top 5 ── */
+.rd-tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.rd-pays { border-radius: 24px; padding: 22px; background: var(--nuit-2); border: 1px solid rgba(255, 255, 255, .08); }
+.rd-pays h3 { margin: 0 0 12px; font: 900 1.2rem/1 var(--sans); text-transform: uppercase; letter-spacing: .06em; }
+.rd-tg h3 { color: var(--tg); } .rd-ci h3 { color: var(--ci); }
+.rd-pays ol { list-style: none; margin: 0; padding: 0; }
+.rd-pays li { display: flex; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.rd-pays li:last-child { border-bottom: 0; }
+.rd-rang { font: 900 2rem/1 var(--sans); width: 1.4ch; color: transparent; -webkit-text-stroke: 1.5px var(--or); }
+.rd-pays li:first-child .rd-rang { color: var(--or); }
 .rd-t { flex: 1; min-width: 0; }
-.rd-t b { display: block; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rd-t small, .rd-n small { display: block; color: var(--muted); font-size: .85rem; }
-.rd-n { text-align: right; font-weight: 700; color: var(--ink); white-space: nowrap; }
-.rd-note { margin-top: 32px; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+.rd-t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-t small { color: rgba(255, 248, 238, .6); }
+.rd-n { font: 800 .95rem/1 var(--sans); color: var(--neon); }
+.rd-vide { color: rgba(255, 248, 238, .55); }
+.rd-note { margin-top: 36px; font-size: .82rem; line-height: 1.5; color: rgba(255, 248, 238, .45); }
+
+@media (max-width: 760px) {
+    .rd-hero-in { grid-template-columns: 1fr; padding-top: 28px; }
+    .rd-hero-txt { padding-bottom: 0; }
+    .rd-sika { min-height: 300px; }
+    .rd-sika img { width: 240px; }
+}
