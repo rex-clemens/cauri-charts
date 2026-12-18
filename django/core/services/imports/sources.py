@@ -281,9 +281,25 @@ class BoomplayChartSource:
     def key(self):
         return "boomplay"
 
+    # 18/12/2026 : crédits Apify épuisés (Boomplay arrêté le 13/12). Le même outil est libre (github.com/omkarcloud/
+    # boomplay-scraper) : o2switch relève les Top 100 chaque nuit (outils/serveur/boomplay_tops.py) et Hetzner dépose
+    # tops.json ici ; Apify ne sert plus qu'en secours.
+    FICHIER = "/app/storage/uploads/boomplay/tops.json"
+
+    def _fichier(self) -> dict:
+        import os
+        import time
+        try:
+            if time.time() - os.path.getmtime(self.FICHIER) < 3 * 86400:
+                with open(self.FICHIER, encoding="utf8") as f:
+                    return json.load(f) or {}
+        except (OSError, ValueError):
+            pass
+        return {}
+
     def is_available(self):
         from core import env
-        return bool(env.get("APIFY_TOKEN", ""))
+        return bool(self._fichier()) or bool(env.get("APIFY_TOKEN", ""))
 
     @staticmethod
     def a_jour(code: str) -> bool:
@@ -295,12 +311,15 @@ class BoomplayChartSource:
         if self._lot is None:
             from core.services import spotify_apify
             codes = [c for c in self.PLAYLISTS if not self.a_jour(c)]
-            self._lot = {}
-            if codes:
+            local = self._fichier()
+            self._lot = {c: local[c] for c in codes if (local.get(c) or {}).get("tracks")}
+            codes = [c for c in codes if c not in self._lot]
+            from core import env
+            if codes and env.get("APIFY_TOKEN", ""):
                 lignes = spotify_apify._lance(self.ACTEUR, {"urls": [f"playlist:{self.PLAYLISTS[c]}" for c in codes],
                                                            "queries": [], "maxResults": 100}, self.PRIX * len(codes))
                 par_id = {int(p.get("id") or 0): p for p in lignes if p.get("record_type") == "playlist"}
-                self._lot = {c: par_id.get(self.PLAYLISTS[c]) for c in codes}
+                self._lot.update({c: par_id.get(self.PLAYLISTS[c]) for c in codes})
         return self._lot
 
     def fetch(self, code: str):
