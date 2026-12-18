@@ -1,0 +1,42 @@
+# Secours du Studio (18/12/2026) : quand YouTube bloque le PC, GitHub télécharge la vidéo
+# (autre connexion à chaque passage) et la rend en artefact ; le relais la récupère avec « gh run download ».
+name: Telechargement secours
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Lien de la vidéo
+        required: true
+        type: string
+      nom:
+        description: Nom du fichier (sans extension)
+        required: false
+        default: video
+        type: string
+jobs:
+  telecharge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Outils
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q -U "yt-dlp[default,curl-cffi]"
+      - name: Téléchargement
+        env:
+          URL: ${{ inputs.url }}
+          NOM: ${{ inputs.nom }}
+        run: |
+          mkdir -p sortie
+          yt-dlp --no-playlist -f "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b" \
+            --merge-output-format mp4 -o "sortie/${NOM}.%(ext)s" "$URL"
+          ls -la sortie
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: sortie/
+          retention-days: 2
