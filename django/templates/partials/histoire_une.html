@@ -19,7 +19,7 @@
         </button>
         <div>
             <div class="hs-num" aria-hidden="true">{{ '%02d' % e.numero }}</div>
-            <p class="hs-artiste">{{ e.artiste }} · {{ e.pays }}</p>
+            <p class="hs-artiste">{{ e.artiste }}{% if e.pays %} · {{ e.pays }}{% endif %}</p>
             <h3 class="hs-ep-titre">{{ e.titre }}</h3>
             <p class="hs-accroche">« {{ e.accroche }} »</p>
             <p class="hs-resume">{{ e.resume }}</p>
