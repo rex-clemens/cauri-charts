@@ -14,6 +14,19 @@ ABONNER = CHAINE + "?sub_confirmation=1"
 
 EPISODES = [
     {
+        "slug": "axel-merryl-multitache",
+        "youtube": "Qph5f29Ao_U",
+        "artiste": "Axel Merryl",
+        "titre": "« Multitâche » : talents… et taches",
+        "accroche": "Comme ses talents… et comme ses taches",
+        "resume": "L'album est sorti. Sika et Jonas écoutent six sons, de « Le Vi » à « La Bouteille », pour voir si "
+                  "Axel Merryl tient la promesse de son titre.",
+        "pays": "Bénin",
+        "duree": "6:15",
+        "sortie": datetime(2026, 12, 18, 20, 0, tzinfo=timezone.utc),
+        "numero": 2,
+    },
+    {
         "slug": "dj-arafat-le-reve-du-stade",
         "youtube": "vy38ZLnqCvE",
         "artiste": "DJ Arafat",

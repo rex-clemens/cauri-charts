@@ -777,7 +777,7 @@ def histoire(request):
         "episodes": eps, "abonner": Hi.ABONNER,
         "meta": {"title": "L'Afrique et son histoire · la série vidéo · " + brand(),
                  "description": "Cauri raconte : les légendes de la musique africaine, racontées avec les archives, les témoins "
-                                "et les faits vérifiés. Épisode 1 : DJ Arafat, le rêve du stade.",
+                                "et les faits vérifiés. Dernier épisode : " + eps[0]["artiste"] + ", " + eps[0]["titre"] + ".",
                  "image": eps[0]["image"].replace(".webp", ".jpg"),   # JPEG : WhatsApp lit mal le WebP
                  "jsonld": [{"@type": "VideoObject", "name": f"{e['artiste']} : {e['titre']}", "description": e["resume"],
                              "thumbnailUrl": url(e["image"].split("?")[0].lstrip("/")), "uploadDate": e["sortie_iso"],
