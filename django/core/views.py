@@ -228,6 +228,8 @@ def home(request):
         "hotArtists": repos.hot_artists(None if regional else int(country["id"])),
         "homeNews": _une(repos.news_latest(8, None if regional else int(country["id"]))),
         "artistNews": _artist_news(), "magazines": _magazines_accueil(), "histoire": _histoire_accueil(), "verifies": __import__("core.verifies", fromlist=["liste"]).liste(24),
+        # 19/12/2026 (le fondateur) : Sika et Jonas en tenue de Noël du 10 décembre au 6 janvier, en tenue habituelle sinon
+        "noel": (lambda d: (d.month == 12 and d.day >= 10) or (d.month == 1 and d.day <= 6))(clock.today()),
         "decouvertes": __import__("core.decouvertes", fromlist=["liste"]).liste(8),
         "partners": repos.partners_active(),
         "meta": {

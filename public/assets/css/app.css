@@ -819,7 +819,8 @@ a.source--link:hover { border-color: var(--src); box-shadow: 0 0 0 2px color-mix
 .acc-duo { display: none; }
 /* sur téléphone (19/12/2026, le fondateur) : leur photo ensemble, en bandeau au-dessus du classement */
 @media (max-width: 700px) {
-    .acc-perso { display: none; }
+    .acc-duo ~ .acc-perso { display: none; }   /* pendant les fêtes : la photo de Noël ensemble ; sinon les deux, en petit */
+    .acc-perso { height: 120px; bottom: -12px; } .acc-perso--g { left: -8px; } .acc-perso--d { right: -8px; }
     /* détourés et posés devant le Top, comme sur ordinateur (19/12/2026) */
     .acc-duo { display: block; position: relative; z-index: 5; width: min(80%, 330px); height: auto; margin: 0 auto -46px;
         filter: drop-shadow(0 12px 22px rgba(20, 8, 60, .4)); pointer-events: none; }
