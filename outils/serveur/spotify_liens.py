@@ -47,7 +47,8 @@ def main() -> None:
                 leurs = {plie(n) for n in noms(artists.albums(sid, limit=50)) + noms(artists.top_tracks(sid))}
                 communs = sorted(nos_titres & leurs)
                 time.sleep(PAUSE)
-                if communs:
+                # deux titres en commun, ou un seul s'il est assez long pour ne pas tomber par hasard (« 452 », « Love »…)
+                if len(communs) >= 2 or (communs and len(communs[0]) >= 10):
                     trouves.append({"id": a["id"], "sid": sid, "nom_spotify": cand.get("name"), "preuve": communs[:3]})
                     break
         except Exception as exc:  # noqa: BLE001
