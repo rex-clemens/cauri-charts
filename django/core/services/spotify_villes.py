@@ -25,8 +25,8 @@ def table() -> None:
 def exporte() -> int:
     os.makedirs(DOSSIER, exist_ok=True)
     lignes = [{"id": int(r["id"]), "sid": r["spotify_id"]} for r in db.all(
-        """SELECT id, spotify_id FROM artists WHERE status = 'active' AND spotify_id IS NOT NULL AND spotify_id <> ''
-           ORDER BY id""")]
+        """SELECT id, spotify_id FROM artists WHERE status IN ('active', 'pending') AND spotify_id IS NOT NULL AND spotify_id <> ''
+           ORDER BY status, id""")]   # en attente aussi (19/12/2026) : leurs villes servent de preuve au valideur
     with open(os.path.join(DOSSIER, "a_lire.json"), "w", encoding="utf8") as f:
         json.dump(lignes, f)
     return len(lignes)
@@ -60,8 +60,13 @@ def importe() -> int:
 def exporte_liens() -> int:
     os.makedirs(DOSSIER, exist_ok=True)
     lignes = []
-    for a in db.all("""SELECT id, name FROM artists WHERE status = 'active' AND (spotify_id IS NULL OR spotify_id = '')
-                       ORDER BY id"""):
+    # actifs d'abord, puis les artistes en attente présents dans nos classements (preuve pour le valideur, 19/12/2026)
+    for a in db.all("""SELECT a.id, a.name FROM artists a WHERE a.status = 'active' AND (a.spotify_id IS NULL OR a.spotify_id = '')
+                       UNION ALL
+                       SELECT id, name FROM (SELECT a.id, a.name FROM artists a WHERE a.status = 'pending'
+                           AND (a.spotify_id IS NULL OR a.spotify_id = '')
+                           AND EXISTS (SELECT 1 FROM tracks t JOIN chart_observations o ON o.track_id = t.id WHERE t.artist_id = a.id)
+                           ORDER BY a.id LIMIT 1500) x"""):
         titres = [r["title"] for r in db.all("SELECT title FROM tracks WHERE artist_id = ? ORDER BY id DESC LIMIT 40", [a["id"]])]
         if titres:
             lignes.append({"id": int(a["id"]), "nom": a["name"], "titres": titres})
