@@ -10,7 +10,22 @@ from datetime import datetime, timedelta, timezone
 
 FICHIER = "/app/storage/uploads/radio/passages.jsonl"
 PAYS = {"TG": "Togo", "CI": "Côte d'Ivoire"}
-MEME_PASSAGE = timedelta(minutes=8)   # deux relevés du même titre sur la même radio à moins de 8 min = une seule diffusion
+MEME_PASSAGE = timedelta(minutes=8)
+# 19/12/2026 (le fondateur : « une option pour écouter la radio en direct ») : seulement les flux https (un site https
+# ne peut pas jouer un flux http) ; « taxi fm » écarté (son adresse mène à une radio lounge étrangère)
+ECOUTE = [
+    ("TG", "Nana FM", "https://srv1269271.hstgr.cloud/;?type=http&nocache=16", "Nana FM Togo"),
+    ("TG", "Radio Lomé", "https://stream.zeno.fm/umeg0b00hyduv", "Radio Lomé"),
+    ("TG", "Hit Radio Togo", "https://hr-togo.ice.infomaniak.ch/hr-togo-64.aac", "Hit Radio"),
+    ("TG", "Star On Air", "https://stream.zenolive.com/f08d6y9yra0uv.aac", "Star On Air"),
+    ("TG", "Light Radio 93.9", "https://a9.asurahosting.com/listen/light_radio_93.9fm/radio.mp3", "Light Radio Togo 93.9fm"),
+    ("CI", "Radio Côte d'Ivoire", "https://play.radioking.io/radio-cote-divoire1", "Radio Côte d'Ivoire"),
+    ("CI", "Life Radio", "https://cast4.asurahosting.com/proxy/life/stream", "Life radio Côte d’Ivoire"),
+    ("CI", "Hit Radio Abidjan", "https://hrci.ice.infomaniak.ch/ci-abidjan-128.mp3", "Hit Radio (Côte d'Ivoire)"),
+    ("CI", "RTI Fréquence 2", "https://play.radioking.io/frequence-2", "RTI Fréquence 2"),
+    ("CI", "Radio Jam", "https://listen.radioking.com/radio/61201/stream/98566", "Radio Jam"),
+    ("CI", "Skyrock Abidjan", "https://icecast.skyrock.net/s/abidjan_aac_64k", "Skyrock Abidjan"),
+]   # deux relevés du même titre sur la même radio à moins de 8 min = une seule diffusion
 
 
 def _lignes() -> list[dict]:
@@ -45,7 +60,7 @@ def diffusions(lignes: list[dict]) -> list[dict]:
 
 def page() -> dict:
     from django.core.cache import cache
-    deja = cache.get("radio:page:v2")
+    deja = cache.get("radio:page:v3")
     if deja is not None:
         return deja
     lignes = _lignes()
@@ -78,10 +93,13 @@ def page() -> dict:
         sika = f"Je viens d'entendre « {direct[0]['titre']} » de {direct[0]['artiste']} sur {direct[0]['radio']}."
     else:
         sika = "J'écoute les radios de Lomé et d'Abidjan pour vous. Les premiers titres arrivent."
-    data = {"direct": direct, "sika": sika, "tops": tops, "nb_radios": len(radios), "nb_pays": len({p for p, _ in radios}),
+    dernier = {r: x for (p, r), x in radios.items() if x}
+    ecoute = [{"code": c, "nom": n, "flux": u, "titre": (dernier.get(cle) or {}).get("titre") or "",
+               "artiste": (dernier.get(cle) or {}).get("artiste") or ""} for c, n, u, cle in ECOUTE]
+    data = {"direct": direct, "sika": sika, "ecoute": ecoute, "tops": tops, "nb_radios": len(radios), "nb_pays": len({p for p, _ in radios}),
             "nb_diffusions": len(semaine), "depuis": min((x["_t"] for x in lignes), default=None)}
     data["depuis"] = data["depuis"].strftime("%d/%m/%Y") if data["depuis"] else ""
-    cache.set("radio:page:v2", data, 300)
+    cache.set("radio:page:v3", data, 300)
     return data
 
 

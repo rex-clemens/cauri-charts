@@ -789,9 +789,13 @@ def radios(request):
     """« À la radio » (18/12/2026) : ce qui passe sur les radios suivies, reconnu par Shazam. Données : core/radio.py."""
     use_locale(request)
     from core import radio
-    return render(request, "radios", {**radio.page(), "meta": {
+    r = render(request, "radios", {**radio.page(), "meta": {
         "title": "À la radio : ce qui passe en Afrique de l'Ouest · " + brand(),
         "description": "Les titres reconnus en direct sur les radios du Togo et de Côte d'Ivoire, et le Top radio de la semaine."}})
+    # écoute en direct (19/12/2026) : les flux des radios viennent de leurs propres serveurs (https seulement)
+    from core.middleware import csp
+    r["Content-Security-Policy"] = csp().replace("media-src 'self'", "media-src 'self' https:", 1)
+    return r
 
 
 def _histoire_accueil() -> dict:

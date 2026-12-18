@@ -15,10 +15,24 @@
                 </ul>
             </div>
             <div class="rd-sika" aria-hidden="true">
-                <div class="rd-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                 <img src="{{ asset('img/radio/sika-micro.webp') }}" alt="" width="560" height="995">
+                <div class="rd-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
             </div>
         </div>
+    </section>
+
+    <section class="rd-w" aria-labelledby="rd-ecoute">
+        <h2 id="rd-ecoute" class="rd-h2">{{ tr("Écouter en direct") }}</h2>
+        <div class="rd-postes" data-rd-postes>
+            {% for p in ecoute %}
+            <button type="button" class="rd-poste rd-{{ p.code|lower }}" data-flux="{{ p.flux }}" aria-pressed="false">
+                <span class="rd-play" aria-hidden="true"></span>
+                <span class="rd-poste-t"><b>{{ p.nom }}</b><small>{{ "Togo" if p.code == "TG" else "Côte d'Ivoire" }}{% if p.titre %} · {{ tr("dernier titre") }} : {{ p.titre }}{% endif %}</small></span>
+            </button>
+            {% endfor %}
+        </div>
+        <p class="rd-etat" data-rd-etat aria-live="polite"></p>
+        <audio data-rd-lecteur preload="none"></audio>
     </section>
 
     {% if direct %}
@@ -60,3 +74,4 @@
 
     <p class="rd-w rd-note">{{ tr("12 secondes de chaque radio toutes les 10 minutes, reconnues automatiquement ; un titre relevé deux fois de suite ne compte qu'une fois. Suivi depuis le") }} {{ depuis }}. {{ tr("La radio ne compte pas encore dans nos classements.") }}</p>
 </div>
+<script src="{{ asset('js/radio.js') }}" defer></script>
