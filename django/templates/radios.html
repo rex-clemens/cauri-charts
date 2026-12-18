@@ -1,0 +1,44 @@
+{#- « À la radio » (18/12/2026) : titres reconnus sur les radios suivies. Données : core/radio.py. Styles : css/radio.css -#}
+<link rel="stylesheet" href="{{ asset('css/radio.css') }}">
+<div class="rd">
+    <header class="rd-tete rd-w">
+        <span class="rd-sur">{{ tr("Nouveau · en essai") }}</span>
+        <h1>{{ tr("À la radio") }}</h1>
+        <p class="rd-sous">{{ tr("Cauri Charts écoute les radios d'Afrique de l'Ouest et reconnaît chaque titre diffusé. Ce que vous entendez à Lomé et à Abidjan, en direct.") }}</p>
+        <ul class="rd-chiffres">
+            <li><b>{{ nb_radios }}</b><span>{{ tr("radios suivies") }}</span></li>
+            <li><b>{{ nb_pays }}</b><span>{{ tr("pays") }}</span></li>
+            <li><b>{{ nb_diffusions }}</b><span>{{ tr("titres reconnus cette semaine") }}</span></li>
+        </ul>
+    </header>
+
+    <section class="rd-w" aria-labelledby="rd-direct">
+        <h2 id="rd-direct" class="rd-h2"><span class="rd-point" aria-hidden="true"></span>{{ tr("En ce moment") }}</h2>
+        <div class="rd-grille">
+            {% for x in direct %}
+            <article class="rd-carte">
+                <small>{{ x.pays }}</small>
+                <b>{{ x.radio }}</b>
+                {% if x.titre %}<p><em>{{ x.titre }}</em><br>{{ x.artiste }}</p><time>{{ x.il_y_a }}</time>
+                {% else %}<p class="rd-vide">{{ tr("Pas encore de titre reconnu") }}</p>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% for pays, liste in tops.items() %}
+    <section class="rd-w" aria-labelledby="rd-top-{{ loop.index }}">
+        <h2 id="rd-top-{{ loop.index }}" class="rd-h2">{{ tr("Top radio de la semaine") }} · {{ pays }}</h2>
+        {% if liste %}
+        <ol class="rd-top">
+            {% for t in liste %}
+            <li><span class="rd-rang">{{ t.rang }}</span><span class="rd-t"><b>{{ t.titre }}</b><small>{{ t.artiste }}</small></span>
+                <span class="rd-n">{{ t.passages }} {{ tr("passage") if t.passages == 1 else tr("passages") }}<small>{{ t.radios }} {{ tr("radio") if t.radios == 1 else tr("radios") }}</small></span></li>
+            {% endfor %}
+        </ol>
+        {% else %}<p class="rd-vide">{{ tr("Les premiers titres arrivent : revenez dans quelques heures.") }}</p>{% endif %}
+    </section>
+    {% endfor %}
+
+    <p class="rd-w rd-note">{{ tr("Méthode : 12 secondes de chaque radio toutes les 10 minutes, reconnues automatiquement. Un même titre relevé deux fois de suite ne compte qu'une fois. Suivi depuis le") }} {{ depuis }}. {{ tr("La radio ne compte pas encore dans nos classements.") }}</p>
+</div>

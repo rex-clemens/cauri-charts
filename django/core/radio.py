@@ -1,0 +1,84 @@
+"""« À la radio » (18/12/2026, demande du fondateur) : ce qui passe sur les radios suivies, reconnu par Shazam.
+
+Les radios sont écoutées sur o2switch (outils/serveur/radio_ecoute.py, 12 s toutes les 10 min par radio) ; Hetzner
+recopie passages.jsonl ici toutes les 10 minutes (/usr/local/bin/cauri-radio). Lecture seule : rien en base pour
+l'instant, et la radio ne compte dans aucun classement tant que l'essai n'est pas validé.
+"""
+import json
+from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
+
+FICHIER = "/app/storage/uploads/radio/passages.jsonl"
+PAYS = {"TG": "Togo", "CI": "Côte d'Ivoire"}
+MEME_PASSAGE = timedelta(minutes=8)   # deux relevés du même titre sur la même radio à moins de 8 min = une seule diffusion
+
+
+def _lignes() -> list[dict]:
+    out = []
+    try:
+        with open(FICHIER, encoding="utf8") as f:
+            for l in f:
+                try:
+                    x = json.loads(l)
+                    x["_t"] = datetime.strptime(x["le"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+                    out.append(x)
+                except (ValueError, KeyError):
+                    continue
+    except OSError:
+        pass
+    return out
+
+
+def diffusions(lignes: list[dict]) -> list[dict]:
+    """Les titres reconnus, un par diffusion (le même titre relevé deux fois de suite sur une radio ne compte qu'une fois)."""
+    vu: dict = {}
+    out = []
+    for x in sorted((x for x in lignes if x.get("titre")), key=lambda x: x["_t"]):
+        cle = (x["radio"], x.get("shazam_id") or (x["titre"], x.get("artiste")))
+        if cle in vu and x["_t"] - vu[cle] < MEME_PASSAGE:
+            vu[cle] = x["_t"]
+            continue
+        vu[cle] = x["_t"]
+        out.append(x)
+    return out
+
+
+def page() -> dict:
+    from django.core.cache import cache
+    deja = cache.get("radio:page:v1")
+    if deja is not None:
+        return deja
+    lignes = _lignes()
+    d = diffusions(lignes)
+    maintenant = datetime.now(timezone.utc)
+    semaine = [x for x in d if x["_t"] >= maintenant - timedelta(days=7)]
+    radios: dict = {}
+    for x in lignes:
+        radios.setdefault((x["pays"], x["radio"]), None)
+    for x in d:
+        radios[(x["pays"], x["radio"])] = x
+    direct = [{"pays": PAYS.get(p, p), "radio": r, "titre": (x or {}).get("titre"), "artiste": (x or {}).get("artiste"),
+               "il_y_a": _il_y_a(maintenant - x["_t"]) if x else ""} for (p, r), x in sorted(radios.items())]
+    tops = {}
+    for code, nom in PAYS.items():
+        c = Counter((x["titre"], x.get("artiste") or "") for x in semaine if x["pays"] == code)
+        sur = defaultdict(set)
+        for x in semaine:
+            if x["pays"] == code:
+                sur[(x["titre"], x.get("artiste") or "")].add(x["radio"])
+        tops[nom] = [{"rang": i + 1, "titre": t, "artiste": a, "passages": n, "radios": len(sur[(t, a)])}
+                     for i, ((t, a), n) in enumerate(c.most_common(20))]
+    data = {"direct": direct, "tops": tops, "nb_radios": len(radios), "nb_pays": len({p for p, _ in radios}),
+            "nb_diffusions": len(semaine), "depuis": min((x["_t"] for x in lignes), default=None)}
+    data["depuis"] = data["depuis"].strftime("%d/%m/%Y") if data["depuis"] else ""
+    cache.set("radio:page:v1", data, 300)
+    return data
+
+
+def _il_y_a(d: timedelta) -> str:
+    m = int(d.total_seconds() // 60)
+    if m < 60:
+        return f"il y a {max(1, m)} min"
+    if m < 1440:
+        return f"il y a {m // 60} h"
+    return f"il y a {m // 1440} j"

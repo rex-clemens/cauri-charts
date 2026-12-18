@@ -785,6 +785,15 @@ def histoire(request):
     })
 
 
+def radios(request):
+    """« À la radio » (18/12/2026) : ce qui passe sur les radios suivies, reconnu par Shazam. Données : core/radio.py."""
+    use_locale(request)
+    from core import radio
+    return render(request, "radios", {**radio.page(), "meta": {
+        "title": "À la radio : ce qui passe en Afrique de l'Ouest · " + brand(),
+        "description": "Les titres reconnus en direct sur les radios du Togo et de Côte d'Ivoire, et le Top radio de la semaine."}})
+
+
 def _histoire_accueil() -> dict:
     """Le bloc « L'Afrique et son histoire » de l'accueil ; vide en cas de souci."""
     try:

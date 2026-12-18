@@ -149,6 +149,7 @@ urlpatterns = [
     path("documents", views.documents_liste),
     path("magazines", views.magazines),
     path("histoire", views.histoire),
+    path("radios", views.radios),
     path("documents/<slug:slug>", views.document_page),
     path("la-machine", views.machine),
     path("envoie-ta-video", views.fan_video),
