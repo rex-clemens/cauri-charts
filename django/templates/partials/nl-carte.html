@@ -5,12 +5,12 @@
 {%- set pre = 'nlpage' if page else 'nlp' -%}
     <div class="nl-pop__mascotte" aria-hidden="true">
         {% if fete %}
-        <img class="nl-pop__scene" src="{{ asset('img/mascotte/noel-cadeau.webp') }}" alt="" width="540" height="797" loading="lazy">
+        <img class="nl-pop__scene" src="{{ asset('img/mascotte/noel-cadeau.webp') }}" alt="" width="425" height="797" loading="lazy">
         <span class="nl-pop__neige"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
         <span class="nl-pop__ruban">{{ tr("Édition de Noël") }}</span>
         <p class="nl-pop__bulle">{{ tr("Cette année, vos N°1 arrivent emballés comme des cadeaux. Chaque vendredi !") }}</p>
         {% else %}
-        <img src="{{ asset('img/mascotte/appel.webp') }}" alt="" width="228" height="520" loading="lazy">
+        <img src="{{ asset('img/mascotte/appel.webp') }}" alt="" width="205" height="520" loading="lazy">
         <p class="nl-pop__bulle">{{ tr("Psst ! Chaque vendredi, je vous apporte les N°1… et des cadeaux.") }}</p>
         {% endif %}
     </div>
