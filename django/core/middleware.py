@@ -7,6 +7,9 @@ from core.jinja import current_request
 def csp() -> str:
     tr = conf.get("app.tracking", {})
     script, connect, frame = ["'self'"], ["'self'"], []
+    # Matomo sur o2switch (19/12/2026), sans cookies : statistiques de visites hors Google
+    script.append("https://stats.cauricharts.com")
+    connect.append("https://stats.cauricharts.com")
     if tr.get("ga_id"):
         script.append("https://www.googletagmanager.com")
         connect += ["https://*.google-analytics.com", "https://*.analytics.google.com", "https://www.googletagmanager.com"]
