@@ -8,6 +8,8 @@ d'omkarcloud) devient des données et des alertes.
   - classements Shazam des villes du Nigeria : un artiste suivi dans le Top 10 d'une ville devient une alerte « shazam » ;
   - hashtag TikTok de chaque artiste suivi (#didib) : vidéos et vues, jour après jour (table tiktok_hashtags) ;
   - suggestions de recherche TikTok par artiste (« didi b challenge tiktok ») : un défi ou une danse devient une alerte.
+  - profils Instagram et TikTok des comptes connus des artistes suivis : abonnés du jour, pics de vues TikTok, annonces
+    Instagram, par reseaux_artistes.traite (à la place de Bright Data, payant) ;
 Ces alertes vont dans Admin > Veille avec les autres ; elles ne font jamais sonner le téléphone.
 Hetzner copie le fichier dans storage/uploads/veille/ (tâche cauri-veille-omkar), puis lance la commande veille_omkar."""
 from __future__ import annotations
@@ -93,14 +95,28 @@ def importe(chemin: str = FICHIER) -> dict:
         if a and defis:
             bilan["alertes"] += _alerte(a, "tiktok", f"Sur TikTok, on cherche : {', '.join(defis[:4])}",
                                         f"https://www.tiktok.com/search?q={defis[0]}", "defi")
+    from core.services import reseaux_artistes
+    reseaux_artistes.tables()
+    c = reseaux_artistes.comptes(liste)
+    for plateforme in ("tiktok", "instagram"):
+        profils = data.get(f"{plateforme}_profils") or []
+        if profils:
+            bilan[plateforme] = len(profils)
+            bilan["alertes"] += len(reseaux_artistes.traite(plateforme, profils, c.get(plateforme) or {}))
     return bilan
 
 
 def exporte_noms(chemin: str) -> int:
-    """Les 80 artistes les plus suivis : TikTok dira ce que les gens cherchent à leur sujet."""
-    noms = [a["name"] for a in veille.artistes()[:80]]
+    """Les 80 artistes les plus suivis (TikTok dira ce que les gens cherchent à leur sujet) et, à côté
+    (a_profils.json), les comptes Instagram et TikTok connus des artistes suivis."""
+    from core.services import reseaux_artistes
+    liste = veille.artistes()
+    noms = [a["name"] for a in liste[:80]]
     os.makedirs(os.path.dirname(chemin) or ".", exist_ok=True)
     json.dump(noms, open(chemin, "w", encoding="utf8"), ensure_ascii=False)
+    c = reseaux_artistes.comptes(liste)
+    json.dump({p: list(c.get(p) or {}) for p in ("instagram", "tiktok")},
+              open(os.path.join(os.path.dirname(chemin), "a_profils.json"), "w", encoding="utf8"), ensure_ascii=False)
     return len(noms)
 
 

@@ -6,10 +6,12 @@ Rend <dossier>/veille_omkar.json :
   tiktok   : {pays: [{id, titre, auteur, videos}]}  sons des vidéos en tendance du pays, avec leur nombre de vidéos
   suggest  : {artiste: [recherches proposées par TikTok]}  (liste a_suggerer.json, si elle existe)
   hashtags : {artiste: {tag, videos, vues}}  hashtag TikTok du nom de l'artiste (#didib), suivi jour après jour
+  tiktok_profils / instagram_profils : profils des comptes connus des artistes (a_profils.json), mis dans la forme
+             qu'attend core/services/reseaux_artistes.traite (celle de Bright Data, payant, qu'ils remplacent)
   trends   : {pays: [recherches Google du jour]}
   shazam   : {ville: [{rang, titre, artiste}]}  villes du Nigeria (seul pays d'Afrique de l'Ouest avec des villes)
   x        : {lieu: [tendances]}  Nigeria, Lagos, Ghana (Twitter n'a pas de lieu pour les pays francophones)
-Ce qui ne marche pas depuis o2 (essais du 19/12) : recherche TikTok (bloquée), Instagram (page vide).
+Ce qui ne marche pas depuis o2 (essais du 19/12) : recherche TikTok (bloquée).
 Usage : python veille_omkar.py <dossier>          (lance les 5 parties puis fusionne)
         python veille_omkar.py <dossier> <partie> (une seule partie, sortie JSON sur la sortie standard)"""
 import json
@@ -22,7 +24,8 @@ DOSSIER = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(
 PAYS = ["TG", "BJ", "CI", "SN", "GH", "NG", "BF", "ML", "NE", "GN", "SL", "LR", "GM", "CV", "MR", "GW"]
 X_LIEUX = {"Nigeria": "23424908", "Lagos": "1398823", "Ghana": "23424824"}
 PARTIES = {"tiktok": "tiktok-scraper", "suggest": "tiktok-scraper", "hashtags": "tiktok-scraper", "trends": "google-trends-scraper",
-           "shazam": "shazam-scraper", "x": "twitter-scraper"}
+           "shazam": "shazam-scraper", "x": "twitter-scraper", "tiktok_profils": "tiktok-scraper",
+           "instagram_profils": "instagram-scraper"}
 SONS_MAX = 150   # détails de son demandés par passage (un appel chacun)
 
 
@@ -145,6 +148,53 @@ def x() -> dict:
     return out
 
 
+def _comptes(plateforme: str) -> list:
+    chemin = os.path.join(DOSSIER, "a_profils.json")
+    return (json.load(open(chemin, encoding="utf8")).get(plateforme) or [])[:200] if os.path.exists(chemin) else []
+
+
+def tiktok_profils() -> list:
+    from tiktok import users
+    out = []
+    for pseudo in _comptes("tiktok"):
+        try:
+            p = users.get_posts({"username": pseudo})
+            vids = (p.get("videos") or p.get("posts") or []) if isinstance(p, dict) else p
+            st = next((v.get("author_stats") for v in vids if v.get("author_stats")), None)
+            if not st:
+                st = (users.get_profile({"username": pseudo}).get("stats") or {})
+            out.append({"account_id": pseudo, "followers": st.get("follower_count"), "likes": st.get("like_count"),
+                        "videos_count": st.get("video_count"),
+                        "top_videos": [{"playcount": (v.get("stats") or {}).get("play_count"), "create_date": v.get("created_at"),
+                                        "video_id": v.get("id"), "video_url": v.get("link")} for v in vids]})
+        except Exception as e:  # noqa: BLE001
+            print(pseudo, "tiktok :", str(e)[:80], file=sys.stderr)
+        time.sleep(0.6)
+    return out
+
+
+def instagram_profils() -> list:
+    from instagram import users
+    out = []
+    for pseudo in _comptes("instagram"):
+        try:
+            p = users.get_profile({"username": pseudo})
+            posts = []
+            try:
+                r = users.get_posts({"username": pseudo})
+                for x in listes(r)[:12]:
+                    posts.append({"id": x.get("id") or x.get("code"), "url": x.get("link") or x.get("url"),
+                                  "datetime": x.get("created_at") or x.get("taken_at") or x.get("timestamp"),
+                                  "caption": x.get("caption") if isinstance(x.get("caption"), str) else (x.get("caption") or {}).get("text", "")})
+            except Exception:  # noqa: BLE001
+                pass
+            out.append({"account": pseudo, "followers": p.get("follower_count"), "posts_count": p.get("post_count"), "posts": posts})
+        except Exception as e:  # noqa: BLE001
+            print(pseudo, "instagram :", str(e)[:80], file=sys.stderr)
+        time.sleep(1.2)
+    return out
+
+
 def main() -> None:
     if len(sys.argv) > 2:
         partie = sys.argv[2]
@@ -157,13 +207,14 @@ def main() -> None:
         try:
             r = subprocess.run([py, "-I", os.path.abspath(__file__), DOSSIER, partie], capture_output=True, text=True,
                                timeout=1800, cwd=DOSSIER)
-            tout[partie] = json.loads(r.stdout or "{}")
+            tout[partie] = json.loads(r.stdout or "{}") or {}
             if r.returncode:
                 print(partie, "code", r.returncode, (r.stderr or "")[-300:], flush=True)
         except Exception as e:  # noqa: BLE001
             print(partie, "échec :", str(e)[:200], flush=True)
             tout[partie] = {}
-        print(partie, ":", sum(len(v) for v in tout[partie].values()), "éléments", flush=True)
+        v = tout[partie]
+        print(partie, ":", len(v) if isinstance(v, list) else sum(len(x) for x in v.values()), "éléments", flush=True)
     with open(os.path.join(DOSSIER, "veille_omkar.json"), "w", encoding="utf8") as f:
         json.dump(tout, f, ensure_ascii=False)
 

@@ -17,4 +17,4 @@ class Command(BaseCommand):
             self.stdout.write(f"{veille_omkar.exporte_noms(o['exporte_noms'])} artistes exportés")
         if o["importe"]:
             b = veille_omkar.importe(o["importe"])
-            self.stdout.write(f"Veille o2switch : {b['sons']} sons TikTok, {b.get('hashtags', 0)} hashtags d’artistes, {b['alertes']} nouvelles alertes")
+            self.stdout.write(f"Veille o2switch : {b['sons']} sons TikTok, {b.get('hashtags', 0)} hashtags d’artistes, {b.get('tiktok', 0)} profils TikTok, {b.get('instagram', 0)} profils Instagram, {b['alertes']} nouvelles alertes")
