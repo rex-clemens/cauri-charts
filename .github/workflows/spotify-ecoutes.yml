@@ -3,8 +3,8 @@ name: Écoutes Spotify des titres
 # formule v5. Chaque soir ; le jeudi, Apify complète pour les artistes absents de Kworb (dernier relevé avant la fin de la
 # semaine, qui se termine le jeudi à minuit).
 on:
-  schedule:
-    - cron: "40 21 * * *"
+  # 19/12/2026 : plus de lancement automatique ici ; la tâche tourne sur Hetzner (cauri-ouvrier, /etc/cron.d/cauri).
+  # Ce fichier reste pour un lancement à la main en secours.
   workflow_dispatch:
     inputs:
       apify:

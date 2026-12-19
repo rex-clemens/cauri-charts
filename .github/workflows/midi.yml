@@ -1,7 +1,7 @@
 name: Mi-journée (sorties et classements du jour)
 on:
-  schedule:
-    - cron: "30 12 * * *"   # chaque jour 12 h 30 UTC : nouvelles sorties Deezer, Apple Music, Deezer, Shazam (06/11/2026)
+  # 19/12/2026 : plus de lancement automatique ici ; la tâche tourne sur Hetzner (cauri-ouvrier, /etc/cron.d/cauri).
+  # Ce fichier reste pour un lancement à la main en secours.
   workflow_dispatch:
 jobs:
   midi:

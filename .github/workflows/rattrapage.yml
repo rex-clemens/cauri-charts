@@ -4,8 +4,8 @@
 name: Rattrapage du matin
 
 on:
-  schedule:
-    - cron: "37 6 * * *"  # secours seulement (les tâches planifiées de GitHub partent souvent en retard)
+  # 19/12/2026 : plus de lancement automatique ici ; la tâche tourne sur Hetzner (cauri-ouvrier, /etc/cron.d/cauri).
+  # Ce fichier reste pour un lancement à la main en secours.
   workflow_dispatch:
 
 concurrency:

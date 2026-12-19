@@ -8,8 +8,8 @@
 name: Chaîne quotidienne
 
 on:
-  schedule:
-    - cron: "23 4 * * *"  # secours : le réveil principal est Vercel à 1 h UTC (/cron/nuit) ; ici, seulement s'il n'a pas tourné
+  # 19/12/2026 : plus de lancement automatique ici ; la tâche tourne sur Hetzner (cauri-ouvrier, /etc/cron.d/cauri).
+  # Ce fichier reste pour un lancement à la main en secours.
   workflow_dispatch:
     inputs:
       args:
