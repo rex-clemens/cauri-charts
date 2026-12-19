@@ -81,6 +81,24 @@ TENUES = [
 ]
 
 
+# Expressions pour les vidéos (19/12/2026, le fondateur : « Sika et Jonas avec différentes expressions et grimaces ») :
+# même tenue habituelle (sweat Cauri Charts), seuls le visage et la pose changent. Générées après les 2 tenues urgentes.
+EXPRESSIONS = [
+    ("surpris", "shocked and amazed, mouth wide open, eyebrows raised, both hands on cheeks"),
+    ("rire", "laughing out loud, eyes squinted with joy, one hand on the belly"),
+    ("pensif", "thinking deeply, one hand on the chin, looking up to the side"),
+    ("doute", "skeptical, one eyebrow raised, arms crossed, slight smirk"),
+    ("grimace", "funny grimace, tongue out, cross-eyed, playful"),
+    ("pleure-de-rire", "crying with laughter, tears of joy, holding the stomach"),
+    ("choque", "jaw dropped in disbelief, hands on the head"),
+    ("clin-d-oeil", "winking at the camera with a big smile, thumbs up"),
+    ("facepalm", "facepalm, one hand covering the face, embarrassed"),
+    ("danse", "dancing happily, arms up, one knee raised, joyful"),
+]
+EXPR = ("Keep the same character and the same outfit as the reference image, change only the facial expression and pose: {t}. "
+        "Full body. " + GARDE)
+
+
 def jeton() -> str:
     fichier = Path(_os.environ.get("GARDE_ROBE_JETON", Path.home() / ".secrets" / "cauri-charts.env"))
     for ligne in fichier.read_text(encoding="utf8").splitlines():
@@ -103,10 +121,14 @@ def ref(nom: str) -> str:
 
 def main() -> None:
     a_faire = []
-    for ev, ts, tj, td in TENUES:
+    for i, (ev, ts, tj, td) in enumerate(TENUES):
         a_faire += [(ev, f"sika-{ev}-1", ["sika-montre.png"], SIKA.format(t=ts)),
                     (ev, f"jonas-{ev}-2", ["jonas-victoire.png"], JONAS.format(t=tj)),
                     (ev, f"duo-{ev}-3", ["sika-montre.png", "jonas-victoire.png"], DUO.format(t=td))]
+        if i == 1:   # après Nouvel An et fête nationale : les expressions pour les vidéos
+            for nom, t in EXPRESSIONS:
+                a_faire += [("expressions", f"sika-{nom}", ["sika-montre.png"], EXPR.format(t=t)),
+                            ("expressions", f"jonas-{nom}", ["jonas-victoire.png"], EXPR.format(t=t))]
     a_faire = [x for x in a_faire if not (ACCUEIL / x[0] / f"{x[1]}.png").exists()]
     print(f"== {datetime.now():%d/%m/%Y %H:%M} : {len(a_faire)} images restantes", flush=True)
     if not a_faire:
@@ -134,7 +156,15 @@ def pour_le_site() -> None:
     """Détoure chaque image pas encore préparée et l'écrit en .webp pour l'accueil (duo coupé à la taille, comme à la main)."""
     from rembg import remove
     for png in sorted(ACCUEIL.glob("*/*.png")):
-        if png.parent.name in ("site", ".refs", "essais"):
+        if png.parent.name == "expressions":   # pour les vidéos : détourées en PNG transparent, pas pour l'accueil
+            sortie = ACCUEIL / "expressions-detourees" / png.name
+            if not sortie.exists():
+                im = remove(Image.open(png))
+                sortie.parent.mkdir(parents=True, exist_ok=True)
+                im.crop(im.getbbox()).save(sortie)
+                print(f"  vidéo : {png.name} détourée", flush=True)
+            continue
+        if png.parent.name in ("site", ".refs", "essais", "expressions-detourees"):
             continue
         qui = png.stem.split("-")[0]
         sortie = SITE / png.parent.name / f"{qui}.webp"
