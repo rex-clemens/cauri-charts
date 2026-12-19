@@ -20,7 +20,8 @@
             <table>
                 <thead><tr><th scope="col">{{ tr("Partenaire") }}</th><th scope="col">{{ tr("Rôle") }}</th><th scope="col">{{ tr("Consentement") }}</th></tr></thead>
                 <tbody>
-                    <tr><td>Vercel</td><td>{{ tr("Hébergement du site") }}</td><td>{{ tr("Nécessaire") }}</td></tr>
+                    <tr><td>Hetzner</td><td>{{ tr("Hébergement du site") }}</td><td>{{ tr("Nécessaire") }}</td></tr>
+                    <tr><td>Matomo</td><td>{{ tr("Statistiques de visite anonymes, sans cookie") }}</td><td>{{ tr("Sans cookie") }}</td></tr>
                     {% if suivi.youtube_embeds %}<tr><td>YouTube (Google)</td><td>{{ tr("Lecture des clips officiels") }}</td><td>{{ tr("Vidéos") }}</td></tr>{% endif %}
                     {% if suivi.spotify_playlist %}<tr><td>Spotify</td><td>{{ tr("Lecteur de playlist") }}</td><td>{{ tr("Vidéos") }}</td></tr>{% endif %}
                     {% if suivi.ga_id %}<tr><td>Google Analytics</td><td>{{ tr("Statistiques de visite") }}</td><td>{{ tr("Statistiques") }}</td></tr>{% endif %}

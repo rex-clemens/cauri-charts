@@ -98,7 +98,7 @@
             <ul>
                 {% for cle, nom, role in [('youtube', 'YouTube', tr('vues des clips officiels')), ('apple-music', 'Apple Music', tr('classements par pays')),
                                           ('boomplay', 'Boomplay', tr('classements par pays')), ('deezer', 'Deezer', tr('classements et popularité')),
-                                          ('shazam', 'Shazam', tr('titres les plus recherchés')), ('spotify', 'Spotify', tr('auditeurs mensuels, affichés'))] %}
+                                          ('shazam', 'Shazam', tr('titres les plus recherchés')), ('spotify', 'Spotify', tr('écoutes de chaque titre'))] %}
                 <li><img src="{{ asset('img/plateformes/' ~ cle ~ '.png') }}" alt="" width="28" height="28" loading="lazy"><span><strong>{{ nom }}</strong><small>{{ role }}</small></span></li>
                 {% endfor %}
             </ul>

@@ -42,6 +42,9 @@
 </div>
 <p>{{ tr("La fenêtre de la newsletter ne s'ouvre jamais par-dessus le choix des cookies, ni pour un abonné ou un visiteur connecté. Vous pouvez effacer ces préférences depuis les réglages de votre navigateur (données des sites).") }}</p>
 
+<h2>{{ tr("Mesure d'audience : Matomo (sans cookie, sans accord nécessaire)") }}</h2>
+<p>{{ tr("Matomo compte les visites sur notre propre serveur, en France. Il ne dépose aucun cookie, raccourcit l'adresse IP et ne transmet rien à un tiers : il ne sert qu'à savoir quelles pages sont lues.") }}</p>
+
 {% if suivi.ga_id != '' %}
 <h2>{{ tr("Mesure d'audience : Google Analytics (avec votre accord)") }}</h2>
 <p>{{ tr("Nous permet de compter les visites et de savoir quelles pages sont consultées, pour améliorer le site. Adresse IP anonymisée. Les données sont traitées par Google Ireland Limited et peuvent être transférées aux États-Unis dans le cadre du Data Privacy Framework.") }}</p>

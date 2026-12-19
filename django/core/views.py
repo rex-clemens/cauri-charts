@@ -1034,7 +1034,7 @@ def vu(request):
 def robots(request):
     allow = conf.get("app.env") == "production"
     # Aspirateurs (outils SEO, collecte pour IA) : des milliers de pages par jour, aucun visiteur en retour, et la base
-    # Neon tenue éveillée. Google, Bing et les aperçus de liens des réseaux restent les bienvenus.
+    # serveur occupé pour rien. Google, Bing et les aperçus de liens des réseaux restent les bienvenus.
     aspirateurs = ("".join(f"User-agent: {b}\n" for b in ASPIRATEURS) + "Disallow: /\n\n") if allow else ""
     body = aspirateurs + "User-agent: *\n" +("Disallow: /admin\nDisallow: /partage/\nDisallow: /artiste/*/fiche.jpg\nDisallow: /artiste/*/dossier.pdf\n" if allow else "Disallow: /\n") + "Sitemap: " + url("sitemap.xml") + "\n" + ("Sitemap: " + url("sitemap-actus.xml") + "\n" if allow else "")
     return HttpResponse(body, content_type="text/plain; charset=utf-8")
@@ -1059,7 +1059,7 @@ def sitemap_actus(request):
 def sitemap(request):
     """Plan du site avec ses images (photos d'artistes, pochettes, unes et pages des numéros, aperçus) pour Google Images."""
     from core.helpers import e
-    urls = [url("/"), url("la-machine"), url("methodologie"), url("a-propos"), url("contact"), url("declarer"), url("liens"), url("rex-clemens")]
+    urls = [url("/"), url("la-machine"), url("methodologie"), url("a-propos"), url("contact"), url("declarer"), url("liens"), url("rex-clemens"), url("radios"), url("histoire")]   # 19/12/2026 : Radio et Histoire
     images: dict = {url("/"): [(og_image("classement", "wa"), "Top 20 Afrique de l’Ouest · Cauri Charts")]}
     for c in repos.countries():
         for code, ch in conf.get("charts").items():

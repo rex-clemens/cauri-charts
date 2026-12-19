@@ -88,12 +88,12 @@
       <table>
         <tr><th>{{ tr("Couche") }}</th><th>{{ tr("Choix") }}</th></tr>
         <tr><td>{{ tr("Application") }}</td><td>{{ tr("Django (Python), gabarits Jinja") }}</td></tr>
-        <tr><td>{{ tr("Hébergement") }}</td><td>{{ tr("Vercel (fonctions + cache CDN)") }}</td></tr>
-        <tr><td>{{ tr("Base de données") }}</td><td>{{ tr("PostgreSQL serverless (Neon)") }}</td></tr>
-        <tr><td>{{ tr("Fichiers") }}</td><td>{{ tr("Vercel Blob (images des posts)") }}</td></tr>
-        <tr><td>{{ tr("Calcul lourd") }}</td><td>{{ tr("GitHub Actions (5 workflows)") }}</td></tr>
+        <tr><td>{{ tr("Hébergement") }}</td><td>{{ tr("Serveur Hetzner en Finlande (Docker, Caddy)") }}</td></tr>
+        <tr><td>{{ tr("Base de données") }}</td><td>{{ tr("PostgreSQL sur le même serveur, sauvegarde chiffrée chaque nuit") }}</td></tr>
+        <tr><td>{{ tr("Fichiers") }}</td><td>{{ tr("Sur le serveur (images, vidéos, tenues de Sika et Jonas)") }}</td></tr>
+        <tr><td>{{ tr("Calcul lourd") }}</td><td>{{ tr("Un « ouvrier » sur le serveur ; relevés gratuits sur o2switch (outils libres)") }}</td></tr>
         <tr><td>{{ tr("Images") }}</td><td>{{ tr("Pillow, rendu en 2160 × 2700 et 2160 × 3840") }}</td></tr>
-        <tr><td>{{ tr("IA") }}</td><td>{{ tr("Gemini, puis Groq, puis OpenRouter en secours") }}</td></tr>
+        <tr><td>{{ tr("IA") }}</td><td>{{ tr("Gemini et DeepSeek, avec un plafond de dépense par jour") }}</td></tr>
         <tr><td>{{ tr("Diffusion") }}</td><td>{{ tr("API Buffer, API Telegram") }}</td></tr>
       </table>
     </div>
@@ -162,20 +162,20 @@
   <p class="u7">{{ tr("Une journée en heures UTC (= heure de Lomé). Barres pleines : réveils principaux. Barres claires : secours et posts programmés. En plus, un réveil toutes les 10 minutes, jour et nuit.") }}</p>
   <table class="u6">
     <tr><th>{{ tr("Heure (UTC)") }}</th><th>{{ tr("Réveil") }}</th><th>{{ tr("Ce qui se passe") }}</th></tr>
-    <tr><td class="t">01:00</td><td>{{ tr("Vercel") }}</td><td>{{ tr("Chaîne de nuit complète : relevés, calculs, articles, posts, agents de contrôle") }}</td></tr>
-    <tr><td class="t">04:23</td><td>{{ tr("GitHub Actions") }}</td><td>{{ tr("Secours : relance la nuit uniquement si elle n'a pas tourné") }}</td></tr>
-    <tr><td class="t">05:00</td><td>{{ tr("Vercel") }}</td><td>{{ tr("Rattrape les étapes en échec (sources indisponibles, quotas)") }}</td></tr>
-    <tr><td class="t">06:37</td><td>{{ tr("GitHub Actions") }}</td><td>{{ tr("Second secours du rattrapage") }}</td></tr>
-    <tr><td class="t">07:00</td><td>{{ tr("Vercel") }}</td><td>{{ tr("Cauri Monde, édition de 8 h : l'actualité musicale mondiale") }}</td></tr>
-    <tr><td class="t">19:00</td><td>{{ tr("Vercel") }}</td><td>{{ tr("Cauri Monde, édition de 20 h : projets, records, sorties") }}</td></tr>
-    <tr><td class="t">{{ tr("toutes les 10 min") }}</td><td>{{ tr("Réveil externe") }}</td><td>{{ tr("Publie les posts arrivés à échéance, puis guette un flash") }}</td></tr>
-    <tr><td class="t">{{ tr("dim. 03:30") }}</td><td>{{ tr("GitHub Actions") }}</td><td>{{ tr("Sauvegarde hebdomadaire de la base") }}</td></tr>
+    <tr><td class="t">01:00</td><td>{{ tr("Hetzner") }}</td><td>{{ tr("Chaîne de nuit complète : relevés, calculs, articles, posts, agents de contrôle") }}</td></tr>
+    <tr><td class="t">{{ tr("chaque heure") }}</td><td>{{ tr("Vigile") }}</td><td>{{ tr("Vérifie que tout a tourné et relance ce qui a échoué") }}</td></tr>
+    <tr><td class="t">05:00</td><td>{{ tr("Hetzner") }}</td><td>{{ tr("Rattrape les étapes en échec (sources indisponibles, quotas)") }}</td></tr>
+    <tr><td class="t">06:15</td><td>{{ tr("o2switch") }}</td><td>{{ tr("Veille : TikTok, Instagram, recherches Google, tendances X, Shazam des villes") }}</td></tr>
+    <tr><td class="t">07:00</td><td>{{ tr("Hetzner") }}</td><td>{{ tr("Cauri Monde, édition de 8 h : l'actualité musicale mondiale") }}</td></tr>
+    <tr><td class="t">19:00</td><td>{{ tr("Hetzner") }}</td><td>{{ tr("Cauri Monde, édition de 20 h : projets, records, sorties") }}</td></tr>
+    <tr><td class="t">{{ tr("toutes les 10 min") }}</td><td>{{ tr("o2switch") }}</td><td>{{ tr("Publie les posts arrivés à échéance, puis guette un flash") }}</td></tr>
+    <tr><td class="t">02:30</td><td>{{ tr("Hetzner") }}</td><td>{{ tr("Sauvegarde chiffrée de la base, copiée sur un autre serveur") }}</td></tr>
+    <tr><td class="t">{{ tr("toutes les 10 min") }}</td><td>{{ tr("o2switch") }}</td><td>{{ tr("Écoute de 52 radios d'Afrique de l'Ouest, titres reconnus par Shazam") }}</td></tr>
   </table>
   <div class="u6 two">
     <div>
-      <h3>{{ tr("Pourquoi trois réveils ?") }}</h3>
-      <p>{{ tr("Les crons de Vercel sont précis mais limités en durée d'exécution. Ceux de GitHub Actions ont beaucoup de temps de calcul, mais partent souvent en retard. Aucun service gratuit ne propose un réveil toutes les dix minutes. La machine combine donc les trois : Vercel donne l'heure, GitHub Actions fournit la puissance, et un réveil externe, authentifié par un jeton secret, donne la fréquence.") }}</p>
-      <p>{{ tr("Chaque réveil passe par un point d'entrée protégé qui ne fait que") }} <b>{{ tr("déléguer") }}</b> {{ tr(": il déclenche le bon workflow GitHub (édition matin, soir, flash ou file) et répond en quelques millisecondes. Le travail lourd ne consomme donc jamais le temps de calcul du site.") }}</p>
+      <h3>{{ tr("Pourquoi deux serveurs ?") }}</h3>
+      <p>{{ tr("Le serveur Hetzner fait tourner le site, la base et les calculs du classement. Le second serveur, chez o2switch, fait le travail long et gourmand en réseau : écouter les radios, relever Spotify, Boomplay, TikTok ou Google Trends avec des outils libres. Un vigile vérifie chaque heure que tout a tourné, et une sonde externe prévient si le site ne répond plus.") }}</p>
     </div>
     <div class="box glass">
       <h4>{{ tr("La chaîne de nuit, étape par étape") }}</h4>
@@ -330,7 +330,7 @@
   <h2>{{ tr("Quand la machine") }} <em>{{ tr("passe à l'antenne") }}</em></h2>
   <div class="two">
     <div>
-      <p class="drop">{{ tr("Le même cerveau qui produit les posts alimente The Monthly Show, la remise des prix mensuelle diffusée en direct comme une émission de télévision. Une antenne graphique (Remotion dans le navigateur, capturée par OBS) affiche les classements, les nominés et les clips officiels. Une régie pilote le conducteur. Un collecteur lit en temps réel les commentaires du direct TikTok pour compter les votes du public.") }}</p>
+      <p class="drop">{{ tr("Le même cerveau qui produit les posts a alimenté The Monthly Show, la remise des prix mensuelle diffusée en direct comme une émission de télévision (en pause depuis décembre 2026). Une antenne graphique (Remotion dans le navigateur, capturée par OBS) affiche les classements, les nominés et les clips officiels. Une régie pilote le conducteur. Un collecteur lit en temps réel les commentaires du direct TikTok pour compter les votes du public.") }}</p>
       <p>{{ tr("Le son suit les mêmes règles que les images : des ambiances tirées de banques sonores réelles, des musiques du domaine public, et aucun effet bon marché.") }}</p>
     </div>
     <div class="box">
