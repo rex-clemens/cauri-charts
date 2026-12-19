@@ -13,8 +13,12 @@ from pathlib import Path
 from gradio_client import Client
 from PIL import Image
 
-ACCUEIL = Path.home() / "Downloads" / "Cauri-designs" / "garde-robe"
-REFS = Path.home() / "Documents" / "GitHub" / "Caurie-Charts" / "resources" / "serie" / "detoures"
+# 19/12/2026 : le robot tourne sur o2switch (le fondateur : « mets-les sur o2 ») ; sur le PC, les chemins d'avant restent
+# valables. GARDE_ROBE = dossier des images, GARDE_ROBE_REFS = images de référence, GARDE_ROBE_JETON = fichier de la clé.
+import os as _os
+ACCUEIL = Path(_os.environ.get("GARDE_ROBE", Path.home() / "Downloads" / "Cauri-designs" / "garde-robe"))
+REFS = Path(_os.environ.get("GARDE_ROBE_REFS", Path.home() / "Documents" / "GitHub" / "Caurie-Charts" / "resources" / "serie" / "detoures"))
+SITE = ACCUEIL / "site"   # versions détourées pour le site : site/<événement>/{sika,jonas,duo}.webp
 DEMO = "prithivMLmods/Qwen-Image-Edit-2511-LoRAs-Fast"
 
 GARDE = ("Keep the face, hair, skin tone, accessories and 3D animated movie style exactly identical to the reference. "
@@ -78,7 +82,8 @@ TENUES = [
 
 
 def jeton() -> str:
-    for ligne in (Path.home() / ".secrets" / "cauri-charts.env").read_text(encoding="utf8").splitlines():
+    fichier = Path(_os.environ.get("GARDE_ROBE_JETON", Path.home() / ".secrets" / "cauri-charts.env"))
+    for ligne in fichier.read_text(encoding="utf8").splitlines():
         if ligne.startswith("HF_TOKEN="):
             return ligne.split("=", 1)[1].strip()
     sys.exit("HF_TOKEN absent du fichier de secrets")
@@ -125,8 +130,30 @@ def main() -> None:
     print(f"  {faites} faites aujourd'hui, {len(a_faire) - faites} restantes", flush=True)
 
 
+def pour_le_site() -> None:
+    """Détoure chaque image pas encore préparée et l'écrit en .webp pour l'accueil (duo coupé à la taille, comme à la main)."""
+    from rembg import remove
+    for png in sorted(ACCUEIL.glob("*/*.png")):
+        if png.parent.name in ("site", ".refs", "essais"):
+            continue
+        qui = png.stem.split("-")[0]
+        sortie = SITE / png.parent.name / f"{qui}.webp"
+        if qui not in ("sika", "jonas", "duo") or sortie.exists():
+            continue
+        im = remove(Image.open(png))
+        if qui == "duo":
+            w, h = im.size
+            im = im.crop((0, 0, w, int(h * 0.62)))
+        im = im.crop(im.getbbox())
+        im.thumbnail((720, 720) if qui == "duo" else (420, 760))
+        sortie.parent.mkdir(parents=True, exist_ok=True)
+        im.save(sortie, quality=86)
+        print(f"  site : {sortie.parent.name}/{sortie.name}", flush=True)
+
+
 if __name__ == "__main__":
-    if sys.stdout is None or not sys.stdout.isatty():   # tâche Windows (pythonw, sans fenêtre) : le robot écrit son journal
+    if (sys.stdout is None or not sys.stdout.isatty()) and not _os.environ.get("GARDE_ROBE"):   # tâche Windows (pythonw)
         journal = open(Path.home() / "Cauri-relais" / "garde-robe.log", "a", encoding="utf8", buffering=1)
         sys.stdout = sys.stderr = journal
     main()
+    pour_le_site()
