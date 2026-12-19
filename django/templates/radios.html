@@ -6,7 +6,7 @@
             <div class="rd-hero-txt">
                 <p class="rd-onair"><span class="rd-led" aria-hidden="true"></span>{{ tr("En direct des ondes") }}</p>
                 <h1>{{ tr("À la") }} <span>{{ tr("radio") }}</span></h1>
-                <p class="rd-sous">{{ tr("On écoute les radios de Lomé et d'Abidjan, et on reconnaît chaque titre qui passe. La vraie rue, en direct.") }}</p>
+                <p class="rd-sous">{{ tr("On écoute les radios de toute l'Afrique de l'Ouest et on reconnaît chaque titre qui passe. La vraie rue, en direct.") }}</p>
                 <div class="rd-bulle"><b>Sika</b><p>{{ sika }}</p></div>
                 <ul class="rd-chiffres">
                     <li><b>{{ nb_radios }}</b>{{ tr("radios") }}</li>
@@ -14,20 +14,36 @@
                     <li><b>{{ nb_diffusions }}</b>{{ tr("titres reconnus") }}</li>
                 </ul>
             </div>
-            <div class="rd-sika" aria-hidden="true">
+            {#- 19/12/2026 (le fondateur) : le spectre n'est plus sous Sika mais à côté, dans un vrai poste de radio
+                qui s'allume quand on lance une radio : nom de la station et signal en haut, spectre rectangulaire dessous -#}
+            <div class="rd-sika">
                 <img src="{{ asset('img/radio/sika-micro.webp') }}" alt="" width="560" height="995">
-                <div class="rd-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="rd-ecran" data-rd-ecran aria-live="polite">
+                    <div class="rd-ecran-haut">
+                        <span class="rd-ecran-led" aria-hidden="true"></span>
+                        <span class="rd-ecran-nom" data-rd-nom>{{ tr("Choisissez une radio") }}</span>
+                        <span class="rd-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    </div>
+                    <canvas class="rd-spectre" data-rd-spectre width="480" height="260" aria-hidden="true"></canvas>
+                    <div class="rd-ecran-bas"><span data-rd-pays>OFF</span><span>{{ tr("En direct") }}</span></div>
+                </div>
             </div>
         </div>
     </section>
 
     <section class="rd-w" aria-labelledby="rd-ecoute">
         <h2 id="rd-ecoute" class="rd-h2">{{ tr("Écouter en direct") }}</h2>
+        {#- 19/12/2026 : 16 pays ; on choisit le pays, pour ne pas faire une liste sans fin -#}
+        <div class="rd-choix" role="tablist" aria-label="{{ tr('Pays') }}" data-rd-choix>
+            {% set vus = [] %}{% for p in ecoute %}{% if p.code not in vus %}{% do vus.append(p.code) %}
+            <button type="button" role="tab" class="rd-choix-b" data-code="{{ p.code }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ p.pays }}</button>
+            {% endif %}{% endfor %}
+        </div>
         <div class="rd-postes" data-rd-postes>
             {% for p in ecoute %}
-            <button type="button" class="rd-poste rd-{{ p.code|lower }}" data-flux="{{ p.flux }}" aria-pressed="false">
+            <button type="button" class="rd-poste rd-{{ p.code|lower }}" data-code="{{ p.code }}" data-flux="{{ p.flux }}" data-pays="{{ p.pays or p.code }}" aria-pressed="false"{% if p.code != ecoute[0].code %} hidden{% endif %}>
                 <span class="rd-play" aria-hidden="true"></span>
-                <span class="rd-poste-t"><b>{{ p.nom }}</b><small>{{ "Togo" if p.code == "TG" else "Côte d'Ivoire" }}{% if p.titre %} · {{ tr("dernier titre") }} : {{ p.titre }}{% endif %}</small></span>
+                <span class="rd-poste-t"><b>{{ p.nom }}</b><small>{{ p.pays }}{% if p.titre %} · {{ tr("dernier titre") }} : {{ p.titre }}{% endif %}</small></span>
             </button>
             {% endfor %}
         </div>
@@ -57,17 +73,16 @@
     <section class="rd-w" aria-labelledby="rd-top">
         <h2 id="rd-top" class="rd-h2">{{ tr("Top 5 radio de la semaine") }}</h2>
         <div class="rd-tops">
-            {% for pays, liste in tops.items() %}
-            <div class="rd-pays rd-{{ 'tg' if pays == 'Togo' else 'ci' }}">
-                <h3>{{ pays }}</h3>
-                {% if liste %}
+            {% for p in tops %}
+            <div class="rd-pays rd-{{ p.code|lower }}">
+                <h3>{{ p.nom }}</h3>
                 <ol>
-                    {% for t in liste %}
+                    {% for t in p.liste %}
                     <li><span class="rd-rang">{{ t.rang }}</span><span class="rd-t"><b>{{ t.titre }}</b><small>{{ t.artiste }}</small></span><span class="rd-n">{{ t.passages }}×</span></li>
                     {% endfor %}
                 </ol>
-                {% else %}<p class="rd-vide">{{ tr("Les premiers titres arrivent.") }}</p>{% endif %}
             </div>
+            {% else %}<p class="rd-vide">{{ tr("Les premiers titres arrivent.") }}</p>
             {% endfor %}
         </div>
     </section>
