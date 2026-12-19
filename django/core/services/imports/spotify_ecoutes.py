@@ -186,3 +186,44 @@ def apify(limite: int = 600, jours: int = 6) -> list:
             db.run("UPDATE artists SET ecoutes_spotify_le = CURRENT_DATE WHERE id = ?", [a["id"]])
             lus, titres, nouveaux = lus + 1, titres + r, nouveaux + c
     return [f"Écoutes Spotify (Apify) : {lus} artistes, {titres} titres relevés, {nouveaux} titres ajoutés · {SA.depense():.2f} $ ce mois"]
+
+
+# ---------------------------------------------------------------- relevé par o2switch (19/12/2026)
+# Crédits Apify épuisés : les artistes absents de Kworb sont relevés chaque semaine sur o2switch avec l'outil libre
+# omkarcloud/spotify-scraper (outils/serveur/spotify_ecoutes_o2.py), puis rangés ici avec enregistrer(), comme avant.
+
+def exporte_o2() -> int:
+    import json
+    import os
+    from core.services import spotify_villes as SV
+    colonnes()
+    os.makedirs(SV.DOSSIER, exist_ok=True)
+    lot = [{"id": int(a["id"]), "sid": a["spotify_id"], "nom": a["name"]} for a in db.all(
+        """SELECT id, name, spotify_id FROM artists WHERE status = 'active' AND spotify_id IS NOT NULL AND spotify_id <> ''
+           AND submission_country_id IS NOT NULL AND (kworb IS NULL OR kworb <> 'oui') ORDER BY id""")]
+    with open(os.path.join(SV.DOSSIER, "a_ecouter.json"), "w", encoding="utf8") as f:
+        json.dump(lot, f, ensure_ascii=False)
+    return len(lot)
+
+
+def importe_o2() -> list:
+    import json
+    import os
+    from core.services import spotify_villes as SV
+    chemin = os.path.join(SV.DOSSIER, "ecoutes.json")
+    if not os.path.isfile(chemin):
+        return ["Écoutes Spotify (o2switch) : pas de relevé"]
+    with open(chemin, encoding="utf8") as f:
+        res = json.load(f)
+    jour = date.today().isoformat()
+    lus = titres = nouveaux = 0
+    for x in res:
+        a = db.one("""SELECT id, name, spotify_id, submission_country_id, ecoutes_spotify_le IS NOT NULL AS deja
+                      FROM artists WHERE id = ? AND submission_country_id IS NOT NULL""", [int(x["id"])])
+        if not a:
+            continue
+        r, c = enregistrer(a, [tuple(l) for l in x.get("lignes") or []], jour)
+        db.run("UPDATE artists SET ecoutes_spotify_le = CURRENT_DATE WHERE id = ?", [a["id"]])
+        lus, titres, nouveaux = lus + 1, titres + r, nouveaux + c
+    os.replace(chemin, os.path.join(SV.DOSSIER, f"ecoutes-{jour}.json"))
+    return [f"Écoutes Spotify (o2switch) : {lus} artistes, {titres} titres relevés, {nouveaux} titres ajoutés"]

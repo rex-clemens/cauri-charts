@@ -12,6 +12,8 @@ class Command(BaseCommand):
         p.add_argument("--importe", action="store_true")
         p.add_argument("--exporte-liens", action="store_true")
         p.add_argument("--importe-liens", action="store_true")
+        p.add_argument("--exporte-ecoutes", action="store_true")   # écoutes Spotify par o2switch (19/12/2026)
+        p.add_argument("--importe-ecoutes", action="store_true")
 
     def handle(self, *args, **o):
         if o["exporte"]:
@@ -22,3 +24,9 @@ class Command(BaseCommand):
             self.stdout.write(f"{SV.exporte_liens()} artistes sans lien Spotify à chercher")
         if o["importe_liens"]:
             self.stdout.write(f"{SV.importe_liens()} liens Spotify ajoutés")
+        if o["exporte_ecoutes"] or o["importe_ecoutes"]:
+            from core.services.imports import spotify_ecoutes as SE
+            if o["exporte_ecoutes"]:
+                self.stdout.write(f"{SE.exporte_o2()} artistes à relever (écoutes Spotify)")
+            if o["importe_ecoutes"]:
+                self.stdout.write("\n".join(SE.importe_o2()))
