@@ -82,8 +82,8 @@ def tenue(jour: date | None = None) -> dict:
     out = {"sika": asset("img/accueil-sika.webp"), "jonas": asset("img/accueil-jonas.webp"), "duo": "", "cle": cle}
     for qui in ("sika", "jonas", "duo"):
         robot = TENUES_ROBOT / cle / f"{qui}.webp"
-        if cle and robot.is_file():
-            out[qui] = f"/media/tenues/{cle}/{qui}.webp?v={int(robot.stat().st_mtime)}"
-        elif cle and (TENUES / cle / f"{qui}.webp").is_file():
+        if cle and (TENUES / cle / f"{qui}.webp").is_file():   # 19/12/2026 : les tenues validées (Qwen) passent avant le robot
             out[qui] = asset(f"img/tenues/{cle}/{qui}.webp")
+        elif cle and robot.is_file():
+            out[qui] = f"/media/tenues/{cle}/{qui}.webp?v={int(robot.stat().st_mtime)}"
     return out
