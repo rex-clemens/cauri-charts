@@ -68,7 +68,9 @@ GENRES = [
     ("scene", r"concert|festival|tournée|tour\b|spectacle|show|olympia|stade|stadium|bercy", 15),
 ]
 LIBELLES = {"clash": "Clash, combat, justice", "drame": "Drame", "record": "Record, chiffres", "distinction": "Distinction",
-            "sortie": "Sortie", "scene": "Scène, concert", "actu": "Actu"}
+            "sortie": "Sortie", "scene": "Scène, concert", "actu": "Actu",
+            # 19/12/2026 : veille gratuite d'o2switch (services/veille_omkar.py)
+            "tiktok": "TikTok", "recherche": "Recherches Google", "tendance": "Tendance X", "shazam": "Shazam (villes)"}
 
 
 def tables() -> None:
@@ -128,7 +130,7 @@ def genre(texte: str) -> str:
     return "actu"
 
 
-POIDS = {g: p for g, _, p in GENRES} | {"actu": 10}
+POIDS = {g: p for g, _, p in GENRES} | {"actu": 10, "tiktok": 30, "recherche": 35, "tendance": 35, "shazam": 20}
 
 
 def note(g: str, nb_sources: int, rang: int | None) -> int:
