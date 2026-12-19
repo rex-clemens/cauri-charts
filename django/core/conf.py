@@ -53,7 +53,7 @@ def _all() -> dict:
         "live_chart": {"min_artists": int(env.get("LIVE_MIN_ARTISTS", "8") or 8)},
         # Monthly Show : la remise des prix en direct, le premier samedi après la fin du mois classé (page /show)
         "show": {
-            "public": env.bool("SHOW_PUBLIC", True),
+            "public": env.bool("SHOW_PUBLIC", False),   # 19/12/2026 : page retirée (show du 7/11 passé) ; SHOW_PUBLIC=1 pour la remettre
             "key": env.get("SHOW_KEY", "2026-10"),                      # mois du classement révélé
             "start_utc": env.get("SHOW_START_UTC", "2026-11-07T20:00:00Z"),
             "duration_minutes": 45,

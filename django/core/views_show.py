@@ -71,7 +71,7 @@ def _player(request, start_iso: str, rehearsal: bool, layout="layout", template=
 def show_page(request):
     use_locale(request)
     if not conf.get("show.public"):
-        raise Http404()
+        return redirect(path("/"))   # page retirée : les anciens liens partagés mènent à l'accueil
     if request.method == "POST":
         return _subscribe(request)
     start = _start()
