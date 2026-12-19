@@ -1,0 +1,77 @@
+/* Thèmes d'événement (19/12/2026, demande du fondateur : « un dégradé liquid glass rouge façon Noël, pour que tout le site
+   se fonde avec les personnages »). body.theme-<clé> est posé selon la date (core/saison.py, EVENEMENTS) : rien à faire
+   à la main, le site revient seul à ses couleurs habituelles après l'événement.
+   Variables par thème : --ev-1 / --ev-2 (dégradé), --ev-verre (verre teinté), --ev-trait (filets), --ev-texte (accents). */
+
+body[class*="theme-"] {
+    --ev-verre: rgba(255, 255, 255, .62);
+}
+body.theme-noel {
+    --ev-1: #B3121F; --ev-2: #5E0A14; --ev-clair: #FFE3E6; --ev-trait: rgba(179, 18, 31, .22); --ev-texte: #C8102E;
+    --ev-verre: rgba(255, 238, 240, .62); --ev-or: #F4C95D;
+}
+body.theme-nouvelan {
+    --ev-1: #2A2112; --ev-2: #0B0905; --ev-clair: #FFF6DC; --ev-trait: rgba(201, 161, 74, .3); --ev-texte: #B8892E;
+    --ev-verre: rgba(255, 250, 235, .62); --ev-or: #E8C46A;
+}
+body.theme-valentin {
+    --ev-1: #E0336F; --ev-2: #7A0E3A; --ev-clair: #FFE6EF; --ev-trait: rgba(224, 51, 111, .22); --ev-texte: #D61F62;
+    --ev-verre: rgba(255, 240, 246, .62); --ev-or: #FFC2D6;
+}
+body.theme-fetemusique, body.theme-ete {
+    --ev-1: #FF8A1F; --ev-2: #8B52FF; --ev-clair: #FFF1E2; --ev-trait: rgba(255, 138, 31, .25); --ev-texte: #E06A00;
+    --ev-verre: rgba(255, 247, 238, .62); --ev-or: #FFD166;
+}
+
+/* ── le fond de l'accueil : dégradé en verre liquide, avec reflets ── */
+body[class*="theme-"] .acc-hero {
+    background:
+        radial-gradient(900px 420px at 12% -10%, color-mix(in srgb, var(--ev-1) 32%, transparent), transparent 70%),
+        radial-gradient(800px 380px at 92% 0%, color-mix(in srgb, var(--ev-or) 28%, transparent), transparent 70%),
+        linear-gradient(180deg, var(--ev-clair) 0%, #fff 82%);
+    border-bottom-color: var(--ev-trait);
+}
+
+/* ── l'en-tête en verre teinté ── */
+body[class*="theme-"] .site-header {
+    background: linear-gradient(120deg, color-mix(in srgb, var(--ev-1) 10%, var(--ev-verre)), var(--ev-verre));
+    border-bottom-color: var(--ev-trait);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7);
+}
+body[class*="theme-"] .site-header.is-scrolled { background: color-mix(in srgb, var(--ev-clair) 70%, rgba(255, 255, 255, .9)); }
+
+/* ── les puces de pays et les onglets en verre ── */
+body[class*="theme-"] .acc-chip {
+    background: linear-gradient(135deg, rgba(255, 255, 255, .78), color-mix(in srgb, var(--ev-clair) 55%, rgba(255, 255, 255, .5)));
+    border-color: var(--ev-trait);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 6px 18px -12px var(--ev-1);
+}
+body[class*="theme-"] .acc-chip--on {
+    background: linear-gradient(135deg, var(--ev-1), var(--ev-2)); border-color: transparent; color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 8px 22px -10px var(--ev-1);
+}
+body[class*="theme-"] .acc-hero .tabs {
+    background: linear-gradient(135deg, rgba(255, 255, 255, .7), color-mix(in srgb, var(--ev-clair) 60%, transparent));
+    border-color: var(--ev-trait); backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5);
+}
+body[class*="theme-"] .acc-hero .eyebrow { color: var(--ev-texte); }
+
+/* ── le carrousel du Top : verre profond aux couleurs de l'événement ── */
+body[class*="theme-"] .acc-flow {
+    background:
+        radial-gradient(620px 280px at 50% 0%, color-mix(in srgb, var(--ev-or) 30%, transparent), transparent 70%),
+        radial-gradient(500px 300px at 0% 100%, color-mix(in srgb, var(--ev-1) 55%, transparent), transparent 70%),
+        radial-gradient(500px 300px at 100% 100%, color-mix(in srgb, var(--ev-1) 55%, transparent), transparent 70%),
+        linear-gradient(180deg, var(--ev-1), var(--ev-2));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 0 60px rgba(255, 255, 255, .06), 0 24px 60px -30px var(--ev-2);
+}
+
+/* ── le bandeau « Nouveau » tout en haut ── */
+body[class*="theme-"] .annonce, body[class*="theme-"] .bandeau-annonce {
+    background: linear-gradient(90deg, var(--ev-2), var(--ev-1), var(--ev-2));
+}
+
+/* ── les boutons principaux ── */
+body[class*="theme-"] .button--primary, body[class*="theme-"] .header-cta {
+    background: linear-gradient(135deg, var(--ev-1), var(--ev-2)); border-color: transparent;
+}

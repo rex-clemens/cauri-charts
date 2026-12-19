@@ -159,9 +159,8 @@ def titre_propre(titre: str, artiste: str = "") -> str:
     morceaux = re.split(r"\s+[-–—|]\s+", t, maxsplit=1)
     if len(morceaux) == 2 and (not artiste or artiste.lower() in morceaux[0].lower()):
         t = morceaux[1]
+    # 18/12/2026 : l'invité sort du nom du son (Sika lisait « TAKE FT TIAKOLA ») ; les capitales voulues restent (« FANETO »)
     t = invites(t)[0].strip(" -–—|\"“”«»")
-    if t.isupper() and len(t) > 2:   # « TAKE » -> « Take » (18/12/2026 : Sika lisait « TAKE FT TIAKOLA »)
-        t = t.capitalize()
     return t[:70] or (titre or "")[:70]
 
 

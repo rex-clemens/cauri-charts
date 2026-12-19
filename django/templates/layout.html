@@ -42,8 +42,9 @@
     <link rel="shortcut icon" href="/favicon.ico">
     <link rel="apple-touch-icon" href="{{ asset('img/brand/' ~ saison('apple-touch-icon.png')) }}">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    {% if evenement() %}<link rel="stylesheet" href="{{ asset('css/evenements.css') }}">{% endif %}
 </head>
-<body data-ga="{{ tracking.ga_id }}" data-pixel="{{ tracking.meta_pixel_id }}" data-consent-months="{{ tracking.consent_months|int }}">
+<body class="{{ ('theme-' ~ evenement()) if evenement() else '' }}" data-ga="{{ tracking.ga_id }}" data-pixel="{{ tracking.meta_pixel_id }}" data-consent-months="{{ tracking.consent_months|int }}">
 <a class="skip" href="#contenu">{{ t('nav.skip') }}</a>
 
 {# Bandeau d'annonce (05/12/2026) : le badge vérifié est désormais gratuit #}

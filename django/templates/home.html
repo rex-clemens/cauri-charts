@@ -34,10 +34,10 @@
         {% if rows %}
         {# 19/12/2026 (le fondateur) : Sika à gauche, Jonas à droite, devant le carrousel du classement (tenue de Noël pendant les fêtes) #}
         <div class="acc-scene">
-            {% if tenue_noel %}<img class="acc-duo" src="{{ asset('img/accueil-duo-noel.webp') }}" alt="Sika et Jonas, les visages de Cauri Charts" width="720" height="682">{% endif %}
+            {% if tenue.duo %}<img class="acc-duo" src="{{ tenue.duo }}" alt="Sika et Jonas, les visages de Cauri Charts" width="720" height="682">{% endif %}
             {{ partial('partials/top-flow', rows=rows, entries=entries) }}
-            <img class="acc-perso acc-perso--g" src="{{ asset('img/accueil-sika-noel.webp' if tenue_noel else 'img/accueil-sika.webp') }}" alt="" aria-hidden="true" width="420" height="745">
-            <img class="acc-perso acc-perso--d" src="{{ asset('img/accueil-jonas-noel.webp' if tenue_noel else 'img/accueil-jonas.webp') }}" alt="" aria-hidden="true" width="405" height="760">
+            <img class="acc-perso acc-perso--g" src="{{ tenue.sika }}" alt="" aria-hidden="true" width="420" height="745">
+            <img class="acc-perso acc-perso--d" src="{{ tenue.jonas }}" alt="" aria-hidden="true" width="405" height="760">
         </div>
         {% if heroInfos %}{% set hi = heroInfos %}
         {# 06/12/2026 : ce qui a bougé cette semaine, juste sous le carrousel #}
